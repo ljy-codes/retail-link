@@ -27,10 +27,20 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | 菜单 | 一级为 生意看板 / 库存 / 利润 / 比价 / 数据；二级入口正确；浏览器实测切换正常 | 通过 |
 | 真实样例 | 样例.xlsx 分析：7 个会断货、4 个库存偏低；利润样例可见缺成本/缺售后标记 | 通过 |
 
+## 发布与安装
+
+| 项目 | 结果 |
+| --- | --- |
+| DMG | `零售通-v0.2.9-mac-Intel.dmg`，15,117,718 字节，SHA-256 `10ed94fe3f4fea937bcfc8a7a8aea2a270e986369a07960008fa71299c1ae761`；`hdiutil verify` VALID |
+| 使用说明 | 12,795 字节，SHA-256 `45f23e08348f513db1dfcf4ae9780b058b75720444ae18fa669cfe4d64c9181b` |
+| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261129-2130.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动 `/Applications/零售通.app`，窗口显示新一级菜单和利润页，`desktop-install.json` 记录 0.2.9 与实际 Bundle 路径 |
+| 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
+
 ## 环境与边界
 
 - 验证环境：macOS 13.7.8 Intel；Python 3.12（内置运行时）；Chrome for Testing。
 - 跳过项：Windows PowerShell/.NET、POSIX 私有权限、Mac 现成包等环境相关用例。
 - 未执行：Windows 实机验证、真实业务连续 7 天对账、Developer ID 公证、Apple Silicon。
-- 未发布新 DMG，未安装到 `/Applications`；正式交付仍是外层 `产品交付/` 现有版本。
+- 已发布新 DMG 并安装到 `/Applications`；Developer ID 公证、Apple Silicon 和真实业务 7 天对账仍未完成。
 - 利润 Q-01/Q-02/Q-03 仍为默认假设：服务费按销售额、供价优先商家报价、售后按商品匹配；界面、快照和导出均标“待确认”。

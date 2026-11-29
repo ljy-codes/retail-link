@@ -40,7 +40,14 @@
     "a02_channel_icon",
     "persistent_workspace_pages",
     "detachable_workspace_views",
-    "workbench_charts"
+    "workbench_charts",
+    "inventory_monitoring",
+    "inventory_schedule_export",
+    "profit_analysis",
+    "profit_export",
+    "price_compare_region",
+    "price_export",
+    "unified_workspace_menu"
   ],
   "pairedMacVersion": "0.2.9",
   "lastBuiltWindowsVersion": "0.2.8",

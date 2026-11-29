@@ -12,3 +12,11 @@
 .nav-subgroup-list .nav-item.nav-sub{padding-left:58px}
 .nav-group.has-active > .nav-parent,.nav-subgroup.has-active > .nav-subgroup-title{color:var(--purple)}
 @media(max-width:900px){.nav-item.nav-sub,.nav-subgroup-title,.nav-subgroup-list .nav-item.nav-sub{padding-left:0}}
+
+/* Sidebar must scroll when expanded menus exceed the window height. */
+.sidebar{overflow:hidden}
+.sidebar nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:2px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.sidebar nav::-webkit-scrollbar{width:6px}
+.sidebar nav::-webkit-scrollbar-track{background:transparent}
+.sidebar nav::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px}
+.sidebar-note,.sidebar-footer{flex:none}

@@ -192,7 +192,15 @@
 
   function addGlobalButton() {
     const tools = document.querySelector('.topbar-right');
-    if (!tools || tools.querySelector('[data-help-trigger]')) return;
+    if (!tools) return;
+    const existing = tools.querySelector('[data-help-trigger]');
+    if (existing) {
+      if (!existing.dataset.helpBound) {
+        existing.dataset.helpBound = '1';
+        existing.addEventListener('click', () => openHelp(GLOBAL));
+      }
+      return;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn-small help-trigger';
@@ -201,6 +209,11 @@
     button.addEventListener('click', () => openHelp(GLOBAL));
     tools.prepend(button);
   }
+
+  window.RetailLinkHelp = Object.freeze({
+    openGlobal: () => openHelp(GLOBAL),
+    openPage: () => openHelp(PAGES[pageKey()] || GLOBAL),
+  });
 
   function start() {
     addGlobalButton();

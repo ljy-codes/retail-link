@@ -121,7 +121,7 @@
       head('库存概览', '统计截止 ' + data.asOf + ' · 先看风险，再看明细和补货排期。',
         '<button class="btn btn-small" data-inv="go-detail">查看库存明细</button><button class="btn btn-small" data-inv="go-schedule">查看补货排期</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
       summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' +
-      '<p class="inv-footnote">这是库存、在途、销量、周转和预警的汇总。具体商品、到达天数和逐日余额请进入“库存明细”和“补货排期”。缺资料不会被当成 0。</p></section>';
+      '</section>';
   }
 
   function detailView() {
@@ -150,7 +150,7 @@
       '<div class="inv-section-head"><h3 class="inv-section">逐日库存排期</h3><div class="segmented inv-days">' +
       [14, 30, 60].map(n => '<button class="' + (state.days === n ? 'active' : '') + '" data-inv-days="' + n + '">' + n + ' 天</button>').join('') + '</div></div>' +
       scheduleTable(items, data) +
-      '<p class="inv-footnote">预计到达日按“下单日 + ' + (data.transitDays || 5) + ' 天”估算；建议补货量按目标覆盖 ' + (data.targetCoverageDays || 14) + ' 天计算。</p></section>';
+      '</section>';
   }
 
   function render() {

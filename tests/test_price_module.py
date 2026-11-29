@@ -299,6 +299,22 @@ class ApiTests(unittest.TestCase):
         self.assertAlmostEqual(sheet["G2"].value, 35.99)
         self.assertIn("导出说明", workbook.sheetnames)
 
+    def test_schedule_settings_and_validation(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        data = self._call(api, "GET", "/api/price/schedule")
+        items = {item["platform"]: item for item in data["items"]}
+        self.assertEqual(items["main"]["intervalMinutes"], 300)
+        self.assertEqual(items["main"]["minMinutes"], 120)
+        self.assertEqual(items["mall"]["intervalMinutes"], 30)
+        updated = self._call(api, "POST", "/api/price/schedule",
+                             {"platform": "mall", "enabled": True, "intervalMinutes": 35})
+        mall = next(item for item in updated["items"] if item["platform"] == "mall")
+        self.assertTrue(mall["enabled"])
+        self.assertEqual(mall["intervalMinutes"], 35)
+        with self.assertRaises(ValueError):
+            api.handle("POST", "/api/price/schedule", {},
+                       {"platform": "main", "enabled": True, "intervalMinutes": 60}, lambda *a, **k: True)
+
     def test_matrix_groups_registered_regions_only(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         store = api.store

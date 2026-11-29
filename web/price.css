@@ -138,3 +138,28 @@
 .btn-login{background:var(--purple-soft);color:var(--purple);border:1px solid var(--line)}
 .btn-login:hover{background:var(--purple-soft);color:var(--purple);border-color:var(--purple)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+
+.schedule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.schedule-card{padding:18px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.schedule-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.schedule-head h3{margin:0 0 3px;font-size:16px}
+.schedule-head small{color:var(--muted);font-size:11px}
+.schedule-switch{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary)}
+.schedule-card .field{margin:8px 0}
+.schedule-card .field input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--paper);color:var(--ink)}
+.schedule-hint{font-size:11px;color:var(--muted);margin:4px 0 10px;line-height:1.6}
+.schedule-status{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--text-secondary);margin:10px 0}
+.schedule-status strong,.schedule-status b{color:var(--ink);font-weight:600}
+.schedule-last{font-size:11px;color:var(--muted);margin:6px 0 10px}
+@media(max-width:1000px){.schedule-grid{grid-template-columns:1fr}}
+
+#price-toast-root{position:fixed;right:20px;top:84px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 40px))}
+.price-toast{display:flex;align-items:flex-start;gap:12px;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--green-soft);color:var(--ink);font:inherit;font-size:12px;line-height:1.6;box-shadow:var(--shadow);cursor:pointer;animation:price-toast-in .16s ease-out}
+.price-toast.error{background:var(--red-soft);color:var(--ink)}
+.price-toast span{flex:1}
+.price-toast b{font-size:16px;line-height:1;color:var(--muted);font-weight:400}
+@keyframes price-toast-in{from{transform:translateY(-6px);opacity:.6}to{transform:none;opacity:1}}
+.cooldown-chip{border:1px solid var(--line);background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:6px 10px;font:inherit;font-size:11px;cursor:pointer}
+.cooldown-chip:hover{border-color:var(--amber)}
+.status-help{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--surface-subtle);color:var(--text-secondary);font:600 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;display:inline-grid;place-items:center;cursor:pointer;vertical-align:middle;margin-left:4px}
+.status-help:hover{border-color:var(--purple);color:var(--purple);background:var(--purple-soft)}

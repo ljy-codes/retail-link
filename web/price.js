@@ -13,13 +13,13 @@
   const TYPE = {first_item: '首件价', coupon_after: '券后价', promotion: '大促价', coupon_before: '券前价', single_buy: '单买价', plain: '标价', store_price: '门店价'};
 
   const state = {
-    groups: [], session: {present: false}, job: null, overview: null, matrix: null,
+    groups: [], session: {present: false}, job: null, overview: null, matrix: null, schedule: null,
     list: {items: [], total: 0, page: 1, size: 20, sort: 'updated_desc'},
     filters: {q: '', platform: '', region: '', status: '', group: 'all', tag: ''},
     selection: new Set(), notice: '', error: false, busy: false,
     detail: null, editing: null, cooldown: 0,
   };
-  let overviewRoot, productsRoot, recordsRoot, matrixRoot, navButtons = {}, pollTimer = null, searchTimer = null;
+  let overviewRoot, productsRoot, recordsRoot, matrixRoot, scheduleRoot, navButtons = {}, pollTimer = null, searchTimer = null, scheduleTimer = null;
 
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const yuan = (v) => (v == null ? '—' : '¥' + Number(v).toFixed(2));
@@ -100,9 +100,23 @@
 
   function badge(item) {
     const meta = STATUS[item.status] || [item.status || '未知', 'mute'];
-    let html = '<span class="pill ' + meta[1] + '" title="' + esc(item.status_reason || '') + '">' + esc(meta[0]) + '</span>';
+    let html = '<span class="pill ' + meta[1] + '">' + esc(meta[0]) + '</span>';
+    if (item.status_reason) {
+      html += ' <button class="status-help" type="button" data-price="status-detail" data-id="' + item.id + '" aria-label="查看状态说明" title="查看状态说明">?</button>';
+    }
     if (item.enabled === 0) html += ' <span class="pill mute" title="连续失败已自动暂停，可用「强制更新」或「恢复更新」">已暂停</span>';
     return html;
+  }
+
+  async function showStatusDetail(item) {
+    if (!item) return;
+    const product = item;
+    const reason = product.status_reason || '没有额外说明。';
+    showModal('<h3>状态说明</h3>' +
+      '<p><span class="pill ' + tone(product.status) + '">' + label(product.status) + '</span></p>' +
+      '<p class="muted">' + esc(reason) + '</p>' +
+      '<p class="muted">最近尝试：' + ago(product.last_checked_at) + ' · 上次成功：' + ago(product.last_success_at) + '</p>' +
+      '<div class="modal-actions"><button class="btn" data-price="close-modal">关闭</button></div>');
   }
 
   function accountCard() {
@@ -133,6 +147,23 @@
       '<div class="modal-actions"><button class="btn" data-price="close-modal">取消</button>' +
       '<button class="btn" data-price="login">直接登录</button>' +
       '<button class="btn btn-primary" data-price="go-overview">去比价概览</button></div>');
+  }
+
+  function showTransient(text, error = false, ms = 30000) {
+    const doc = window.RetailLinkWorkspace?.activeDocument || document;
+    let root = doc.getElementById('price-toast-root');
+    if (!root) {
+      root = doc.createElement('div');
+      root.id = 'price-toast-root';
+      doc.body.append(root);
+    }
+    const node = doc.createElement('button');
+    node.type = 'button';
+    node.className = 'price-toast' + (error ? ' error' : '');
+    node.innerHTML = '<span>' + esc(text) + '</span><b>×</b>';
+    node.addEventListener('click', () => node.remove());
+    root.append(node);
+    setTimeout(() => node.remove(), ms);
   }
 
   function jobBar() {
@@ -177,6 +208,9 @@
   async function loadMatrix() {
     try { state.matrix = await api('/api/price/matrix'); } catch { state.matrix = null; }
   }
+  async function loadSchedule() {
+    try { state.schedule = await api('/api/price/schedule'); } catch { state.schedule = null; }
+  }
   async function loadList() {
     const f = state.filters;
     const query = new URLSearchParams({q: f.q, platform: f.platform, region: f.region, status: f.status,
@@ -196,7 +230,7 @@
     const latest = (o.recent || [])[0];
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 比价</span><h2>比价概览</h2>' +
-      '<p>只做整体汇总：商品数、状态和地区。具体价格与历史进入后续菜单。</p></div>' + accountCard() + '</header>' +
+      '<p>商品数、状态和地区汇总。</p></div>' + accountCard() + '</header>' +
       '<div class="price-kpis">' +
       [['全部商品', o.total], ['正常', o.normal], ['补货中', o.soldOut], ['需登录', o.login], ['可能过期', o.stale], ['地区数', o.regions.length]]
         .map(([label, value]) => '<article class="price-kpi"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>' +
@@ -207,11 +241,11 @@
   /* ------------------------------------------------------------ 同品多地区 */
   function matrixView() {
     const data = state.matrix;
-    if (!data) return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2><p>只统计已经登记的商品和地区。</p></div></header><div class="empty">正在读取…</div></section>';
+    if (!data) return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2></div></header><div class="empty">正在读取…</div></section>';
     const regions = data.regions || [];
     if (!data.items || !data.items.length) {
       return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2>' +
-        '<p>只统计已经登记的商品和地区；未登记的地区不出现、不参与价差。</p></div></header>' +
+        '</div></header>' +
         '<div class="price-notice">还没有已登记商品，先去「商品价格」添加链接和地区。</div></section>';
     }
     const rows = data.items.map(item => {
@@ -230,10 +264,44 @@
         '<td>' + esc(item.lowRegion || '—') + ' / ' + esc(item.highRegion || '—') + '</td></tr>';
     }).join('');
     return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2>' +
-      '<p>只统计已经登记的商品和地区；未登记的地区不出现、不参与价差。每格是该地区最新成功价。</p></div></header>' +
-      (regions.length < 2 ? '<div class="price-notice">当前只登记了 1 个地区。同一商品再添加其他地区后，这里才会形成对比列。</div>' : '') +
+      '</div></header>' +
       '<div class="table-wrap"><table class="price-table matrix-table"><thead><tr><th>商品</th>' +
       regions.map(region => '<th>' + esc(region) + '</th>').join('') + '<th>价差</th><th>最低 / 最高地区</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  }
+
+  /* ------------------------------------------------------------ 定时任务 */
+  function fmtCountdown(seconds) {
+    if (seconds == null) return '未启用';
+    const s = Math.max(0, Number(seconds) || 0);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0 ? (h + ' 小时 ' + m + ' 分') : (m + ' 分 ' + String(sec).padStart(2, '0') + ' 秒');
+  }
+
+  function scheduleCard(item) {
+    const isMain = item.platform === 'main';
+    const value = isMain ? Math.round(item.intervalMinutes / 60) : item.intervalMinutes;
+    return '<article class="schedule-card card">' +
+      '<div class="schedule-head"><div><h3>' + esc(item.label) + '</h3><small>' +
+      (isMain ? '有冷却：主站 429 后冷却 60 分钟' : '无冷却：按 5 分钟为单位设置') + '</small></div>' +
+      '<label class="schedule-switch"><input type="checkbox" data-schedule-enabled="' + item.platform + '"' + (item.enabled ? ' checked' : '') + '><span>启用</span></label></div>' +
+      '<label class="field"><span>刷新周期（' + (isMain ? '小时' : '分钟') + '）</span>' +
+      '<input type="number" min="' + (isMain ? Math.round(item.minMinutes / 60) : item.minMinutes) + '" step="' + (isMain ? 1 : item.stepMinutes) + '" data-schedule-interval="' + item.platform + '" value="' + esc(value) + '"></label>' +
+      '<p class="schedule-hint">' + (isMain
+        ? '最低 2 小时（冷却的 2 倍），默认 5 小时；按整小时。'
+        : '默认 30 分钟；最低 5 分钟，按 5 分钟为单位。') + '</p>' +
+      '<div class="schedule-status">下次执行：<strong data-schedule-next="' + item.platform + '">' + (item.nextRunAt ? esc(item.nextRunAt.replace('T', ' ').slice(0, 16)) : '未启用') + '</strong>' +
+      '<span>倒计时：<b data-schedule-countdown="' + item.platform + '" data-seconds="' + (item.countdownSeconds == null ? '' : item.countdownSeconds) + '">' + fmtCountdown(item.countdownSeconds) + '</b></span></div>' +
+      (item.lastRunAt ? '<p class="schedule-last">上次：' + esc(item.lastRunAt.replace('T', ' ').slice(0, 16)) + ' · ' + esc(item.lastResult || '') + '</p>' : '') +
+      '<button class="btn btn-primary btn-small" data-price="save-schedule" data-schedule-platform="' + item.platform + '">保存设置</button></article>';
+  }
+
+  function scheduleView() {
+    const data = state.schedule;
+    return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 定时任务</span><h2>定时任务</h2>' +
+      '<p>各平台分别设置刷新周期。</p></div></header>' +
+      (state.notice ? '<div class="price-notice ' + (state.error ? 'error' : '') + '">' + esc(state.notice) + '</div>' : '') +
+      (data ? '<div class="schedule-grid">' + data.items.map(scheduleCard).join('') + '</div>' : '<div class="empty">正在读取定时任务设置…</div>') +
+      '</section>';
   }
 
   /* ------------------------------------------------------------ 商品管理页 */
@@ -258,7 +326,7 @@
       '<tr><td colspan="7"><div class="empty">还没有监控商品，点「新增商品」把链接加进来。</div></td></tr>';
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 商品价格</span><h2>商品价格</h2>' +
-      '<p>这里只维护监控清单：链接、地区、门店、分组和启停。价格更新与历史请看「价格记录」。</p></div></header>' +
+      '<p>维护链接、地区、门店、分组和启停。</p></div></header>' +
       noticeBox() +
       '<div class="price-toolbar">' +
       '<select data-price-filter="group"><option value="all">全部分组</option>' + groups + '<option value="__new">＋ 新建分组</option></select>' +
@@ -285,7 +353,7 @@
       '<td><div class="p-name">' + esc(item.title || '（未解析标题）') + '</div>' +
       '<div class="p-sub">' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(item.region || '未标注') + (item.group_name ? ' · ' + esc(item.group_name) : '') + '</div></td>' +
       '<td class="col-price">' + priceCell(item) + '</td>' +
-      '<td>' + badge(item) + (item.status_reason ? '<div class="p-reason">' + esc(item.status_reason) + '</div>' : '') + '</td>' +
+      '<td>' + badge(item) + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +
       refreshButton(item) + '</td></tr>').join('') ||
@@ -295,9 +363,8 @@
       esc(g.name) + '</option>').join('');
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 记录</span><h2>价格记录</h2>' +
-      '<p>这里只看价格结果：当前价、状态、时效、历史与导出。监控清单在「商品价格」维护。</p></div></header>' +
+      '<p>查看价格、状态、历史与导出。</p></div></header>' +
       noticeBox() +
-      (state.cooldown ? '<div class="price-notice error">主站限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟）；多多买菜不受影响，仍可更新。</div>' : '') +
       jobBar() +
       '<div class="price-toolbar">' +
       '<input data-price-filter="q" placeholder="搜索商品名 / 商品ID" value="' + esc(state.filters.q) + '">' +
@@ -316,6 +383,7 @@
       '<option value="price_desc"' + (state.list.sort === 'price_desc' ? ' selected' : '') + '>价格从高到低</option>' +
       '<option value="title_asc"' + (state.list.sort === 'title_asc' ? ' selected' : '') + '>按名称</option></select>' +
       '<span class="spacer"></span>' +
+      (state.cooldown ? '<button class="cooldown-chip" data-price="cooldown-info">主站冷却中 · ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟</button>' : '') +
       '<button class="btn btn-small" data-price="export">导出 Excel</button>' +
       (state.session.present
         ? (state.cooldown > 0
@@ -355,6 +423,7 @@
     productsRoot.innerHTML = productsView();
     recordsRoot.innerHTML = recordsView();
     if (matrixRoot) matrixRoot.innerHTML = matrixView();
+    if (scheduleRoot) scheduleRoot.innerHTML = scheduleView();
     ensureModal();
   }
 
@@ -364,6 +433,7 @@
       await loadList();
       await loadOverview();
       await loadMatrix();
+      await loadSchedule();
       render();
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
@@ -457,6 +527,19 @@
   }
 
   /* ---------------------------------------------------------------- 动作 */
+  async function saveSchedule(platform) {
+    const enabledBox = document.querySelector('[data-schedule-enabled="' + platform + '"]');
+    const intervalBox = document.querySelector('[data-schedule-interval="' + platform + '"]');
+    if (!enabledBox || !intervalBox) return;
+    const value = Number(intervalBox.value || 0);
+    const intervalMinutes = platform === 'main' ? value * 60 : value;
+    try {
+      state.schedule = await api('/api/price/schedule', {method: 'POST', body: JSON.stringify({platform, enabled: enabledBox.checked, intervalMinutes})});
+      state.notice = '定时任务设置已保存。'; state.error = false;
+      render();
+    } catch (error) { state.notice = error.message; state.error = true; render(); }
+  }
+
   async function startJob(payload) {
     if (!state.session.present) {
       const choice = await askLogin();
@@ -520,11 +603,13 @@
         state.job = current;
         if (!(current.state === 'running' || current.state === 'cancelling')) {
           stopPolling();
-          state.notice = current.state === 'cancelled' ? '更新已取消。'
+          const message = current.state === 'cancelled' ? '更新已取消。'
             : current.state === 'paused_login' ? '更新暂停：需要登录后才能继续。'
             : String(current.state).startsWith('paused') ? ('更新暂停：' + (current.message || '请稍后重试'))
             : '更新完成：成功 ' + current.success + '，失败 ' + current.failed + '，跳过 ' + current.skipped + '。';
-          state.error = current.failed > 0;
+          state.notice = '';
+          state.error = false;
+          showTransient(message, current.failed > 0, 30000);
           await loadList();
         }
         render();
@@ -583,6 +668,10 @@
       if (act === 'new') { state.editing = null; showModal(editorHtml(null)); }
       else if (act === 'edit') { const product = state.list.items.find(i => String(i.id) === String(id)) || await api('/api/price/products/' + id); state.editing = product; showModal(editorHtml(product)); }
       else if (act === 'detail') { await openDetail(id); }
+      else if (act === 'status-detail') {
+        const item = state.list.items.find(i => String(i.id) === String(id)) || await api('/api/price/products/' + id);
+        await showStatusDetail(item);
+      }
       else if (act === 'more-history') {
         state.detail.display = (state.detail.display || 20) + 20;
         showModal(await detailHtml(state.detail.product));
@@ -616,10 +705,11 @@
       else if (act === 'prev') { state.list.page = Math.max(1, state.list.page - 1); await loadList(); render(); }
       else if (act === 'next') { state.list.page += 1; await loadList(); render(); }
       else if (act === 'export') { await exportPrice(); }
+      else if (act === 'save-schedule') { await saveSchedule(target.dataset.schedulePlatform); }
       else if (act === 'go-products') { window.RetailLinkWorkspace?.activate('price-products'); }
       else if (act === 'go-records') { window.RetailLinkWorkspace?.activate('price-records'); }
       else if (act === 'need-login') { showNeedLogin(); }
-      else if (act === 'cooldown-info') { state.notice = '主站限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟）；多多买菜不受影响，仍可更新。'; state.error = false; render(); }
+      else if (act === 'cooldown-info') { showTransient('主站限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟）；多多买菜不受影响，仍可更新。', false, 15000); }
       else if (act === 'go-overview') { closeModal(); window.RetailLinkWorkspace?.activate('price-overview'); }
       else if (act === 'login') { await openLogin(); }
       else if (act === 'verify-login') { await loadSession(); closeModal(); state.notice = state.session.present ? '已检测到登录会话。' : '仍未检测到登录，请确认已扫码完成。'; render(); }
@@ -753,6 +843,17 @@
   }
 
   /* ---------------------------------------------------------------- 启动 */
+  function tickCountdowns() {
+    if (String(window.RetailLinkWorkspace?.activeKey) !== 'price-schedule') return;
+    for (const el of document.querySelectorAll('[data-schedule-countdown]')) {
+      const raw = el.getAttribute('data-seconds');
+      if (raw === null || raw === '') continue;
+      const next = Math.max(0, Number(raw) - 1);
+      el.setAttribute('data-seconds', String(next));
+      el.textContent = fmtCountdown(next);
+    }
+  }
+
   function addNav() {
     const nav = document.querySelector('nav[aria-label="主导航"]');
     if (!nav) return;
@@ -777,6 +878,7 @@
     make('price-products', '商品价格');
     make('price-records', '价格记录');
     make('price-matrix', '同品多地区');
+    make('price-schedule', '定时任务');
   }
 
   function boot() {
@@ -794,11 +896,15 @@
     matrixRoot = document.createElement('section');
     matrixRoot.id = 'price-matrix-root';
     matrixRoot.hidden = true;
+    scheduleRoot = document.createElement('section');
+    scheduleRoot.id = 'price-schedule-root';
+    scheduleRoot.hidden = true;
 
     bind(overviewRoot);
     bind(productsRoot);
     bind(recordsRoot);
     bind(matrixRoot);
+    bind(scheduleRoot);
 
     window.RetailLinkWorkspace?.register('price-overview', {
       root: overviewRoot, title: '比价概览', nav: navButtons['price-overview'],
@@ -820,8 +926,15 @@
       open: () => { state.view = 'matrix'; refreshAll(); },
       onActivate: () => { state.view = 'matrix'; refreshAll(); },
     });
+    window.RetailLinkWorkspace?.register('price-schedule', {
+      root: scheduleRoot, title: '定时任务', nav: navButtons['price-schedule'],
+      open: () => { state.view = 'schedule'; refreshAll(); },
+      onActivate: () => { state.view = 'schedule'; refreshAll(); },
+    });
 
     render();
+    if (scheduleTimer) clearInterval(scheduleTimer);
+    scheduleTimer = setInterval(tickCountdowns, 1000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

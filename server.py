@@ -65,6 +65,20 @@ PLATFORM = APP_METADATA["platform"]
 FEATURE_LEVEL = APP_METADATA["featureLevel"]
 MAX_UPLOAD = 30 * 1024 * 1024
 MAX_BODY = (MAX_UPLOAD * 4 // 3) + 1024 * 1024
+_PRICE_API = None
+PRICE_API_LOCK = threading.Lock()
+
+
+def price_api():
+    global _PRICE_API
+    if _PRICE_API is None:
+        with PRICE_API_LOCK:
+            if _PRICE_API is None:
+                from backend.price_api import PriceAPI
+                _PRICE_API = PriceAPI(DATA_DIR)
+    return _PRICE_API
+
+
 WORKBOOKS: dict[str, dict] = {}
 WORKBOOK_LOCK = threading.RLock()
 HISTORY_STORES: dict[Path, object] = {}
@@ -76,6 +90,7 @@ EXPORT_PREVIEWS = {}
 MIGRATION_SERVICES = {}
 DATASET_SERVICES = {}
 OPERATIONS_STORES = {}
+PROFIT_STORES = {}
 WRITEBACK_SERVICES = {}
 
 
@@ -91,6 +106,14 @@ def operations_store():
     if directory not in OPERATIONS_STORES:
         OPERATIONS_STORES[directory] = OperationsStore(directory)
     return OPERATIONS_STORES[directory]
+
+
+def profit_store():
+    from backend.profit_store import ProfitStore
+    directory = DATA_DIR.expanduser().resolve()
+    if directory not in PROFIT_STORES:
+        PROFIT_STORES[directory] = ProfitStore(directory / "利润核算.sqlite3")
+    return PROFIT_STORES[directory]
 
 
 def writeback_service():
@@ -505,19 +528,24 @@ class Handler(BaseHTTPRequestHandler):
         return handled
 
     def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/price/"):
+            return self._do_price("GET", parsed)
         with IO_LOCK:
             self._do_GET()
 
     def _do_GET(self):
         parsed = urlparse(self.path)
         try:
+            if parsed.path == "/api/price":
+                return self.send_json({"url": "", "lastResult": None})
             if parsed.path == "/api/health":
                 return self.send_json({"app": "零售通", "version": VERSION,
                                        "desktop": DESKTOP_MODE, "platform": PLATFORM, "featureLevel": FEATURE_LEVEL,
                                        "sampleAvailable": SAMPLE.is_file(),
                                        "defaultDirectory": str(ORIGINAL_DIR),
                                        "defaultExportDirectory": str(export_directory()),
-                                       "capabilities": ["excel", "directory", "manual", "mapping", "history", "local_export", "migration", "multi_import", "format_review", "operations", "data_health", "source_writeback"]})
+                                       "capabilities": ["excel", "directory", "manual", "mapping", "history", "local_export", "migration", "multi_import", "format_review", "operations", "data_health", "source_writeback", "price_link"]})
             if parsed.path == "/api/import/templates":
                 return self.send_json({"templates": dataset_service().templates()})
             if self.dispatch_daily("GET", parsed):
@@ -535,6 +563,14 @@ class Handler(BaseHTTPRequestHandler):
                 offset = max(0, int(query.get("offset", ["0"])[0]))
                 limit = min(100, max(1, int(query.get("limit", ["30"])[0])))
                 return self.send_json(engine().preview_workbook(entry["path"], sheet, offset, limit))
+            if parsed.path == "/api/profit/runs":
+                return self.send_json({"items": profit_store().list()})
+            if parsed.path.startswith("/api/profit/run/"):
+                run_id = parsed.path.removeprefix("/api/profit/run/")
+                run = profit_store().get(run_id)
+                if not run:
+                    raise ValueError("利润核算记录不存在。")
+                return self.send_json(run)
             if parsed.path == "/api/history":
                 query = parse_qs(parsed.query)
                 return self.send_json(history_store().list(
@@ -601,8 +637,46 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": f"读取失败：{exc}"}, 500)
 
     def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/price/"):
+            return self._do_price("POST", parsed)
         with IO_LOCK:
             self._do_POST()
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/price/"):
+            return self._do_price("DELETE", parsed)
+        with IO_LOCK:
+            self._do_DELETE()
+
+    def _do_price(self, method, parsed):
+        """Price endpoints run outside IO_LOCK; browser reads take seconds."""
+        try:
+            if not self.origin_allowed():
+                return
+            body = {}
+            if method in {"POST", "DELETE"}:
+                if "application/json" not in self.headers.get("Content-Type", ""):
+                    return self.send_json({"error": "请求需使用 JSON 格式。"}, 415)
+                length = int(self.headers.get("Content-Length", 0) or 0)
+                if length > MAX_BODY:
+                    return self.send_json({"error": "请求体过大。"}, 413)
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                body = json.loads(raw or b"{}")
+                if not isinstance(body, dict):
+                    raise ValueError("请求内容必须为对象。")
+            # handle() returns None after sending; only False means "not a price route".
+            if price_api().handle(method, parsed.path, parse_qs(parsed.query), body, self.send_json) is not False:
+                return
+            return self.send_json({"error": "接口不存在。"}, 404)
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        except RuntimeError as exc:
+            return self.send_json({"error": str(exc)}, 409)
+        except Exception as exc:
+            traceback.print_exc()
+            return self.send_json({"error": f"价格模块异常：{exc}"}, 500)
 
     def _do_POST(self):
         try:
@@ -647,6 +721,50 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.dispatch_v02("POST", parsed, body):
                 return
+            if route == "/api/profit/compute":
+                from backend.profit import compute_profit
+                start = str(body.get("periodStart") or "")
+                end = str(body.get("periodEnd") or "")
+                if not start or not end:
+                    raise ValueError("请填写利润核算的起止日期。")
+                snapshot_id = str(body.get("snapshotId") or "")
+                if not snapshot_id:
+                    latest = history_store().list(limit=1).get("items") or []
+                    if not latest:
+                        raise ValueError("请先导入并生成一份看盘结果，利润需要用到商品到岸价和箱规。")
+                    snapshot_id = latest[0]["id"]
+                analysis = history_store().get(snapshot_id)
+                records = operations_store().list(limit=100000, start=start, end=end)["items"]
+                sales = [item for item in records if item.get("layout") == "settlement"]
+                aftersales = [item for item in records if item.get("layout") == "aftersales_summary"]
+                if not sales:
+                    raise ValueError("没有找到商家货款数据。请先在「经营核对 → 导入」导入商家货款工作簿。")
+                computed = compute_profit(sales, aftersales, analysis.get("products") or [], start, end, body.get("options") or {})
+                saved = profit_store().save(computed, {"snapshotId": snapshot_id,
+                    "salesRecords": len(sales), "afterSalesRecords": len(aftersales)})
+                export_service().log_operation("profit_compute", {"result": "success", "counts": len(computed.get("lines") or [])})
+                return self.send_json(saved)
+            if route == "/api/profit/export":
+                from backend.profit_export import build_profit_export
+                run = profit_store().get(str(body.get("runId") or ""))
+                if not run:
+                    raise ValueError("利润核算记录不存在，请先计算。")
+                export = build_profit_export(run)
+                return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
+                                       "bytes": export["bytes"],
+                                       "dataBase64": base64.b64encode(export["data"]).decode("ascii")})
+            if route == "/api/inventory/export":
+                from backend.inventory_export import build_inventory_export
+                snapshot_id = str(body.get("snapshotId") or "")
+                if not snapshot_id:
+                    raise ValueError("请先生成一份看盘结果，再导出库存排期表。")
+                result = history_store().get(snapshot_id)
+                if not result.get("inventory"):
+                    raise ValueError("这份分析快照没有库存排期数据，请导入包含库存、在途和销量的工作簿后重新分析。")
+                export = build_inventory_export(result)
+                return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
+                                       "bytes": export["bytes"],
+                                       "dataBase64": base64.b64encode(export["data"]).decode("ascii")})
             if route == "/api/export/preview":
                 return self.send_json(preview_export(body))
             if route == "/api/export/xlsx":
@@ -687,6 +805,7 @@ class Handler(BaseHTTPRequestHandler):
                 HISTORY_STORES.clear()
                 DATASET_SERVICES.clear()
                 OPERATIONS_STORES.clear()
+                PROFIT_STORES.clear()
                 writeback_service().settings(False)
                 WRITEBACK_SERVICES.clear()
                 return self.send_json(result)
@@ -788,10 +907,6 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             traceback.print_exc()
             self.send_json({"error": f"分析失败：{exc}"}, 500)
-
-    def do_DELETE(self):
-        with IO_LOCK:
-            self._do_DELETE()
 
     def _do_DELETE(self):
         try:

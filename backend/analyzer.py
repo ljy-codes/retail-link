@@ -49,6 +49,8 @@ FIELD_ALIASES = {
     "specification": ["商品规格", "销售规格", "规格"],
     "pack": ["箱规", "转化率", "转换率", "每箱数量", "装箱数", "包装数量"],
     "plan": ["计划量", "月计划", "计划金额", "月计划金额", "目标", "计划数量", "计划"],
+    "openingLarge": ["11月期初数量（大单位）", "期初数量（大单位）", "期初库存（大单位）", "期初数量", "期初库存"],
+    "openingAmount": ["11月期初金额（大单位）", "期初金额（大单位）", "期初库存金额", "期初金额"],
     "stockLarge": ["库存数量（大单位）", "大单位库存", "箱数", "库存箱数"],
     "stockSmall": ["库存数量（小单位）", "小单位库存", "可用库存", "库存数量", "库存", "现货库存"],
     "basePriceLarge": ["到岸价（大单位）", "到案件", "大单位单价", "每箱价格", "箱价"],
@@ -65,12 +67,13 @@ FIELD_LABELS = {
     "warehouse": "仓库 / 渠道", "plan": "月计划", "stockLarge": "库存（大单位）", "stockSmall": "库存（小单位）",
     "basePriceLarge": "基准价（大单位）", "basePrice": "基准单价", "supplyPrice": "供货单价",
     "date": "日期（长表）", "quantity": "数量（长表 / 合计）", "amount": "源金额",
+    "openingLarge": "期初数量（大单位）", "openingAmount": "期初金额（大单位）",
     "supplyAmount": "源供价金额", "amountProduct": "辅助汇总区商品标识",
 }
 IDENTITY_FIELDS = ["warehouseId", "sourceSku", "sourceSystem", "specification"]
 COMMON = ["product", "code", "warehouse", *IDENTITY_FIELDS, "date", "quantity", "basePrice", "supplyPrice", "amount", "supplyAmount", "amountProduct"]
 ROLE_FIELDS = {
-    "summary": ["product", "name", "plan", *IDENTITY_FIELDS],
+    "summary": ["product", "name", "plan", "openingLarge", "openingAmount", *IDENTITY_FIELDS],
     "products": ["product", "code", "name", "pack", "basePriceLarge", "basePrice", *IDENTITY_FIELDS],
     "conversion": ["product", "code", "name", "pack", "basePriceLarge", "basePrice", *IDENTITY_FIELDS],
     "inventory": ["product", "code", "name", "warehouse", "pack", "stockLarge", "stockSmall", "basePriceLarge", "basePrice", "amount", "date", *IDENTITY_FIELDS],
@@ -476,7 +479,7 @@ def analyze_workbook(path, config):
 
     def ensure(pid):
         if pid not in meta:
-            meta[pid] = {"id": pid, "name": pid, "code": "", "pack": None, "warehouse": "", "basePrice": None, "basePriceLarge": None, "sources": {}, "codes": {}, "warehouseStocks": {}, "warehouseSales": {}, "identityLinks": [], "specification": ""}
+            meta[pid] = {"id": pid, "name": pid, "code": "", "pack": None, "warehouse": "", "basePrice": None, "basePriceLarge": None, "openingLarge": None, "openingAmount": None, "sources": {}, "codes": {}, "warehouseStocks": {}, "warehouseSales": {}, "identityLinks": [], "specification": ""}
         return meta[pid]
 
     def update_meta(pid, sheet, row, cols, role):
@@ -544,6 +547,14 @@ def analyze_workbook(path, config):
                 if val is not None:
                     item["plan"] = (item.get("plan") or 0) + val
                     item["sources"]["plan"] = ref(sheet, row, cols, "plan")
+                opening = _number(get(sheet, row, cols, "openingLarge"))
+                opening_amount = _number(get(sheet, row, cols, "openingAmount"))
+                if opening is not None:
+                    item["openingLarge"] = (item.get("openingLarge") or 0) + opening
+                    item["sources"]["openingLarge"] = ref(sheet, row, cols, "openingLarge")
+                if opening_amount is not None:
+                    item["openingAmount"] = (item.get("openingAmount") or 0) + opening_amount
+                    item["sources"]["openingAmount"] = ref(sheet, row, cols, "openingAmount")
             if role == "inventory":
                 large = _number(get(sheet, row, cols, "stockLarge"))
                 small = _number(get(sheet, row, cols, "stockSmall"))
@@ -721,6 +732,9 @@ def analyze_workbook(path, config):
                                  "rawQuantity": quantity, "amount": amount, "supplyAmount": supply_amount,
                                  "daily": {d.isoformat(): q * pack if pack is not None else None for d, q, _ in selected},
                                  "events": selected, "source": ref(sheet, row, cols, "quantity") if not wide else f"{sheet.title}!第{row}行日期明细",
+                                 "transitEvents": ([{"date": d.isoformat(), "quantity": q * pack if pack is not None else None,
+                                                     "rawQuantity": q}
+                                                    for d, q, _ in valid_events] if role == "transit" else []),
                                  "amountSource": f"{sheet.title}!{amount_cell}" if options["amountMode"] == "source" and same_scope and source_amount is not None else f"{sheet.title}!第{row}行数量 × 单价"})
         if role == "sales" and dates_seen and any(d.year != year for d in dates_seen):
             issues.add("DATE_YEAR_MISMATCH", "销量年份与统计月份不一致", f"销售表年份包含 {', '.join(map(str, sorted({d.year for d in dates_seen})))}，当前统计 {year} 年。" + ("已按配置将销售年份对齐至统计年份，保留月份与日，属于人工指定的日期调整。" if options.get("alignSalesYear") else "已严格按原日期筛选；如为旧模板日期，可在配置中显式开启年份对齐。"), "warning", sheet.title, f"第{hr}行")
@@ -733,6 +747,7 @@ def analyze_workbook(path, config):
                         daily[d] += qty
             role_data[role][pid] = {"quantity": _sum(p["quantity"] for p in parts), "amount": _sum(p["amount"] for p in parts),
                                    "supplyAmount": _sum(p["supplyAmount"] for p in parts), "daily": dict(daily),
+                                   "events": [event for part in parts for event in part.get("transitEvents", [])],
                                    "source": parts[0]["source"], "amountSource": parts[0]["amountSource"]}
         if role != "transit" and count and not grouped:
             issues.add("NO_PERIOD_DATA", f"当前统计范围没有{ROLE_NAMES[role]}记录", f"统计 {month_start.isoformat()} 至 {cutoff.isoformat()}，来源日期未覆盖该期间，相关指标为空。", "warning", sheet.title)
@@ -759,12 +774,17 @@ def analyze_workbook(path, config):
         completed = records[completed_role].get("amount" if completed_type == "amount" else "quantity")
         plan = item.get("plan")
         p = {"id": pid, "name": item["name"], "code": item["code"], "pack": item["pack"], "warehouse": item["warehouse"],
+             "basePrice": item.get("basePrice"), "basePriceLarge": item.get("basePriceLarge"),
              "plan": plan, "completed": completed, "stockLarge": item.get("stockLarge"), "stockSmall": item.get("stockSmall"), "stockAmount": item.get("stockAmount"),
              "transitSmall": transit.get("quantity"), "transitAmount": transit.get("amount"), "salesQuantity": sales.get("quantity"),
              "yesterdaySales": sales.get("daily", {}).get((cutoff - timedelta(days=1)).isoformat()), "averageSales": None, "coverageDays": None,
              "outboundQuantity": outbound.get("quantity"), "outboundAmount": outbound.get("amount"), "supplyAmount": outbound.get("supplyAmount"),
              "lossAmount": loss.get("amount"), "lossQuantity": loss.get("quantity"), "sources": dict(item["sources"]),
-             "specification": item["specification"], "identityLinks": item["identityLinks"], "warehouseStocks": []}
+             "specification": item["specification"], "identityLinks": item["identityLinks"], "warehouseStocks": [],
+             "openingStockLarge": item.get("openingLarge"), "openingStockAmount": item.get("openingAmount"),
+             "openingStockSmall": (item.get("openingLarge") * item["pack"]) if item.get("openingLarge") is not None and item.get("pack") else None,
+             "transitEvents": transit.get("events", []), "dailySales": dict(sales.get("daily", {})),
+             "averageStock": None, "turnoverRate": None, "turnoverDays": None}
         if required_sales_days and all(d.isoformat() in sales.get("daily", {}) for d in required_sales_days):
             p["averageSales"] = sum(sales["daily"][d.isoformat()] for d in required_sales_days) / average_days
         if sales and p["averageSales"] is None:
@@ -801,6 +821,7 @@ def analyze_workbook(path, config):
                         p["stockAmount"] = number * item["basePrice"]
                         p["sources"]["stockAmount"] = "手动调整库存数量 × 基准小单位价格"
             issues.add("MANUAL_OVERRIDE", "使用人工调整", f"商品 {pid} 的{FIELD_LABELS.get(field, field)}采用人工输入 {number:g}，原文件保持不变。", "info", cell=field, product=pid)
+        p["platformCodes"] = dict(platform_codes.get(pid, {}))
         p["achievement"] = _ratio(p["completed"], p["plan"])
         p.update(_plan_assessment(p["plan"], p["completed"], target, remaining))
         p["discountRate"] = _ratio(p["supplyAmount"], p["outboundAmount"])
@@ -810,6 +831,18 @@ def analyze_workbook(path, config):
             p["coverageDays"] = p["stockSmall"] / p["averageSales"]
             if p["coverageDays"] < transit_days:
                 issues.add("LOW_STOCK", "现货覆盖天数较短", f"商品 {pid} 现货预计覆盖 {p['coverageDays']:.1f} 天，短于当前跟踪天数 {transit_days} 天，请确认货源和补货安排。", "warning", product=pid)
+        # Stock turnover needs two stock points: opening from 汇总 and the
+        # current inventory snapshot. Never substitute ending stock silently.
+        if p["openingStockSmall"] is not None and p["stockSmall"] is not None:
+            average_stock = (p["openingStockSmall"] + p["stockSmall"]) / 2
+            p["averageStock"] = average_stock
+            period_days = max(1, (cutoff - month_start).days + 1)
+            sales_quantity = sales.get("quantity")
+            if average_stock > 0 and sales_quantity is not None:
+                p["turnoverRate"] = sales_quantity / average_stock
+                p["turnoverDays"] = period_days / p["turnoverRate"] if p["turnoverRate"] > 0 else None
+        elif p["stockSmall"] is not None:
+            issues.add("MISSING_OPENING_STOCK", "缺少期初库存，周转未计算", f"商品 {pid} 只在汇总表找到期初时才能计算平均库存与周转；当前保留为空，不用期末库存代替。", "info", product=pid)
         for location_key, raw_stock in item["warehouseStocks"].items():
             stock = copy.deepcopy(raw_stock)
             stock.update(averageSales=None, coverageDays=None, salesBasis="mapped_sales")
@@ -864,5 +897,11 @@ def analyze_workbook(path, config):
     if any(p["outboundAmount"] is None or p["lossAmount"] is None for p in products):
         summary["lossRate"] = None
     summary["markdownRate"] = 1 - summary["discountRate"] if summary["discountRate"] is not None else None
+    from .inventory import build_inventory_schedule
+    inventory = build_inventory_schedule(products, cutoff, average_days, transit_days,
+                                         target_coverage_days=int(options.get("targetCoverageDays", 14) or 14),
+                                         overstock_days=int(options.get("overstockDays", 60) or 60),
+                                         days=int(options.get("scheduleDays", 30) or 30))
     return {"filename": Path(path).name, "asOf": asof.isoformat(), "period": options["period"], "config": options, "summary": summary,
-            "products": products, "issues": issues.items, "trend": [{"date": d, **vals} for d, vals in sorted(trend.items())], "sources": sources}
+            "products": products, "issues": issues.items, "trend": [{"date": d, **vals} for d, vals in sorted(trend.items())],
+            "sources": sources, "inventory": inventory}

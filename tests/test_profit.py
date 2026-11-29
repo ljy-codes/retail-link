@@ -1,0 +1,78 @@
+import io
+import unittest
+
+from openpyxl import load_workbook
+
+from backend.profit import compute_profit
+from backend.profit_export import build_profit_export
+
+
+PRODUCTS = [{
+    "id": "A", "name": "测试商品", "code": "C001", "pack": 12.0,
+    "basePrice": 6.0, "basePriceLarge": 72.0, "platformCodes": {"sales": "P001"},
+}]
+
+
+def sale(**metrics):
+    base = {"商品数量": {"value": 100}, "商品货款总额": {"value": 1000},
+            "已到账商家货款": {"value": 900}}
+    base.update(metrics)
+    return {"layout": "settlement", "product": "P001", "name": "测试商品",
+            "date": "2026-11-10", "metrics": base, "quotes": [{"value": 10.0}]}
+
+
+def aftersales(amount=50.0):
+    return {"layout": "aftersales_summary", "product": "P001", "date": "",
+            "metrics": {"售后数": {"value": 2}, "售后货款": {"value": amount}}}
+
+
+class ProfitTests(unittest.TestCase):
+    def test_formula_defaults_to_sales_amount(self):
+        result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")
+        line = result["lines"][0]
+        self.assertEqual(line["quantity"], 100.0)
+        self.assertEqual(line["salesAmount"], 1000.0)
+        self.assertEqual(line["landedPrice"], 6.0)
+        self.assertEqual(line["costAmount"], 600.0)
+        self.assertEqual(line["afterSalesAmount"], 50.0)
+        self.assertAlmostEqual(line["basicFee"], 6.0)
+        self.assertAlmostEqual(line["categoryFee"], 20.0)
+        self.assertAlmostEqual(line["profit"], 324.0)
+        self.assertAlmostEqual(line["margin"], 0.324)
+
+    def test_fee_basis_can_switch_to_quantity(self):
+        result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30",
+                                {"feeBasis": "sales_quantity"})
+        line = result["lines"][0]
+        self.assertAlmostEqual(line["basicFee"], 0.6)
+        self.assertAlmostEqual(line["categoryFee"], 2.0)
+        self.assertAlmostEqual(line["profit"], 347.4)
+
+    def test_missing_cost_keeps_profit_empty(self):
+        result = compute_profit([sale()], [aftersales()], [], "2026-11-01", "2026-11-30")
+        line = result["lines"][0]
+        self.assertIsNone(line["landedPrice"])
+        self.assertIsNone(line["profit"])
+        self.assertIn("缺小单位到岸价", line["flags"])
+
+    def test_missing_after_sales_is_flagged_but_shown_as_zero(self):
+        result = compute_profit([sale()], [], PRODUCTS, "2026-11-01", "2026-11-30")
+        line = result["lines"][0]
+        self.assertTrue(line["afterSalesMissing"])
+        self.assertEqual(line["afterSalesAmount"], 0.0)
+        self.assertIn("未提供售后数据（按0展示）", line["flags"])
+
+
+class ExportTests(unittest.TestCase):
+    def test_export_contains_assumption_sheet(self):
+        result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")
+        run = {"id": "r1", **result}
+        export = build_profit_export(run)
+        workbook = load_workbook(io.BytesIO(export["data"]))
+        self.assertEqual(workbook.sheetnames, ["利润汇总", "商品利润明细", "核对差异", "计算口径与假设"])
+        notes = workbook["计算口径与假设"]
+        self.assertEqual(notes["A2"].value, "Q-01")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -452,14 +452,48 @@ def main_result(url, final_url, html):
 
 
 # ---------------------------------------------------------------- browser side
+def profile_dir():
+    """Local Chromium profile used only for the user's own Pinduoduo login."""
+    if os.name == "nt":
+        root = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData/Local")
+        return Path(root) / "零售通" / "price-browser"
+    if os.uname().sysname == "Darwin":
+        return Path.home() / "Library/Application Support/零售通/price-browser"
+    return Path.home() / ".local/share/零售通/price-browser"
+
+
+def _profile_in_use(directory: Path) -> bool:
+    lock = directory / "SingletonLock"
+    return lock.exists() or lock.is_symlink()
+
+
 @contextmanager
-def _ephemeral_profile():
-    """A throw-away Chromium profile. No account, cookie or session is kept."""
-    directory = Path(tempfile.mkdtemp(prefix="retail-price-profile-"))
+def _browser_profile(directory: Path):
+    """Use the saved login profile; if the login window holds it, read a copy."""
+    directory.mkdir(parents=True, exist_ok=True)
+    temporary = None
     try:
-        yield directory
+        if _profile_in_use(directory):
+            temporary = Path(tempfile.mkdtemp(prefix="retail-price-profile-"))
+            target = temporary / "profile"
+            try:
+                shutil.copytree(directory, target, symlinks=True,
+                                ignore=shutil.ignore_patterns(*PROFILE_CACHE_DIRS))
+            except (OSError, shutil.Error) as exc:
+                raise RuntimeError("无法复制专用浏览器会话（浏览器可能正被占用）：%s" % exc) from exc
+            for name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+                entry = target / name
+                if entry.is_symlink() or entry.exists():
+                    try:
+                        entry.unlink()
+                    except OSError:
+                        pass
+            yield target
+        else:
+            yield directory
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        if temporary is not None:
+            shutil.rmtree(temporary, ignore_errors=True)
 
 
 def chrome_path():
@@ -511,7 +545,7 @@ def dump_dom(url, timeout=60, cancel_check=None):
         f"--user-agent={MOBILE_UA}",
     ]
     try:
-        context = _ephemeral_profile()
+        context = _browser_profile(profile_dir())
         profile = context.__enter__()
     except (OSError, RuntimeError) as exc:
         return "", f"无法准备浏览器会话：{exc}"
@@ -548,6 +582,46 @@ def dump_dom(url, timeout=60, cancel_check=None):
         tail = errors.decode("utf-8", "replace").strip()[-300:]
         return "", "浏览器没有返回页面。" + (f" {tail}" if tail else "")
     return html, ""
+
+
+def session_status():
+    """Report whether a local login session exists (never reads cookie values)."""
+    directory = profile_dir()
+    cookies = directory / "Default" / "Cookies"
+    present = directory.is_dir() and cookies.exists() and cookies.stat().st_size > 0
+    last = None
+    if cookies.exists():
+        last = datetime.fromtimestamp(cookies.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    return {"present": present, "lastActivityAt": last, "path": str(directory)}
+
+
+def clear_session():
+    """Delete only the saved browser login; product rows and price history stay."""
+    directory = profile_dir()
+    existed = directory.exists()
+    if existed:
+        shutil.rmtree(directory, ignore_errors=True)
+    return {"cleared": existed, "path": str(directory)}
+
+
+def open_login_window(url=""):
+    """Open the saved profile in a normal browser window for QR login."""
+    chrome = chrome_path()
+    if not chrome:
+        raise ValueError("未找到 Google Chrome 或 Chromium。")
+    target = "https://mobile.yangkeduo.com/"
+    if url:
+        parsed = urlsplit(str(url))
+        if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+            raise ValueError("只能在专用浏览器打开拼多多链接。")
+        target = str(url)
+    directory = profile_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    subprocess.Popen(
+        [chrome, f"--user-data-dir={directory}", "--no-first-run", "--no-default-browser-check", target],
+        start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    return {"opened": True, "url": target}
 
 
 READY_JS = (
@@ -665,7 +739,7 @@ class BrowserSession:
         chrome = chrome_path()
         if not chrome:
             raise RuntimeError("未找到 Google Chrome 或 Chromium。")
-        self.context = _ephemeral_profile()
+        self.context = _browser_profile(profile_dir())
         profile = self.context.__enter__()
         self.process = subprocess.Popen(
             [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
@@ -816,10 +890,8 @@ def read_url(value, timeout=60, cancel_check=None, session=None):
     url = validate_url(value)
     is_mall = urlsplit(url).path == "/ywgnpxpt.html"
     source_type = "mall_store" if is_mall else "main_goods"
-    if not is_mall:
-        return _payload("unsupported_channel", source_type, url,
-                        message="主站商品需要登录，当前版本不采集账号信息。请使用多多买菜分享链接。")
-    url = _drop_param(url, "_p_page")
+    if is_mall:
+        url = _drop_param(url, "_p_page")
     if not _READ_LOCK.acquire(blocking=False):
         return _payload("busy", source_type, url, message="正在读取上一条链接，请稍候再试。")
     try:

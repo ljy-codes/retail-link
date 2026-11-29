@@ -27,7 +27,7 @@ def aftersales(amount=50.0):
 
 
 class ProfitTests(unittest.TestCase):
-    def test_formula_defaults_to_sales_amount(self):
+    def test_formula_defaults_to_received_amount(self):
         result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")
         line = result["lines"][0]
         self.assertEqual(line["quantity"], 100.0)
@@ -35,18 +35,30 @@ class ProfitTests(unittest.TestCase):
         self.assertEqual(line["landedPrice"], 6.0)
         self.assertEqual(line["costAmount"], 600.0)
         self.assertEqual(line["afterSalesAmount"], 50.0)
-        self.assertAlmostEqual(line["basicFee"], 6.0)
-        self.assertAlmostEqual(line["categoryFee"], 20.0)
-        self.assertAlmostEqual(line["profit"], 324.0)
-        self.assertAlmostEqual(line["margin"], 0.324)
+        self.assertAlmostEqual(line["basicFee"], 5.4)
+        self.assertAlmostEqual(line["categoryFee"], 18.0)
+        self.assertAlmostEqual(line["profit"], 326.6)
+        self.assertAlmostEqual(line["margin"], 0.3266)
 
-    def test_fee_basis_can_switch_to_quantity(self):
+    def test_fee_basis_can_switch_to_quantity_or_sales_amount(self):
         result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30",
                                 {"feeBasis": "sales_quantity"})
         line = result["lines"][0]
         self.assertAlmostEqual(line["basicFee"], 0.6)
         self.assertAlmostEqual(line["categoryFee"], 2.0)
         self.assertAlmostEqual(line["profit"], 347.4)
+        amount_basis = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30",
+                                      {"feeBasis": "sales_amount"})["lines"][0]
+        self.assertAlmostEqual(amount_basis["basicFee"], 6.0)
+        self.assertAlmostEqual(amount_basis["categoryFee"], 20.0)
+
+    def test_revenue_uses_quantity_times_merchant_quote(self):
+        record = sale(**{"商品货款总额": {"value": 1200}, "已到账商家货款": {"value": 900}})
+        line = compute_profit([record], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")["lines"][0]
+        self.assertEqual(line["salesAmount"], 1000.0)
+        self.assertEqual(line["sourceAmount"], 1200.0)
+        self.assertEqual(line["receivedAmount"], 900.0)
+        self.assertEqual(line["difference"], 200.0)
 
     def test_missing_cost_keeps_profit_empty(self):
         result = compute_profit([sale()], [aftersales()], [], "2026-11-01", "2026-11-30")

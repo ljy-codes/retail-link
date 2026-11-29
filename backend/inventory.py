@@ -19,8 +19,21 @@ def _arrival(order_date, transit_days):
 
 def build_inventory_schedule(products, as_of: date, average_days: int, transit_days: int,
                              target_coverage_days: int = 14, overstock_days: int = 60,
-                             days: int = 30):
+                             days: int = 30, arrival_days=None, arrival_days_map=None):
     days = max(7, min(int(days or 30), 90))
+    arrival_days = max(1, min(int(arrival_days or transit_days or 5), 90))
+    arrival_days_map = arrival_days_map or {}
+
+    def product_arrival(product):
+        keys = [str(product.get("id") or ""), str(product.get("name") or ""),
+                f'{product.get("id") or ""}|{product.get("warehouse") or ""}']
+        for key in keys:
+            if key and key in arrival_days_map:
+                try:
+                    return max(1, min(int(arrival_days_map[key]), 90))
+                except (TypeError, ValueError):
+                    pass
+        return arrival_days
     target_coverage_days = max(1, int(target_coverage_days or 14))
     overstock_days = max(1, int(overstock_days or 60))
     calendar = [(as_of + timedelta(days=offset)).isoformat() for offset in range(days + 1)]
@@ -29,6 +42,7 @@ def build_inventory_schedule(products, as_of: date, average_days: int, transit_d
               "missingOpening": 0, "uncomputable": 0}
 
     for product in products:
+        item_arrival_days = product_arrival(product)
         stock = _num(product.get("stockSmall"))
         demand = _num(product.get("averageSales"))
         coverage = (stock / demand) if stock is not None and demand and demand > 0 else None
@@ -42,7 +56,7 @@ def build_inventory_schedule(products, as_of: date, average_days: int, transit_d
                 order_date = date.fromisoformat(str(event.get("date")))
             except (TypeError, ValueError):
                 continue
-            expected = _arrival(order_date, transit_days)
+            expected = _arrival(order_date, item_arrival_days)
             if expected < as_of:
                 overdue.append({"orderDate": order_date.isoformat(),
                                 "expectedArrival": expected.isoformat(),
@@ -123,6 +137,7 @@ def build_inventory_schedule(products, as_of: date, average_days: int, transit_d
             "suggestedQty": suggested_qty,
             "risk": risk,
             "riskLabel": _risk_label(risk),
+            "arrivalDays": item_arrival_days,
             "arrivals": arrivals,
             "overdueArrivals": overdue,
             "curve": curve,
@@ -138,12 +153,13 @@ def build_inventory_schedule(products, as_of: date, average_days: int, transit_d
         "calendar": calendar,
         "averageDays": average_days,
         "transitDays": transit_days,
+        "arrivalDays": arrival_days,
         "targetCoverageDays": target_coverage_days,
         "overstockDays": overstock_days,
         "summary": counts,
         "items": items,
         "assumptions": [
-            {"id": "A-04", "title": "在途预计到达日", "assumed": f"下单日 + {transit_days} 天",
+            {"id": "A-04", "title": "在途预计到达日", "assumed": f"下单日 + N 天（默认 {arrival_days}；可按品项/工厂排期单独设置）",
              "confirmed": False, "impact": "排期与断货日"},
             {"id": "A-05", "title": "平均库存", "assumed": "(期初 + 期末) ÷ 2",
              "confirmed": False, "impact": "周转率与周转天数"},

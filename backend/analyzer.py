@@ -80,7 +80,7 @@ ROLE_FIELDS = {
     **{role: COMMON[:] for role in ["sales", "outbound", "orders", "transit", "loss"]},
 }
 DEFAULTS = {
-    "targetRate": .85, "averageDays": 7, "transitDays": 5,
+    "targetRate": .85, "averageDays": 7, "transitDays": 5, "arrivalDays": 5,
     "planBasis": "orders_amount", "amountMode": "source",
     "alignSalesYear": False, "inventoryComparable": False, "overrides": {},
 }
@@ -901,7 +901,9 @@ def analyze_workbook(path, config):
     inventory = build_inventory_schedule(products, cutoff, average_days, transit_days,
                                          target_coverage_days=int(options.get("targetCoverageDays", 14) or 14),
                                          overstock_days=int(options.get("overstockDays", 60) or 60),
-                                         days=int(options.get("scheduleDays", 30) or 30))
+                                         days=int(options.get("scheduleDays", 30) or 30),
+                                         arrival_days=int(options.get("arrivalDays", transit_days) or transit_days),
+                                         arrival_days_map=options.get("arrivalDaysByProduct") or {})
     return {"filename": Path(path).name, "asOf": asof.isoformat(), "period": options["period"], "config": options, "summary": summary,
             "products": products, "issues": issues.items, "trend": [{"date": d, **vals} for d, vals in sorted(trend.items())],
             "sources": sources, "inventory": inventory}

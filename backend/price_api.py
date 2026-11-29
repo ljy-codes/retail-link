@@ -31,6 +31,9 @@ def _split(url):
     if not goods and platform == "mall":
         match = re.search(r"mc:sh:hash:(\d+):", query.get("share_h5_land_img_key", ""))
         goods = match.group(1) if match else ""
+    if not goods and platform == "main":
+        final = price_reader.resolve_final_url(url)
+        goods = dict(parse_qsl(urlsplit(final).query)).get("goods_id") or ""
     return {
         "platform": platform,
         "url_type": url_type,
@@ -111,6 +114,19 @@ class PriceAPI:
             self.store.delete_group(int(match.group(1)))
             return send({"deleted": True})
 
+        if path == "/api/price/session":
+            if method == "GET":
+                return send(price_reader.session_status())
+            if method == "POST":
+                status = price_reader.session_status()
+                status["message"] = ("检测到本机登录会话；真实有效性会在下次更新价格时确认。"
+                                     if status["present"] else "没有检测到登录会话，请先登录。")
+                return send(status)
+        if path == "/api/price/session/clear" and method == "POST":
+            return send(price_reader.clear_session())
+        if path == "/api/price/session/open" and method == "POST":
+            return send(price_reader.open_login_window(body.get("url") or ""))
+
         if path == "/api/price/jobs" and method == "POST":
             return send(self._start_job(body), 202)
         match = JOB_ID.match(path)
@@ -145,9 +161,6 @@ class PriceAPI:
     def _resolve(self, body):
         url = price_reader.validate_url(body.get("url"))
         meta = _split(url)
-        if meta["platform"] != "mall":
-            return {"status": "unsupported_channel", "platform": "main",
-                    "message": "主站商品需要登录，当前版本不采集账号信息。请使用多多买菜分享链接。"}
         remaining = self.store.cooldown_seconds()
         if remaining > 0:
             return {"status": "cooling_down", "sourceType": "mall_store",
@@ -178,7 +191,6 @@ class PriceAPI:
         if duplicate:
             raise ValueError(f"该商品在该地区/门店已存在（#{duplicate['id']}）")
         title = str(body.get("title") or "").strip()
-        unsupported = meta["platform"] != "mall"
         product_id = self.store.create_product({
             "url": url,
             "url_key": meta["url_key"],
@@ -193,8 +205,8 @@ class PriceAPI:
             "group_id": body.get("groupId") or None,
             "tags": ",".join([str(t).strip() for t in (body.get("tags") or []) if str(t).strip()]),
             "enabled": body.get("enabled", True),
-            "status": "unsupported_channel" if unsupported else "pending",
-            "status_reason": ("主站商品需要登录，当前版本不采集账号信息。" if unsupported else ""),
+            "status": "pending",
+            "status_reason": "",
         })
         return self.store.get_product(product_id)
 

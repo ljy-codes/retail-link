@@ -753,6 +753,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
                                        "bytes": export["bytes"],
                                        "dataBase64": base64.b64encode(export["data"]).decode("ascii")})
+            if route == "/api/inventory/schedule":
+                from backend.inventory import build_inventory_schedule
+                snapshot_id = str(body.get("snapshotId") or "")
+                if not snapshot_id:
+                    raise ValueError("请先生成一份看盘结果，再调整库存排期。")
+                result = history_store().get(snapshot_id)
+                if not result.get("products"):
+                    raise ValueError("这份分析快照没有商品数据。")
+                config = result.get("config") or {}
+                schedule = build_inventory_schedule(
+                    result["products"], datetime.fromisoformat(result["asOf"]).date(),
+                    int(config.get("averageDays", 7) or 7),
+                    int(config.get("transitDays", 5) or 5),
+                    target_coverage_days=int(body.get("targetCoverageDays") or config.get("targetCoverageDays") or 14),
+                    overstock_days=int(body.get("overstockDays") or config.get("overstockDays") or 60),
+                    days=int(body.get("days") or config.get("scheduleDays") or 30),
+                    arrival_days=int(body.get("arrivalDays") or config.get("arrivalDays") or config.get("transitDays") or 5),
+                    arrival_days_map=body.get("arrivalDaysByProduct") or config.get("arrivalDaysByProduct") or {},
+                )
+                return self.send_json(schedule)
             if route == "/api/inventory/export":
                 from backend.inventory_export import build_inventory_export
                 snapshot_id = str(body.get("snapshotId") or "")
@@ -761,6 +781,19 @@ class Handler(BaseHTTPRequestHandler):
                 result = history_store().get(snapshot_id)
                 if not result.get("inventory"):
                     raise ValueError("这份分析快照没有库存排期数据，请导入包含库存、在途和销量的工作簿后重新分析。")
+                config = result.get("config") or {}
+                if body.get("arrivalDays") or body.get("arrivalDaysByProduct"):
+                    from backend.inventory import build_inventory_schedule
+                    result["inventory"] = build_inventory_schedule(
+                        result["products"], datetime.fromisoformat(result["asOf"]).date(),
+                        int(config.get("averageDays", 7) or 7),
+                        int(config.get("transitDays", 5) or 5),
+                        target_coverage_days=int(config.get("targetCoverageDays", 14) or 14),
+                        overstock_days=int(config.get("overstockDays", 60) or 60),
+                        days=int(config.get("scheduleDays", 30) or 30),
+                        arrival_days=int(body.get("arrivalDays") or config.get("arrivalDays") or config.get("transitDays") or 5),
+                        arrival_days_map=body.get("arrivalDaysByProduct") or {},
+                    )
                 export = build_inventory_export(result)
                 return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
                                        "bytes": export["bytes"],

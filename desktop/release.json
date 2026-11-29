@@ -47,7 +47,12 @@
     "profit_export",
     "price_compare_region",
     "price_export",
-    "unified_workspace_menu"
+    "unified_workspace_menu",
+    "price_login_session",
+    "main_site_low_frequency",
+    "menu_overview_pages",
+    "nested_workspace_menu",
+    "inventory_arrival_days_config"
   ],
   "pairedMacVersion": "0.2.9",
   "lastBuiltWindowsVersion": "0.2.8",

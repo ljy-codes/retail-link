@@ -5,21 +5,21 @@
 .profit-actions{display:flex;gap:8px}
 .profit-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;padding:14px;margin-bottom:14px}
 .profit-form .field{margin:0}
-.profit-form input,.profit-form select{height:34px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;background:var(--panel,#fff);color:inherit;width:100%}
+.profit-form input,.profit-form select{height:34px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;background:var(--paper);color:inherit;width:100%}
 .profit-history{margin:0 0 12px;font-size:12px;color:var(--muted)}
-.profit-history select{height:32px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;margin-left:8px;background:var(--panel,#fff);color:inherit}
+.profit-history select{height:32px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;margin-left:8px;background:var(--paper);color:inherit}
 .profit-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 14px}
-.profit-kpi{background:var(--panel,#fff);border:1px solid var(--line,#e3e9e8);border-radius:12px;padding:12px 14px}
+.profit-kpi{background:var(--paper);border:1px solid var(--line,#e3e9e8);border-radius:12px;padding:12px 14px}
 .profit-kpi span{display:block;color:var(--muted);font-size:12px}
 .profit-kpi strong{display:block;font-size:20px;margin-top:4px}
-.profit-kpi.bad strong{color:#b42318}.profit-kpi.warn strong{color:#b54708}.profit-kpi.ok strong{color:#237a4b}
-.profit-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;background:var(--panel,#fff)}
+.profit-kpi.bad strong{color:var(--red)}.profit-kpi.warn strong{color:var(--amber)}.profit-kpi.ok strong{color:var(--green)}
+.profit-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;background:var(--paper)}
 .profit-table th,.profit-table td{padding:9px 10px;border-bottom:1px solid var(--line,#e9efee);text-align:left;vertical-align:top;white-space:nowrap}
-.profit-table th{background:var(--surface,#f6f9f8);color:var(--muted);font-weight:600;position:sticky;top:0}
+.profit-table th{background:var(--surface-subtle);color:var(--muted);font-weight:600;position:sticky;top:0}
 .profit-table td small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
-.profit-table td.bad strong{color:#b42318}
-.profit-notice{padding:10px 12px;border-radius:8px;background:#e9f7ef;color:#237a4b;margin-bottom:12px;font-size:13px}
-.profit-notice.error{background:#fde8e7;color:#b42318}
+.profit-table td.bad strong{color:var(--red)}
+.profit-notice{padding:10px 12px;border-radius:8px;background:var(--green-soft);color:var(--green);margin-bottom:12px;font-size:13px}
+.profit-notice.error{background:var(--red-soft);color:var(--red)}
 .profit-empty{padding:48px;text-align:center}
 .profit-empty p{color:var(--muted);margin:0 0 16px}
 .profit-footnote{color:var(--muted);font-size:11px;margin-top:8px}

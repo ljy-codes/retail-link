@@ -168,6 +168,28 @@ class RunnerTests(unittest.TestCase):
         job = refreshed.runner.start("selected", ids)
         self.assertEqual(job["total"], 1)
 
+    def test_main_cooldown_does_not_block_mall_job(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(9.9), interval=0)
+        self.api.store.start_cooldown(3600, platform="main")
+        mall_id = add(self.api.store, "https://x/mall-cool", "MCOOL")
+        job = self.api.runner.start("selected", [mall_id])
+        done = self._wait(job["id"])
+        self.assertEqual(done["success"], 1)
+        self.assertEqual(self.api.store.get_product(mall_id)["price"], 9.9)
+
+    def test_mixed_job_skips_cooling_main_but_updates_mall(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(6.6), interval=0)
+        self.api.store.start_cooldown(3600, platform="main")
+        main_id = self.api.store.create_product({
+            "url": "https://x/main-cool", "url_key": "main-cool", "goods_id": "MC",
+            "platform": "main", "url_type": "goods"})
+        mall_id = add(self.api.store, "https://x/mall-ok", "MOK")
+        job = self.api.runner.start("selected", [main_id, mall_id])
+        done = self._wait(job["id"])
+        self.assertEqual(done["success"], 1)
+        self.assertEqual(done["skipped"], 1)
+        self.assertEqual(self.api.store.get_product(main_id)["price"], None)
+
     def test_rejects_second_job_while_running(self):
         blocker = {"release": False}
 
@@ -276,6 +298,27 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(sheet["D2"].value, "北京")
         self.assertAlmostEqual(sheet["G2"].value, 35.99)
         self.assertIn("导出说明", workbook.sheetnames)
+
+    def test_matrix_groups_registered_regions_only(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        store = api.store
+        first = store.create_product({"url": "https://x/nj", "url_key": "nj", "goods_id": "G1",
+                                      "platform": "mall", "url_type": "mall_share", "title": "同品",
+                                      "store_id": "s1", "region": "南京"})
+        second = store.create_product({"url": "https://x/bj", "url_key": "bj", "goods_id": "G1",
+                                       "platform": "mall", "url_type": "mall_share", "title": "同品",
+                                       "store_id": "s2", "region": "北京"})
+        store.mark_success(first, success(10.0))
+        store.mark_success(second, success(12.5))
+        matrix = self._call(api, "GET", "/api/price/matrix")
+        self.assertEqual(matrix["regions"], ["北京", "南京"])
+        item = matrix["items"][0]
+        self.assertEqual(item["regions"]["南京"]["price"], 10.0)
+        self.assertEqual(item["regions"]["北京"]["price"], 12.5)
+        self.assertEqual(item["spread"], 2.5)
+        self.assertEqual(item["lowRegion"], "南京")
+        self.assertEqual(item["highRegion"], "北京")
+        self.assertNotIn("上海", matrix["regions"])
 
     def test_session_clear_does_not_touch_products(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)

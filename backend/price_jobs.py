@@ -58,9 +58,13 @@ class RefreshRunner:
 
     def start(self, trigger, ids):
         ids = [int(value) for value in ids]
-        remaining = self.store.cooldown_seconds()
-        if remaining > 0:
-            raise RuntimeError(f"账号仍在冷却中，请等待约 {max(1, remaining // 60)} 分钟后再更新。")
+        products = [self.store.get_product(value) for value in ids]
+        platforms = {item.get("platform", "main") for item in products if item}
+        cooling = {platform for platform in platforms if self.store.cooldown_seconds(platform) > 0}
+        if products and platforms and all(
+                item.get("platform", "main") in cooling for item in products if item):
+            remaining = max(self.store.cooldown_seconds(platform) for platform in cooling)
+            raise RuntimeError(f"当前平台仍在冷却中，请等待约 {max(1, remaining // 60)} 分钟后再更新。")
         with self._lock:
             active = self.store.active_job()
             if active:
@@ -107,6 +111,14 @@ class RefreshRunner:
                     self.store.update_job(job_id, done=done, skipped=skipped)
                     continue
                 label = (product.get("title") or product.get("goods_id") or product.get("url") or "")[:40]
+                platform = product.get("platform", "main")
+                remaining = self.store.cooldown_seconds(platform)
+                if remaining > 0:
+                    skipped += 1
+                    done += 1
+                    self.store.update_job(job_id, done=done, skipped=skipped,
+                                          message=f"平台冷却中，跳过：{label}（约 {max(1, remaining // 60)} 分钟）")
+                    continue
                 if product.get("platform") == "main" and main_done >= self.max_main_per_job:
                     skipped += 1
                     done += 1
@@ -137,7 +149,7 @@ class RefreshRunner:
                     failed += 1
                 elif status in PAUSE_STATUSES:
                     if status == "rate_limited":
-                        self.store.start_cooldown(3600)
+                        self.store.start_cooldown(3600, platform=platform)
                     self.store.mark_status(product_id, status,
                                            result.get("message") or {
                                                "login_required": "需要登录拼多多账号。",

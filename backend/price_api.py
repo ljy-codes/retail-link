@@ -63,6 +63,8 @@ class PriceAPI:
 
         if path == "/api/price/products" and method == "GET":
             return send(self._list(query))
+        if path == "/api/price/matrix" and method == "GET":
+            return send(self._matrix())
         if path == "/api/price/products" and method == "POST":
             return send(self._create(body), 201)
         if path == "/api/price/products/resolve" and method == "POST":
@@ -140,6 +142,45 @@ class PriceAPI:
         return False
 
     # --------------------------------------------------------------- products
+    def _matrix(self):
+        """Only registered products: group latest price by goods + region."""
+        items = self.store.export_products()
+        regions = sorted({(item.get("region") or "未标注") for item in items})
+        groups = {}
+        for item in items:
+            key = (item.get("platform") or "", item.get("goods_id") or item.get("url_key") or str(item.get("id")))
+            region = item.get("region") or "未标注"
+            group = groups.setdefault(key, {
+                "platform": item.get("platform") or "",
+                "goodsId": item.get("goods_id") or "",
+                "title": item.get("title") or item.get("goods_id") or "（未解析标题）",
+                "regions": {},
+            })
+            previous = group["regions"].get(region)
+            if previous is None or (item.get("last_success_at") or "") >= (previous.get("lastSuccessAt") or ""):
+                group["regions"][region] = {
+                    "price": item.get("price"),
+                    "priceType": item.get("price_type") or "",
+                    "rangeMin": item.get("range_min"),
+                    "rangeMax": item.get("range_max"),
+                    "status": item.get("status") or "",
+                    "freshness": item.get("freshness") or "none",
+                    "lastSuccessAt": item.get("last_success_at") or "",
+                    "storeName": item.get("store_name") or item.get("store_id") or "",
+                }
+        rows = []
+        for group in groups.values():
+            priced = [(region, value["price"]) for region, value in group["regions"].items()
+                      if isinstance(value.get("price"), (int, float))]
+            low = min(priced, key=lambda pair: pair[1]) if priced else None
+            high = max(priced, key=lambda pair: pair[1]) if priced else None
+            group["lowRegion"] = low[0] if low else None
+            group["highRegion"] = high[0] if high else None
+            group["spread"] = round(high[1] - low[1], 2) if low and high else None
+            rows.append(group)
+        rows.sort(key=lambda row: (row["title"] or "", row["goodsId"]))
+        return {"regions": regions, "items": rows, "total": len(rows)}
+
     def _list(self, query):
         def one(key, default=""):
             return (query.get(key) or [default])[0]
@@ -155,13 +196,14 @@ class PriceAPI:
         result["regions"] = sorted({item.get("region") for item in self.store.export_products()
                                     if item.get("region")})
         result["activeJob"] = self.store.active_job()
-        result["cooldownSeconds"] = self.store.cooldown_seconds()
+        result["cooldownSeconds"] = self.store.cooldown_seconds("main")
+        result["mallCooldownSeconds"] = self.store.cooldown_seconds("mall")
         return result
 
     def _resolve(self, body):
         url = price_reader.validate_url(body.get("url"))
         meta = _split(url)
-        remaining = self.store.cooldown_seconds()
+        remaining = self.store.cooldown_seconds(meta["platform"])
         if remaining > 0:
             return {"status": "cooling_down", "sourceType": "mall_store",
                     "message": f"平台限流冷却中，还需约 {max(1, remaining // 60)} 分钟。"}

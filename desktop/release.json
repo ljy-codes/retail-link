@@ -52,7 +52,8 @@
     "main_site_low_frequency",
     "menu_overview_pages",
     "nested_workspace_menu",
-    "inventory_arrival_days_config"
+    "inventory_arrival_days_config",
+    "price_region_matrix"
   ],
   "pairedMacVersion": "0.2.9",
   "lastBuiltWindowsVersion": "0.2.8",

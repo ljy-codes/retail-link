@@ -13,13 +13,13 @@
   const TYPE = {first_item: '首件价', coupon_after: '券后价', promotion: '大促价', coupon_before: '券前价', single_buy: '单买价', plain: '标价', store_price: '门店价'};
 
   const state = {
-    groups: [], session: {present: false}, job: null, overview: null,
+    groups: [], session: {present: false}, job: null, overview: null, matrix: null,
     list: {items: [], total: 0, page: 1, size: 20, sort: 'updated_desc'},
     filters: {q: '', platform: '', region: '', status: '', group: 'all', tag: ''},
     selection: new Set(), notice: '', error: false, busy: false,
     detail: null, editing: null, cooldown: 0,
   };
-  let overviewRoot, productsRoot, recordsRoot, navButtons = {}, pollTimer = null, searchTimer = null;
+  let overviewRoot, productsRoot, recordsRoot, matrixRoot, navButtons = {}, pollTimer = null, searchTimer = null;
 
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const yuan = (v) => (v == null ? '—' : '¥' + Number(v).toFixed(2));
@@ -111,8 +111,28 @@
       '<span class="dot"></span><div><strong>' + (ok ? '已登录' : '未登录') + '</strong>' +
       '<small>' + (ok ? '上次活动 ' + ago(state.session.lastActivityAt) : '更新价格前需要登录拼多多账号') + '</small></div>' +
       '<div class="acct-actions">' +
-      (ok ? '' : '<button class="btn btn-small" data-price="login">去登录</button>') +
-      '<button class="btn btn-small" data-price="clear-session">清除账号信息</button></div></div>';
+      (ok
+        ? '<button class="btn btn-small" disabled>登录</button><button class="btn btn-small" data-price="clear-session">清除账号信息</button>'
+        : '<button class="btn btn-small btn-login" data-price="login">登录</button>') +
+      '</div></div>';
+  }
+
+  function refreshButton(item, label) {
+    const text = label || (item.enabled === 0 ? '强制更新' : '更新价格');
+    if (!state.session.present) {
+      return '<button class="btn btn-small btn-login" data-price="need-login" data-id="' + item.id + '">' + text + '</button>';
+    }
+    if (item.platform === 'main' && state.cooldown > 0) {
+      return '<button class="btn btn-small btn-warn" data-price="cooldown-info" data-id="' + item.id + '" title="主站冷却中">冷却中</button>';
+    }
+    return '<button class="btn btn-small' + (item.enabled === 0 ? ' btn-warn' : '') + '" data-price="refresh-one" data-id="' + item.id + '">' + text + '</button>';
+  }
+
+  function showNeedLogin() {
+    showModal('<h3>还没有登录</h3><p class="muted">请先到「比价概览」登录拼多多账号，再更新价格。登录只保存在本机浏览器。</p>' +
+      '<div class="modal-actions"><button class="btn" data-price="close-modal">取消</button>' +
+      '<button class="btn" data-price="login">直接登录</button>' +
+      '<button class="btn btn-primary" data-price="go-overview">去比价概览</button></div>');
   }
 
   function jobBar() {
@@ -128,7 +148,7 @@
       '<div class="job-progress"><i style="width:' + percent + '%"></i></div>' +
       '<div class="job-actions">' +
       (job.state === 'paused_login' ? '<button class="btn btn-small btn-primary" data-price="login">去登录</button>' : '') +
-      (job.state === 'paused_rate_limited' ? '<button class="btn btn-small" disabled>冷却中</button>' : '') +
+      (job.state === 'paused_rate_limited' ? '<button class="btn btn-small btn-warn" data-price="cooldown-info">冷却中 · 查看</button>' : '') +
       (job.state === 'cancelling'
         ? '<button class="btn btn-small" disabled>取消中…</button>'
         : '<button class="btn btn-small" data-price="cancel-job">取消</button>') + '</div></div>';
@@ -154,6 +174,9 @@
       };
     } catch { state.overview = null; }
   }
+  async function loadMatrix() {
+    try { state.matrix = await api('/api/price/matrix'); } catch { state.matrix = null; }
+  }
   async function loadList() {
     const f = state.filters;
     const query = new URLSearchParams({q: f.q, platform: f.platform, region: f.region, status: f.status,
@@ -173,12 +196,44 @@
     const latest = (o.recent || [])[0];
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 比价</span><h2>比价概览</h2>' +
-      '<p>只做整体汇总：商品数、状态和地区。具体价格与历史进入后续菜单。</p></div></header>' +
+      '<p>只做整体汇总：商品数、状态和地区。具体价格与历史进入后续菜单。</p></div>' + accountCard() + '</header>' +
       '<div class="price-kpis">' +
       [['全部商品', o.total], ['正常', o.normal], ['补货中', o.soldOut], ['需登录', o.login], ['可能过期', o.stale], ['地区数', o.regions.length]]
         .map(([label, value]) => '<article class="price-kpi"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>' +
       '<p class="price-footnote">账号：' + (state.session.present ? '已登录' : '未登录') + '。' +
       (latest ? '最近成功更新：' + esc(latest.title || latest.goods_id || '商品') + ' · ' + ago(latest.last_success_at || latest.last_checked_at) : '还没有价格记录。') + '</p></section>';
+  }
+
+  /* ------------------------------------------------------------ 同品多地区 */
+  function matrixView() {
+    const data = state.matrix;
+    if (!data) return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2><p>只统计已经登记的商品和地区。</p></div></header><div class="empty">正在读取…</div></section>';
+    const regions = data.regions || [];
+    if (!data.items || !data.items.length) {
+      return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2>' +
+        '<p>只统计已经登记的商品和地区；未登记的地区不出现、不参与价差。</p></div></header>' +
+        '<div class="price-notice">还没有已登记商品，先去「商品价格」添加链接和地区。</div></section>';
+    }
+    const rows = data.items.map(item => {
+      const cells = regions.map(region => {
+        const value = item.regions && item.regions[region];
+        if (!value) return '<td class="matrix-missing">—</td>';
+        const price = value.price == null ? '—' : yuan(value.price);
+        const labelText = value.status && value.status !== 'normal' ? label(value.status) : '';
+        return '<td><strong>' + price + '</strong>' +
+          (value.priceType ? '<small class="pr-type">' + esc(TYPE[value.priceType] || value.priceType) + '</small>' : '') +
+          (labelText ? '<div class="matrix-status ' + tone(value.status) + '">' + esc(labelText) + '</div>' : '') +
+          (value.freshness === 'stale' ? '<small class="pr-stale">可能过期</small>' : '') + '</td>';
+      }).join('');
+      return '<tr><td><strong>' + esc(item.title) + '</strong><small>' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(item.goodsId || '') + '</small></td>' + cells +
+        '<td>' + (item.spread == null ? '—' : yuan(item.spread)) + '</td>' +
+        '<td>' + esc(item.lowRegion || '—') + ' / ' + esc(item.highRegion || '—') + '</td></tr>';
+    }).join('');
+    return '<section class="price-page"><header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 同品多地区</span><h2>同品多地区</h2>' +
+      '<p>只统计已经登记的商品和地区；未登记的地区不出现、不参与价差。每格是该地区最新成功价。</p></div></header>' +
+      (regions.length < 2 ? '<div class="price-notice">当前只登记了 1 个地区。同一商品再添加其他地区后，这里才会形成对比列。</div>' : '') +
+      '<div class="table-wrap"><table class="price-table matrix-table"><thead><tr><th>商品</th>' +
+      regions.map(region => '<th>' + esc(region) + '</th>').join('') + '<th>价差</th><th>最低 / 最高地区</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   /* ------------------------------------------------------------ 商品管理页 */
@@ -203,7 +258,7 @@
       '<tr><td colspan="7"><div class="empty">还没有监控商品，点「新增商品」把链接加进来。</div></td></tr>';
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 商品价格</span><h2>商品价格</h2>' +
-      '<p>这里只维护监控清单：链接、地区、门店、分组和启停。价格更新与历史请看「价格记录」。</p></div>' + accountCard() + '</header>' +
+      '<p>这里只维护监控清单：链接、地区、门店、分组和启停。价格更新与历史请看「价格记录」。</p></div></header>' +
       noticeBox() +
       '<div class="price-toolbar">' +
       '<select data-price-filter="group"><option value="all">全部分组</option>' + groups + '<option value="__new">＋ 新建分组</option></select>' +
@@ -233,8 +288,7 @@
       '<td>' + badge(item) + (item.status_reason ? '<div class="p-reason">' + esc(item.status_reason) + '</div>' : '') + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +
-      '<button class="btn btn-small' + (item.enabled === 0 ? ' btn-warn' : '') + '" data-price="refresh-one" data-id="' + item.id + '">' +
-      (item.enabled === 0 ? '强制更新' : '更新价格') + '</button></td></tr>').join('') ||
+      refreshButton(item) + '</td></tr>').join('') ||
       '<tr><td colspan="6"><div class="empty">还没有价格记录。先在「商品管理」添加商品，然后点「全部更新价格」。</div></td></tr>';
     const groups = state.groups.map(g => '<option value="' + (g.id == null ? 0 : g.id) + '"' +
       (String(state.filters.group) === String(g.id == null ? 0 : g.id) ? ' selected' : '') + '>' +
@@ -243,7 +297,7 @@
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 记录</span><h2>价格记录</h2>' +
       '<p>这里只看价格结果：当前价、状态、时效、历史与导出。监控清单在「商品价格」维护。</p></div></header>' +
       noticeBox() +
-      (state.cooldown ? '<div class="price-notice error">平台限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟），请稍后再试。</div>' : '') +
+      (state.cooldown ? '<div class="price-notice error">主站限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟）；多多买菜不受影响，仍可更新。</div>' : '') +
       jobBar() +
       '<div class="price-toolbar">' +
       '<input data-price-filter="q" placeholder="搜索商品名 / 商品ID" value="' + esc(state.filters.q) + '">' +
@@ -263,9 +317,17 @@
       '<option value="title_asc"' + (state.list.sort === 'title_asc' ? ' selected' : '') + '>按名称</option></select>' +
       '<span class="spacer"></span>' +
       '<button class="btn btn-small" data-price="export">导出 Excel</button>' +
-      '<button class="btn btn-primary" data-price="refresh-all"' + (state.cooldown ? ' disabled title="冷却中"' : '') + '>全部更新价格</button></div>' +
+      (state.session.present
+        ? (state.cooldown > 0
+          ? '<button class="btn btn-warn" data-price="cooldown-info" title="主站冷却中">主站冷却中</button>'
+          : '<button class="btn btn-primary" data-price="refresh-all">全部更新价格</button>')
+        : '<button class="btn btn-login" data-price="need-login">登录后更新</button>') + '</div>' +
       (state.selection.size ? '<div class="bulk-bar"><strong>已选 ' + state.selection.size + ' 个</strong>' +
-        '<button class="btn btn-small btn-primary" data-price="refresh-selected">更新所选</button>' +
+        (state.session.present
+          ? (state.cooldown > 0
+            ? '<button class="btn btn-small btn-warn" data-price="cooldown-info">更新所选（主站冷却中）</button>'
+            : '<button class="btn btn-small btn-primary" data-price="refresh-selected">更新所选</button>')
+          : '<button class="btn btn-small btn-login" data-price="need-login">登录后更新所选</button>') +
         '<button class="btn btn-small" data-price="move-group">移动到分组</button>' +
         '<button class="btn btn-small" data-price="clear-selection">取消选择</button></div>' : '') +
       '<div class="table-wrap"><table class="price-table"><thead><tr>' +
@@ -292,6 +354,7 @@
     if (overviewRoot) overviewRoot.innerHTML = overviewView();
     productsRoot.innerHTML = productsView();
     recordsRoot.innerHTML = recordsView();
+    if (matrixRoot) matrixRoot.innerHTML = matrixView();
     ensureModal();
   }
 
@@ -300,6 +363,7 @@
       await loadSession();
       await loadList();
       await loadOverview();
+      await loadMatrix();
       render();
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
@@ -374,8 +438,7 @@
       '<div class="modal-actions"><button class="btn" data-price="close-modal">关闭</button>' +
       '<button class="btn" data-price="open-external" data-id="' + item.id + '">用专用浏览器打开</button>' +
       '<button class="btn" data-price="edit" data-id="' + item.id + '">编辑</button>' +
-      '<button class="btn btn-primary" data-price="refresh-one" data-id="' + item.id + '">' +
-      (item.enabled === 0 ? '强制更新' : '更新价格') + '</button></div>';
+      refreshButton(item) + '</div>';
   }
 
   async function openDetail(id) {
@@ -555,6 +618,9 @@
       else if (act === 'export') { await exportPrice(); }
       else if (act === 'go-products') { window.RetailLinkWorkspace?.activate('price-products'); }
       else if (act === 'go-records') { window.RetailLinkWorkspace?.activate('price-records'); }
+      else if (act === 'need-login') { showNeedLogin(); }
+      else if (act === 'cooldown-info') { state.notice = '主站限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟）；多多买菜不受影响，仍可更新。'; state.error = false; render(); }
+      else if (act === 'go-overview') { closeModal(); window.RetailLinkWorkspace?.activate('price-overview'); }
       else if (act === 'login') { await openLogin(); }
       else if (act === 'verify-login') { await loadSession(); closeModal(); state.notice = state.session.present ? '已检测到登录会话。' : '仍未检测到登录，请确认已扫码完成。'; render(); }
       else if (act === 'clear-session') {
@@ -710,6 +776,7 @@
     make('price-overview', '比价概览');
     make('price-products', '商品价格');
     make('price-records', '价格记录');
+    make('price-matrix', '同品多地区');
   }
 
   function boot() {
@@ -724,10 +791,14 @@
     recordsRoot = document.createElement('section');
     recordsRoot.id = 'price-records-root';
     recordsRoot.hidden = true;
+    matrixRoot = document.createElement('section');
+    matrixRoot.id = 'price-matrix-root';
+    matrixRoot.hidden = true;
 
     bind(overviewRoot);
     bind(productsRoot);
     bind(recordsRoot);
+    bind(matrixRoot);
 
     window.RetailLinkWorkspace?.register('price-overview', {
       root: overviewRoot, title: '比价概览', nav: navButtons['price-overview'],
@@ -743,6 +814,11 @@
       root: recordsRoot, title: '价格记录', nav: navButtons['price-records'],
       open: () => { state.view = 'records'; refreshAll(); },
       onActivate: () => { state.view = 'records'; refreshAll(); },
+    });
+    window.RetailLinkWorkspace?.register('price-matrix', {
+      root: matrixRoot, title: '同品多地区', nav: navButtons['price-matrix'],
+      open: () => { state.view = 'matrix'; refreshAll(); },
+      onActivate: () => { state.view = 'matrix'; refreshAll(); },
     });
 
     render();

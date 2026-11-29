@@ -30,7 +30,7 @@ python3 server.py --open
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 ```
 
-当前源码回归：**372 项 Python，359 通过、13 跳过、0 失败**；价格/库存/利润专项与 JS 语法全部通过。Mac 开发 App 包一致性 5 项通过。
+当前源码回归：**375 项 Python，362 通过、13 跳过、0 失败**；价格/库存/利润专项与 JS 语法全部通过。Mac 开发 App 包一致性 5 项通过。
 
 ## 数据与交付边界
 

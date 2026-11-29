@@ -98,7 +98,7 @@
     const dashboard = find(['电商看盘', '生意看板']);
     const inventory = ['库存概览', '库存明细', '补货排期'].map(name => find([name])).filter(Boolean);
     const profit = ['利润概览', '利润核算', '核算记录'].map(name => find([name])).filter(Boolean);
-    const price = ['比价概览', '商品价格', '价格记录'].map(name => find([name])).filter(Boolean);
+    const price = ['比价概览', '商品价格', '价格记录', '同品多地区'].map(name => find([name])).filter(Boolean);
     const dataImport = find(['数据导入']);
     const merged = find(['合并导入']);
     const history = find(['历史记录']);
@@ -107,7 +107,7 @@
     const operations = find(['经营核对']);
     const config = find(['分析配置']);
     if (dashboard) dashboard.querySelector('span:not(.nav-dot)').textContent = '生意看板';
-    if (!dashboard || inventory.length !== 3 || profit.length !== 3 || price.length !== 3) return;
+    if (!dashboard || inventory.length !== 3 || profit.length !== 3 || price.length !== 4) return;
 
     const importGroup = subgroup('导入与记录', [dataImport, merged, history, local].filter(Boolean));
     const dailyGroup = subgroup('日常业务', [daily, operations].filter(Boolean));

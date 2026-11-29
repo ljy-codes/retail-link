@@ -160,10 +160,16 @@ class PriceStore:
             row = conn.execute("SELECT value FROM price_meta WHERE key = ?", (key,)).fetchone()
             return row["value"] if row else default
 
-    def cooldown_seconds(self):
-        """Remaining seconds of the account cooldown after a 429."""
+    def cooldown_seconds(self, platform="main"):
+        """Remaining seconds of a channel cooldown after a 429.
+
+        Main-site throttling must never block 多多买菜; keep a separate key per
+        platform and only fall back to the legacy key for main.
+        """
         from datetime import datetime, timezone
-        raw = self.get_meta("cooldown_until")
+        raw = self.get_meta(f"cooldown_until:{platform}")
+        if not raw and platform == "main":
+            raw = self.get_meta("cooldown_until")
         if not raw:
             return 0
         try:
@@ -174,10 +180,10 @@ class PriceStore:
             until = until.replace(tzinfo=timezone.utc)
         return max(0, int((until - datetime.now(timezone.utc)).total_seconds()))
 
-    def start_cooldown(self, seconds=1800):
+    def start_cooldown(self, seconds=1800, platform="main"):
         from datetime import datetime, timedelta, timezone
         until = (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat(timespec="seconds")
-        self.set_meta("cooldown_until", until)
+        self.set_meta(f"cooldown_until:{platform}", until)
         return seconds
 
     # ------------------------------------------------------------------ groups

@@ -48,6 +48,14 @@ class SchedulerTests(unittest.TestCase):
         item = next(i for i in settings["items"] if i["platform"] == "mall")
         self.assertEqual(item["intervalMinutes"], 35)
 
+    def test_disable_clears_countdown(self):
+        self.scheduler.update("mall", True, 30)
+        stopped = self.scheduler.update("mall", False, 30)
+        item = next(i for i in stopped["items"] if i["platform"] == "mall")
+        self.assertFalse(item["enabled"])
+        self.assertIsNone(item["nextRunAt"])
+        self.assertIsNone(item["countdownSeconds"])
+
     def test_settings_persist_and_countdown_restarts_with_new_instance(self):
         self.scheduler.update("mall", True, 45)
         restarted = PriceScheduler(self.store, DummyRunner())

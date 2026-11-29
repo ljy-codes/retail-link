@@ -171,6 +171,16 @@ final class RetailLinkApplication: NSObject, NSApplicationDelegate, NSWindowDele
         NSApp.windowsMenu = windowMenu
         let helpItem = NSMenuItem()
         let helpMenu = NSMenu(title: "帮助")
+        let appHelp = NSMenuItem(title: "零售通帮助", action: #selector(showAppHelp), keyEquivalent: "?")
+        appHelp.target = self
+        helpMenu.addItem(appHelp)
+        let pageHelp = NSMenuItem(title: "本页说明", action: #selector(showPageHelp), keyEquivalent: "")
+        pageHelp.target = self
+        helpMenu.addItem(pageHelp)
+        let manual = NSMenuItem(title: "打开使用说明", action: #selector(openUserManual), keyEquivalent: "")
+        manual.target = self
+        helpMenu.addItem(manual)
+        helpMenu.addItem(.separator())
         let data = NSMenuItem(title: "显示本地数据位置", action: #selector(showDataDirectory), keyEquivalent: "")
         data.target = self
         helpMenu.addItem(data)
@@ -263,6 +273,25 @@ final class RetailLinkApplication: NSObject, NSApplicationDelegate, NSWindowDele
         NSApp.orderFrontStandardAboutPanel(options: [.applicationName: applicationName,
             .applicationVersion: applicationVersion, .version: "Mac 试用版",
             .credits: NSAttributedString(string: "本地经营工作空间 · 数据保存在本机")])
+    }
+
+
+    @objc private func showAppHelp() {
+        runHelpScript("openGlobal")
+    }
+
+    @objc private func showPageHelp() {
+        runHelpScript("openPage")
+    }
+
+    @objc private func openUserManual() {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("使用说明.html") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func runHelpScript(_ function: String) {
+        guard frontendReady, let webView else { return }
+        webView.evaluateJavaScript("window.RetailLinkHelp && window.RetailLinkHelp.\(function)();", completionHandler: nil)
     }
 
     @objc private func showDataDirectory() {

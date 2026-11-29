@@ -803,6 +803,10 @@
     });
     root.addEventListener('change', async (event) => {
       const target = event.target;
+      if (target.hasAttribute && target.hasAttribute('data-schedule-enabled')) {
+        await saveSchedule(target.getAttribute('data-schedule-enabled'));
+        return;
+      }
       if (target.dataset.price === 'select') { toggleSelect(Number(target.dataset.id), target.checked); return; }
       if (target.dataset.price === 'select-page') { togglePage(target.checked); return; }
       if (target.hasAttribute('data-price-filter')) {

@@ -36,7 +36,7 @@
     pages = document.createElement('div'); pages.id = 'workspace-pages';
     app.after(pages);
     toolbar = document.createElement('div'); toolbar.className = 'workspace-toolbar';
-    toolbar.innerHTML = '<div><span class="workspace-eyebrow">RETAIL LINK / WORKSPACE</span><strong id="workspace-page-title">电商看盘</strong></div><button type="button" class="btn btn-small" id="workspace-detach">在新窗口打开 ↗</button>';
+    toolbar.innerHTML = '<div><span class="workspace-eyebrow">RETAIL LINK / WORKSPACE</span><strong id="workspace-page-title">生意看板</strong></div><button type="button" class="btn btn-small" id="workspace-detach">在新窗口打开 ↗</button>';
     app.before(toolbar);
     title = toolbar.querySelector('strong'); detachButton = toolbar.querySelector('button');
     const tools = document.querySelector('.topbar-right');

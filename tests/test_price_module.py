@@ -1,0 +1,287 @@
+import base64
+import io
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+from backend.price_api import PriceAPI
+from backend.price_store import PriceStore
+
+MALL_URL = ("https://mobile.yangkeduo.com/ywgnpxpt.html?store_id=6325319409705"
+            "&goods_sn=SN&share_h5_land_img_key=mc%3Ash%3Ahash%3A834382532927%3A936605887")
+
+
+def success(price=12.3, **extra):
+    base = {"status": "price_read", "price": price, "priceType": "plain", "title": "测试商品",
+            "goodsId": "1", "sourceType": "dom", "soldOut": False}
+    base.update(extra)
+    return base
+
+
+def add(store, url, goods_id, title="商品", store_id="", region="", **extra):
+    return store.create_product({
+        "url": url, "url_key": url, "goods_id": goods_id, "platform": "mall",
+        "url_type": "mall_share", "title": title, "store_id": store_id, "region": region, **extra,
+    })
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.store = PriceStore(Path(self.directory.name) / "p.sqlite3")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_failure_never_overwrites_price(self):
+        pid = add(self.store, "https://x/1", "1")
+        self.store.mark_success(pid, success(59.8))
+        before = self.store.get_product(pid)
+        self.store.mark_failure(pid, "parse_failed", "结构变化")
+        after = self.store.get_product(pid)
+        self.assertEqual(after["price"], 59.8)
+        self.assertEqual(after["last_success_at"], before["last_success_at"])
+        self.assertEqual(after["last_failed"], 1)
+        self.assertEqual(after["status"], "parse_failed")
+        self.assertEqual(after["freshness"], "stale")
+
+    def test_three_product_failures_pause_but_login_does_not(self):
+        pid = add(self.store, "https://x/2", "2")
+        for _ in range(3):
+            self.store.mark_failure(pid, "invalid_url", "坏链接")
+        product = self.store.get_product(pid)
+        self.assertEqual(product["fail_count"], 3)
+        self.assertEqual(product["enabled"], 0)
+
+        other = add(self.store, "https://x/3", "3")
+        for _ in range(4):
+            self.store.mark_status(other, "login_required", "需要登录")
+        self.assertEqual(self.store.get_product(other)["enabled"], 1)
+        self.assertEqual(self.store.get_product(other)["fail_count"], 0)
+
+    def test_success_clears_pause_and_force_restores(self):
+        pid = add(self.store, "https://x/4", "4")
+        for _ in range(3):
+            self.store.mark_failure(pid, "delisted", "下架")
+        self.assertEqual(self.store.get_product(pid)["enabled"], 0)
+        self.store.mark_success(pid, success(9.9))
+        product = self.store.get_product(pid)
+        self.assertEqual(product["enabled"], 1)
+        self.assertEqual(product["fail_count"], 0)
+
+    def test_records_keep_newest_200(self):
+        pid = add(self.store, "https://x/5", "5")
+        for index in range(250):
+            self.store.add_record(pid, success(index + 0.5))
+        rows = self.store.records(pid, limit=200)
+        self.assertEqual(len(rows), 200)
+        self.assertEqual(rows[0]["price"], 249.5)
+        self.assertEqual(rows[-1]["price"], 50.5)
+        summary = self.store.record_summary(pid)
+        self.assertEqual(summary["total"], 200)
+        self.assertEqual(summary["latest"], 249.5)
+
+    def test_list_filter_sort_and_page(self):
+        for index in range(12):
+            pid = add(self.store, f"https://x/list{index}", f"L{index}", title=f"商品{index:02d}")
+            if index % 2 == 0:
+                self.store.mark_success(pid, success(10 + index))
+        page = self.store.list_products(page=1, size=5, sort="price_desc")
+        self.assertEqual(page["total"], 12)
+        self.assertEqual(len(page["items"]), 5)
+        self.assertEqual(page["items"][0]["price"], 20)
+        self.assertEqual(self.store.list_products(size=50)["total"], 12)
+
+    def test_same_goods_in_two_regions_and_region_filter(self):
+        first = add(self.store, "https://x/nj", "9340", store_id="nj-store", region="南京")
+        second = add(self.store, "https://x/bj", "9340", store_id="bj-store", region="北京")
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.store.list_products(region="南京")["total"], 1)
+        self.assertEqual(self.store.list_products(region="北京")["total"], 1)
+        self.assertEqual(self.store.list_products()["total"], 2)
+
+    def test_duplicate_detection_and_soft_delete(self):
+        add(self.store, "https://x/dup", "DUP", store_id="s1")
+        self.assertIsNotNone(self.store.find_duplicate("DUP", "mall", "https://x/dup", "s1"))
+        self.assertIsNone(self.store.find_duplicate("DUP", "mall", "https://x/dup-bj", "s2"))
+        pid = add(self.store, "https://x/dup2", "DUP2")
+        self.store.soft_delete(pid)
+        self.assertEqual(self.store.list_products(size=50)["total"], 1)
+        self.assertIsNone(self.store.find_duplicate("DUP2", "mall", "https://x/dup2"))
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.api = None
+
+    def tearDown(self):
+        if self.api is not None:
+            for _ in range(100):
+                if not self.api.store.active_job():
+                    break
+                time.sleep(0.02)
+        time.sleep(0.05)
+        self.directory.cleanup()
+
+    def _wait(self, job_id):
+        for _ in range(300):
+            job = self.api.store.get_job(job_id)
+            if job["state"] != "running":
+                return job
+            time.sleep(0.02)
+        return self.api.store.get_job(job_id)
+
+    def test_job_applies_statuses_and_pauses_on_environment_issue(self):
+        script = [success(7.7), {"status": "login_required", "message": "需要登录"}, success(1.1)]
+        calls = {"n": 0}
+
+        def reader(url):
+            item = script[min(calls["n"], len(script) - 1)]
+            calls["n"] += 1
+            return item
+
+        self.api = PriceAPI(self.directory.name, reader=reader, interval=0)
+        store = self.api.store
+        ids = [add(store, f"https://x/r{i}", f"R{i}", title=f"品{i}") for i in range(3)]
+        job = self.api.runner.start("selected", ids)
+        done = self._wait(job["id"])
+        self.assertEqual(done["state"], "paused_login")
+        self.assertEqual(store.get_product(ids[0])["price"], 7.7)
+        self.assertEqual(store.get_product(ids[1])["status"], "login_required")
+        self.assertEqual(store.get_product(ids[2])["status"], "pending")
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(done["success"], 1)
+        self.assertEqual(done["failed"], 1)
+
+    def test_stale_running_job_does_not_block_new_job(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(1), interval=0)
+        self.api.store.create_job("deadbeef", "all", 1)
+        self.assertEqual(self.api.store.active_job()["id"], "deadbeef")
+        refreshed = PriceAPI(self.directory.name, reader=lambda url: success(1), interval=0)
+        self.assertIsNone(refreshed.store.active_job())
+        ids = [add(refreshed.store, "https://x/stale", "S")]
+        job = refreshed.runner.start("selected", ids)
+        self.assertEqual(job["total"], 1)
+
+    def test_rejects_second_job_while_running(self):
+        blocker = {"release": False}
+
+        def reader(url):
+            while not blocker["release"]:
+                time.sleep(0.01)
+            return success(1)
+
+        self.api = PriceAPI(self.directory.name, reader=reader, interval=0)
+        ids = [add(self.api.store, "https://x/busy", "B")]
+        self.api.runner.start("selected", ids)
+        with self.assertRaises(RuntimeError):
+            self.api.runner.start("selected", ids)
+        blocker["release"] = True
+        for _ in range(200):
+            if not self.api.store.active_job():
+                break
+            time.sleep(0.02)
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def _call(self, api, method, path, body=None, query=None):
+        holder = {}
+
+        def send(payload, status=200):
+            holder["payload"] = payload
+            holder["status"] = status
+            return True
+
+        handled = api.handle(method, path, query or {}, body or {}, send)
+        self.assertIsNot(handled, False)
+        return holder["payload"]
+
+    def test_create_list_and_region(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products",
+                             {"url": MALL_URL, "region": "南京"})
+        self.assertEqual(created["goods_id"], "834382532927")
+        self.assertEqual(created["region"], "南京")
+        self.assertEqual(created["status"], "pending")
+        listed = self._call(api, "GET", "/api/price/products", query={"region": ["南京"]})
+        self.assertEqual(listed["total"], 1)
+        self.assertEqual(listed["regions"], ["南京"])
+        with self.assertRaises(ValueError):
+            api.handle("POST", "/api/price/products", {}, {"url": MALL_URL, "region": "南京"}, lambda *a, **k: True)
+
+    def test_main_site_is_saved_but_unsupported(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products",
+                             {"url": "https://mobile.yangkeduo.com/goods.html?goods_id=123456"})
+        self.assertEqual(created["platform"], "main")
+        self.assertEqual(created["status"], "unsupported_channel")
+        self.assertIn("不采集账号", created["status_reason"])
+        self.assertEqual(api.store.ids_for_all(), [])
+
+    def test_legacy_unsupported_status_stays_unsupported(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        pid = api.store.create_product({
+            "url": "https://mobile.yangkeduo.com/goods.html?goods_id=9",
+            "url_key": "k9", "goods_id": "9", "platform": "main", "url_type": "goods",
+            "status": "pending", "status_reason": ""})
+        PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        product = api.store.get_product(pid)
+        self.assertEqual(product["status"], "unsupported_channel")
+        self.assertIn("不采集账号", product["status_reason"])
+
+    def test_main_site_items_are_skipped(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(3.3), interval=0)
+        store = api.store
+        ids = [store.create_product({"url": f"https://x/m{i}", "url_key": f"m{i}", "goods_id": f"m{i}",
+                                     "platform": "main", "url_type": "goods",
+                                     "status": "unsupported_channel"}) for i in range(3)]
+        job = api.runner.start("selected", ids)
+        for _ in range(300):
+            current = store.get_job(job["id"])
+            if current["state"] != "running":
+                break
+            time.sleep(0.02)
+        self.assertEqual(current["success"], 0)
+        self.assertEqual(current["skipped"], 3)
+
+    def test_records_and_summary_endpoints(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(5.5), interval=0)
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        api.store.mark_success(created["id"], success(5.5))
+        rows = self._call(api, "GET", f"/api/price/products/{created['id']}/records")
+        self.assertEqual(len(rows["items"]), 1)
+        summary = self._call(api, "GET", f"/api/price/products/{created['id']}/records/summary")
+        self.assertEqual(summary["latest"], 5.5)
+
+    def test_export_returns_xlsx_with_region_and_price(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products",
+                             {"url": MALL_URL, "region": "北京"})
+        api.store.mark_success(created["id"], success(35.99))
+        export = self._call(api, "POST", "/api/price/export", {"filters": {"region": "北京"}})
+        self.assertIn("价格记录", export["filename"])
+        data = base64.b64decode(export["dataBase64"])
+        workbook = load_workbook(io.BytesIO(data))
+        sheet = workbook["价格记录"]
+        self.assertEqual(sheet["D2"].value, "北京")
+        self.assertAlmostEqual(sheet["G2"].value, 35.99)
+        self.assertIn("导出说明", workbook.sheetnames)
+
+    def test_session_endpoints_are_gone(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        self.assertIs(api.handle("GET", "/api/price/session", {}, {}, lambda *a, **k: True), False)
+        self.assertIs(api.handle("POST", "/api/price/session/clear", {}, {}, lambda *a, **k: True), False)
+
+
+if __name__ == "__main__":
+    unittest.main()

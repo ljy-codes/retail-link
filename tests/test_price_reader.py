@@ -3,7 +3,6 @@ from pathlib import Path
 
 from backend.price_reader import (
     goods_id,
-    read_url,
     main_prices,
     main_result,
     mall_result,
@@ -76,12 +75,6 @@ class MainPageTests(unittest.TestCase):
                                   "https://mobile.yangkeduo.com/goods.html?goods_id=1034329388149"),
                          "1034329388149")
 
-
-class ChannelTests(unittest.TestCase):
-    def test_main_site_is_not_read_without_an_account(self):
-        result = read_url("https://mobile.yangkeduo.com/goods.html?goods_id=1")
-        self.assertEqual(result["status"], "unsupported_channel")
-        self.assertIn("不采集账号", result["message"])
 
 
 class StatusTests(unittest.TestCase):

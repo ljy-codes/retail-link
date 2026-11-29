@@ -36,6 +36,21 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(item["stockoutDate"], "2026-11-22")
         self.assertIn("stockout_before_arrival", item["risk"])
 
+    def test_per_product_arrival_days_override_default(self):
+        events = [{"date": "2026-11-18", "quantity": 50.0, "rawQuantity": 50.0}]
+        result = build_inventory_schedule([product(stockSmall=20.0, transitEvents=events)],
+                                          date(2026, 11, 20), 7, 5, arrival_days=5,
+                                          arrival_days_map={"A": 3})
+        item = result["items"][0]
+        self.assertEqual(item["arrivalDays"], 3)
+        self.assertEqual(item["nextArrival"], "2026-11-21")
+
+    def test_global_arrival_days_can_be_four(self):
+        events = [{"date": "2026-11-18", "quantity": 50.0, "rawQuantity": 50.0}]
+        result = build_inventory_schedule([product(transitEvents=events)], date(2026, 11, 20), 7, 5, arrival_days=4)
+        self.assertEqual(result["items"][0]["nextArrival"], "2026-11-22")
+        self.assertEqual(result["arrivalDays"], 4)
+
     def test_missing_demand_is_not_treated_as_zero(self):
         result = build_inventory_schedule([product(averageSales=None)], date(2026, 11, 20), 7, 5)
         item = result["items"][0]

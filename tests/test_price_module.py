@@ -7,6 +7,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from backend import price_reader
 from backend.price_api import PriceAPI
 from backend.price_store import PriceStore
 
@@ -219,40 +220,39 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             api.handle("POST", "/api/price/products", {}, {"url": MALL_URL, "region": "南京"}, lambda *a, **k: True)
 
-    def test_main_site_is_saved_but_unsupported(self):
+    def test_main_site_is_saved_and_supported(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         created = self._call(api, "POST", "/api/price/products",
                              {"url": "https://mobile.yangkeduo.com/goods.html?goods_id=123456"})
         self.assertEqual(created["platform"], "main")
-        self.assertEqual(created["status"], "unsupported_channel")
-        self.assertIn("不采集账号", created["status_reason"])
-        self.assertEqual(api.store.ids_for_all(), [])
+        self.assertEqual(created["status"], "pending")
+        self.assertEqual(api.store.ids_for_all(), [created["id"]])
 
-    def test_legacy_unsupported_status_stays_unsupported(self):
+    def test_legacy_unsupported_status_is_reset(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         pid = api.store.create_product({
             "url": "https://mobile.yangkeduo.com/goods.html?goods_id=9",
             "url_key": "k9", "goods_id": "9", "platform": "main", "url_type": "goods",
-            "status": "pending", "status_reason": ""})
+            "status": "unsupported_channel", "status_reason": "旧状态"})
         PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         product = api.store.get_product(pid)
-        self.assertEqual(product["status"], "unsupported_channel")
-        self.assertIn("不采集账号", product["status_reason"])
+        self.assertEqual(product["status"], "pending")
+        self.assertEqual(product["status_reason"], "")
 
-    def test_main_site_items_are_skipped(self):
+    def test_main_site_items_are_capped_per_job(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(3.3), interval=0)
+        api.runner.main_interval = 0
         store = api.store
         ids = [store.create_product({"url": f"https://x/m{i}", "url_key": f"m{i}", "goods_id": f"m{i}",
-                                     "platform": "main", "url_type": "goods",
-                                     "status": "unsupported_channel"}) for i in range(3)]
+                                     "platform": "main", "url_type": "goods"}) for i in range(5)]
         job = api.runner.start("selected", ids)
         for _ in range(300):
             current = store.get_job(job["id"])
             if current["state"] != "running":
                 break
             time.sleep(0.02)
-        self.assertEqual(current["success"], 0)
-        self.assertEqual(current["skipped"], 3)
+        self.assertEqual(current["success"], 3)
+        self.assertEqual(current["skipped"], 2)
 
     def test_records_and_summary_endpoints(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(5.5), interval=0)
@@ -277,10 +277,24 @@ class ApiTests(unittest.TestCase):
         self.assertAlmostEqual(sheet["G2"].value, 35.99)
         self.assertIn("导出说明", workbook.sheetnames)
 
-    def test_session_endpoints_are_gone(self):
+    def test_session_clear_does_not_touch_products(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
-        self.assertIs(api.handle("GET", "/api/price/session", {}, {}, lambda *a, **k: True), False)
-        self.assertIs(api.handle("POST", "/api/price/session/clear", {}, {}, lambda *a, **k: True), False)
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        api.store.mark_success(created["id"], success(8.8))
+        with tempfile.TemporaryDirectory() as profile:
+            Path(profile, "Default").mkdir()
+            Path(profile, "Default", "Cookies").write_bytes(b"x" * 64)
+            original = price_reader.profile_dir
+            price_reader.profile_dir = lambda: Path(profile)
+            try:
+                status = self._call(api, "GET", "/api/price/session")
+                self.assertTrue(status["present"])
+                self._call(api, "POST", "/api/price/session/clear", {})
+                self.assertFalse(Path(profile).exists())
+            finally:
+                price_reader.profile_dir = original
+        self.assertEqual(self._call(api, "GET", "/api/price/products")["total"], 1)
+        self.assertEqual(api.store.get_product(created["id"])["price"], 8.8)
 
 
 if __name__ == "__main__":

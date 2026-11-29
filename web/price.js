@@ -13,13 +13,13 @@
   const TYPE = {first_item: '首件价', coupon_after: '券后价', promotion: '大促价', coupon_before: '券前价', single_buy: '单买价', plain: '标价', store_price: '门店价'};
 
   const state = {
-    groups: [], job: null,
+    groups: [], session: {present: false}, job: null, overview: null,
     list: {items: [], total: 0, page: 1, size: 20, sort: 'updated_desc'},
     filters: {q: '', platform: '', region: '', status: '', group: 'all', tag: ''},
     selection: new Set(), notice: '', error: false, busy: false,
     detail: null, editing: null, cooldown: 0,
   };
-  let productsRoot, recordsRoot, navButtons = {}, pollTimer = null, searchTimer = null;
+  let overviewRoot, productsRoot, recordsRoot, navButtons = {}, pollTimer = null, searchTimer = null;
 
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const yuan = (v) => (v == null ? '—' : '¥' + Number(v).toFixed(2));
@@ -105,6 +105,16 @@
     return html;
   }
 
+  function accountCard() {
+    const ok = state.session.present;
+    return '<div class="acct-card ' + (ok ? 'ok' : 'warn') + '">' +
+      '<span class="dot"></span><div><strong>' + (ok ? '已登录' : '未登录') + '</strong>' +
+      '<small>' + (ok ? '上次活动 ' + ago(state.session.lastActivityAt) : '更新价格前需要登录拼多多账号') + '</small></div>' +
+      '<div class="acct-actions">' +
+      (ok ? '' : '<button class="btn btn-small" data-price="login">去登录</button>') +
+      '<button class="btn btn-small" data-price="clear-session">清除账号信息</button></div></div>';
+  }
+
   function jobBar() {
     const job = state.job;
     const paused = String(job && job.state || '').startsWith('paused');
@@ -117,6 +127,7 @@
       '<span>' + job.done + ' / ' + job.total + ' · 成功 ' + job.success + ' · 失败 ' + job.failed + '</span></div>' +
       '<div class="job-progress"><i style="width:' + percent + '%"></i></div>' +
       '<div class="job-actions">' +
+      (job.state === 'paused_login' ? '<button class="btn btn-small btn-primary" data-price="login">去登录</button>' : '') +
       (job.state === 'paused_rate_limited' ? '<button class="btn btn-small" disabled>冷却中</button>' : '') +
       (job.state === 'cancelling'
         ? '<button class="btn btn-small" disabled>取消中…</button>'
@@ -124,6 +135,25 @@
   }
 
   /* -------------------------------------------------------------- 列表查询 */
+  async function loadSession() {
+    try { state.session = await api('/api/price/session'); } catch { state.session = {present: false}; }
+  }
+  async function loadOverview() {
+    try {
+      const data = await api('/api/price/products?size=100&page=1&sort=updated_desc');
+      const items = data.items || [];
+      const regions = [...new Set(items.map(item => item.region).filter(Boolean))];
+      state.overview = {
+        total: data.total || 0,
+        normal: items.filter(item => item.status === 'normal').length,
+        soldOut: items.filter(item => item.status === 'sold_out').length,
+        login: items.filter(item => item.status === 'login_required').length,
+        stale: items.filter(item => item.freshness === 'stale').length,
+        regions,
+        recent: items.slice(0, 5),
+      };
+    } catch { state.overview = null; }
+  }
   async function loadList() {
     const f = state.filters;
     const query = new URLSearchParams({q: f.q, platform: f.platform, region: f.region, status: f.status,
@@ -137,6 +167,20 @@
     if (state.job && ['running', 'cancelling'].includes(state.job.state)) startPolling();
   }
 
+  /* ------------------------------------------------------------ 比价概览 */
+  function overviewView() {
+    const o = state.overview || {total: 0, normal: 0, soldOut: 0, login: 0, stale: 0, regions: [], recent: []};
+    const latest = (o.recent || [])[0];
+    return '<section class="price-page">' +
+      '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 比价</span><h2>比价概览</h2>' +
+      '<p>只做整体汇总：商品数、状态和地区。具体价格与历史进入后续菜单。</p></div></header>' +
+      '<div class="price-kpis">' +
+      [['全部商品', o.total], ['正常', o.normal], ['补货中', o.soldOut], ['需登录', o.login], ['可能过期', o.stale], ['地区数', o.regions.length]]
+        .map(([label, value]) => '<article class="price-kpi"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>' +
+      '<p class="price-footnote">账号：' + (state.session.present ? '已登录' : '未登录') + '。' +
+      (latest ? '最近成功更新：' + esc(latest.title || latest.goods_id || '商品') + ' · ' + ago(latest.last_success_at || latest.last_checked_at) : '还没有价格记录。') + '</p></section>';
+  }
+
   /* ------------------------------------------------------------ 商品管理页 */
   function productsView() {
     const groups = state.groups.map(g => '<option value="' + (g.id == null ? 0 : g.id) + '"' +
@@ -148,21 +192,18 @@
       '<td class="col-platform">' + esc(PLATFORM[item.platform] || item.platform) + '</td>' +
       '<td>' + esc(item.region || '未标注') + (item.store_name ? '<div class="p-sub">' + esc(item.store_name) + '</div>' : '') + '</td>' +
       '<td class="mono">' + esc(item.goods_id || '—') + '</td>' +
-      '<td>' + badge(item) + (item.status_reason ? '<div class="p-reason">' + esc(item.status_reason) + '</div>' : '') + '</td>' +
-      '<td>' + ago(item.last_checked_at || item.updated_at) + '</td>' +
+      '<td>' + esc(item.group_name || '未分组') + '</td>' +
+      '<td><span class="pill ' + (item.enabled === 0 ? 'mute' : 'ok') + '">' + (item.enabled === 0 ? '已暂停' : '已启用') + '</span></td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="edit" data-id="' + item.id + '">编辑</button>' +
       '<button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +
-      (item.status === 'unsupported_channel'
-        ? '<button class="btn btn-small" disabled title="当前版本仅支持多多买菜链接">暂不支持</button>'
-        : '<button class="btn btn-small" data-price="refresh-one" data-id="' + item.id + '">' +
-          (item.enabled === 0 ? '强制更新' : '更新价格') + '</button>') +
-      (item.enabled === 0 && item.status !== 'unsupported_channel'
-        ? '<button class="btn btn-small" data-price="enable" data-id="' + item.id + '">恢复更新</button>' : '') +
+      (item.enabled === 0
+        ? '<button class="btn btn-small" data-price="enable" data-id="' + item.id + '">恢复监控</button>'
+        : '<button class="btn btn-small" data-price="pause" data-id="' + item.id + '">暂停监控</button>') +
       '<button class="btn btn-small" data-price="delete" data-id="' + item.id + '">删除</button></td></tr>').join('') ||
-      '<tr><td colspan="7"><div class="empty">还没有商品，点「新增商品」把多多买菜链接加进来。</div></td></tr>';
+      '<tr><td colspan="7"><div class="empty">还没有监控商品，点「新增商品」把链接加进来。</div></td></tr>';
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 商品价格</span><h2>商品价格</h2>' +
-      '<p>一个地区一条链接；只读取多多买菜公开页面，不采集账号信息。</p></div></header>' +
+      '<p>这里只维护监控清单：链接、地区、门店、分组和启停。价格更新与历史请看「价格记录」。</p></div>' + accountCard() + '</header>' +
       noticeBox() +
       '<div class="price-toolbar">' +
       '<select data-price-filter="group"><option value="all">全部分组</option>' + groups + '<option value="__new">＋ 新建分组</option></select>' +
@@ -171,15 +212,11 @@
       '<select data-price-filter="platform"><option value="">全部平台</option>' +
       '<option value="main"' + (state.filters.platform === 'main' ? ' selected' : '') + '>拼多多</option>' +
       '<option value="mall"' + (state.filters.platform === 'mall' ? ' selected' : '') + '>多多买菜</option></select>' +
-      '<select data-price-filter="status"><option value="">全部状态</option>' +
-      ['normal', 'sold_out', 'login_required', 'captcha', 'invalid_url', 'delisted', 'parse_failed', 'browser_error', 'pending']
-        .map(s => '<option value="' + s + '"' + (state.filters.status === s ? ' selected' : '') + '>' + label(s) + '</option>').join('') +
-      '</select>' +
       '<span class="spacer"></span>' +
       '<button class="btn btn-small" data-price="restore-paused">恢复全部暂停</button>' +
       '<button class="btn btn-primary" data-price="new">＋ 新增商品</button></div>' +
       '<div class="table-wrap"><table class="price-table"><thead><tr>' +
-      '<th>商品</th><th>平台</th><th>地区</th><th>商品ID</th><th>状态</th><th>上次更新</th><th>操作</th></tr></thead>' +
+      '<th>商品</th><th>平台</th><th>地区 / 门店</th><th>商品ID</th><th>分组</th><th>监控</th><th>操作</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>' + pager() + '</section>';
   }
 
@@ -196,17 +233,15 @@
       '<td>' + badge(item) + (item.status_reason ? '<div class="p-reason">' + esc(item.status_reason) + '</div>' : '') + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +
-      (item.status === 'unsupported_channel'
-        ? '<button class="btn btn-small" disabled title="当前版本仅支持多多买菜链接">暂不支持</button>'
-        : '<button class="btn btn-small' + (item.enabled === 0 ? ' btn-warn' : '') + '" data-price="refresh-one" data-id="' + item.id + '">' +
-          (item.enabled === 0 ? '强制更新' : '更新价格') + '</button>') + '</td></tr>').join('') ||
+      '<button class="btn btn-small' + (item.enabled === 0 ? ' btn-warn' : '') + '" data-price="refresh-one" data-id="' + item.id + '">' +
+      (item.enabled === 0 ? '强制更新' : '更新价格') + '</button></td></tr>').join('') ||
       '<tr><td colspan="6"><div class="empty">还没有价格记录。先在「商品管理」添加商品，然后点「全部更新价格」。</div></td></tr>';
     const groups = state.groups.map(g => '<option value="' + (g.id == null ? 0 : g.id) + '"' +
       (String(state.filters.group) === String(g.id == null ? 0 : g.id) ? ' selected' : '') + '>' +
       esc(g.name) + '</option>').join('');
     return '<section class="price-page">' +
       '<header class="price-head"><div><span class="eyebrow">PRICE MONITOR / 记录</span><h2>价格记录</h2>' +
-      '<p>每个商品一行，按地区展示最新一次成功采集的价格与当前状态。</p></div></header>' +
+      '<p>这里只看价格结果：当前价、状态、时效、历史与导出。监控清单在「商品价格」维护。</p></div></header>' +
       noticeBox() +
       (state.cooldown ? '<div class="price-notice error">平台限流冷却中（还需约 ' + Math.max(1, Math.ceil(state.cooldown / 60)) + ' 分钟），请稍后再试。</div>' : '') +
       jobBar() +
@@ -254,6 +289,7 @@
   /* ---------------------------------------------------------------- 渲染 */
   function render() {
     if (!productsRoot) return;
+    if (overviewRoot) overviewRoot.innerHTML = overviewView();
     productsRoot.innerHTML = productsView();
     recordsRoot.innerHTML = recordsView();
     ensureModal();
@@ -261,7 +297,9 @@
 
   async function refreshAll() {
     try {
+      await loadSession();
       await loadList();
+      await loadOverview();
       render();
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
@@ -293,7 +331,7 @@
     return '<h3>' + (product ? '编辑商品' : '新增商品') + '</h3>' +
       '<label class="field"><span>商品链接（必填）</span><textarea data-edit="url" rows="3" placeholder="https://mobile.yangkeduo.com/goods2.html?ps=...">' + esc(p.url || '') + '</textarea></label>' +
       '<div class="edit-row"><button class="btn btn-small" data-price="resolve">解析链接</button><span class="hint" data-role="resolve-hint">解析会打开页面，通常 3–8 秒</span></div>' +
-      '<p class="hint" style="margin:-4px 0 10px">只支持<b>多多买菜</b>公开分享链接（<code>ywgnpxpt.html</code>）。同一商品在南京、北京等不同地区，请各建一条并填写地区。</p>' +
+      '<p class="hint" style="margin:-4px 0 10px">支持<b>多多买菜</b>分享链接与<b>主站商品链接</b>。同一商品在南京、北京等不同地区，请各建一条并填写地区；主站每轮最多 3 条、间隔约 12 秒，遇 429 冷却 60 分钟。</p>' +
       '<div class="edit-grid"><label class="field"><span>地区（如 南京 / 北京）</span><input data-edit="region" value="' + esc(p.region || '') + '" placeholder="手工填写，用于筛选和导出"></label>' +
       '<label class="field"><span>门店名称（可选）</span><input data-edit="storeName" value="' + esc(p.store_name || '') + '" placeholder="留空则只显示门店ID"></label></div>' +
       '<label class="field"><span>商品名称（留空则用解析结果）</span><input data-edit="title" value="' + esc(p.title || '') + '" placeholder="可自定义名称"></label>' +
@@ -334,6 +372,7 @@
       (summary.low != null ? ' · 最低 ' + yuan(summary.low) + ' · 最高 ' + yuan(summary.high) : '') + '</span></div>' +
       '<div class="table-wrap small"><table class="price-table"><thead><tr><th>采集时间</th><th>价格</th><th>类型</th><th>优惠</th><th>状态</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + more +
       '<div class="modal-actions"><button class="btn" data-price="close-modal">关闭</button>' +
+      '<button class="btn" data-price="open-external" data-id="' + item.id + '">用专用浏览器打开</button>' +
       '<button class="btn" data-price="edit" data-id="' + item.id + '">编辑</button>' +
       '<button class="btn btn-primary" data-price="refresh-one" data-id="' + item.id + '">' +
       (item.enabled === 0 ? '强制更新' : '更新价格') + '</button></div>';
@@ -356,6 +395,11 @@
 
   /* ---------------------------------------------------------------- 动作 */
   async function startJob(payload) {
+    if (!state.session.present) {
+      const choice = await askLogin();
+      if (choice === 'cancel') return;
+      if (choice === 'login') { await openLogin(); return; }
+    }
     try {
       const job = await api('/api/price/jobs', {method: 'POST', body: JSON.stringify(payload)});
       state.job = job;
@@ -363,6 +407,43 @@
       state.error = false;
       render();
       startPolling();
+    } catch (error) { state.notice = error.message; state.error = true; render(); }
+  }
+
+  function askLogin() {
+    return new Promise(resolve => {
+      showModal('<h3>刷新价格需要登录拼多多账号</h3>' +
+        '<p class="muted">用专用浏览器扫码登录后重试；也可以只查看已有历史价格。登录信息只保存在本机浏览器。</p>' +
+        '<div class="modal-actions"><button class="btn" data-price="ask-cancel">取消</button>' +
+        '<button class="btn" data-price="ask-history">仅查看历史</button>' +
+        '<button class="btn btn-primary" data-price="ask-login">去登录</button></div>');
+      modalEl.dataset.ask = 'login';
+      const handler = (event) => {
+        const act = event.target.getAttribute && event.target.getAttribute('data-price');
+        if (!act || !act.startsWith('ask-')) return;
+        modalEl.removeEventListener('click', handler, true);
+        const value = act === 'ask-login' ? 'login' : act === 'ask-history' ? 'history' : 'cancel';
+        closeModal();
+        if (value === 'history') {
+          state.notice = '仅查看历史：未执行更新，商品状态已保留。';
+          state.error = false;
+          render();
+        }
+        resolve(value);
+      };
+      modalEl.addEventListener('click', handler, true);
+    });
+  }
+
+  async function openLogin() {
+    try {
+      await api('/api/price/session/open', {method: 'POST'});
+      state.notice = '已打开专用浏览器，请扫码登录。登录完成后回到这里点「我已登录」。';
+      state.error = false;
+      render();
+      showModal('<h3>请在专用浏览器完成登录</h3><p class="muted">扫码登录后点下面的按钮确认。</p>' +
+        '<div class="modal-actions"><button class="btn" data-price="close-modal">稍后再说</button>' +
+        '<button class="btn btn-primary" data-price="verify-login">我已登录</button></div>');
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
 
@@ -377,6 +458,7 @@
         if (!(current.state === 'running' || current.state === 'cancelling')) {
           stopPolling();
           state.notice = current.state === 'cancelled' ? '更新已取消。'
+            : current.state === 'paused_login' ? '更新暂停：需要登录后才能继续。'
             : String(current.state).startsWith('paused') ? ('更新暂停：' + (current.message || '请稍后重试'))
             : '更新完成：成功 ' + current.success + '，失败 ' + current.failed + '，跳过 ' + current.skipped + '。';
           state.error = current.failed > 0;
@@ -462,7 +544,8 @@
         await api('/api/price/products/' + id + '/delete', {method: 'POST'});
         state.notice = '已删除。'; state.error = false; await loadList(); render();
       }
-      else if (act === 'enable') { await api('/api/price/products/' + id + '/enable', {method: 'POST', body: JSON.stringify({enabled: true})}); state.notice = '已恢复更新。'; await loadList(); render(); }
+      else if (act === 'enable') { await api('/api/price/products/' + id + '/enable', {method: 'POST', body: JSON.stringify({enabled: true})}); state.notice = '已恢复监控。'; await loadList(); render(); }
+      else if (act === 'pause') { await api('/api/price/products/' + id + '/enable', {method: 'POST', body: JSON.stringify({enabled: false})}); state.notice = '已暂停监控。'; await loadList(); render(); }
       else if (act === 'restore-paused') { const r = await api('/api/price/products/restore-all-paused', {method: 'POST'}); state.notice = '已恢复 ' + r.restored + ' 个暂停商品。'; await loadList(); render(); }
       else if (act === 'select') { toggleSelect(Number(id), target.checked); }
       else if (act === 'select-page') { togglePage(target.checked); }
@@ -470,6 +553,23 @@
       else if (act === 'prev') { state.list.page = Math.max(1, state.list.page - 1); await loadList(); render(); }
       else if (act === 'next') { state.list.page += 1; await loadList(); render(); }
       else if (act === 'export') { await exportPrice(); }
+      else if (act === 'go-products') { window.RetailLinkWorkspace?.activate('price-products'); }
+      else if (act === 'go-records') { window.RetailLinkWorkspace?.activate('price-records'); }
+      else if (act === 'login') { await openLogin(); }
+      else if (act === 'verify-login') { await loadSession(); closeModal(); state.notice = state.session.present ? '已检测到登录会话。' : '仍未检测到登录，请确认已扫码完成。'; render(); }
+      else if (act === 'clear-session') {
+        if (!confirm('将删除本机保存的拼多多登录信息（Cookie / 浏览器会话）。历史价格与商品数据不受影响，下次更新价格需重新扫码登录。')) return;
+        await api('/api/price/session/clear', {method: 'POST'});
+        await loadSession(); state.notice = '已清除账号信息。'; state.error = false; render();
+      }
+      else if (act === 'open-external') {
+        const product = (state.detail && state.detail.product) || state.list.items.find(i => String(i.id) === String(id));
+        if (!product) return;
+        await api('/api/price/session/open', {method: 'POST', body: JSON.stringify({url: product.url})});
+        state.notice = '已在专用浏览器打开该链接，可手动确认页面是否正常。';
+        state.error = false;
+        render();
+      }
       else if (act === 'move-group' && state.selection.size) { await moveGroup(); }
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
@@ -607,13 +707,17 @@
       navButtons[key] = button;
       return button;
     };
-    make('price-products', '商品管理');
+    make('price-overview', '比价概览');
+    make('price-products', '商品价格');
     make('price-records', '价格记录');
   }
 
   function boot() {
     if (!document.getElementById('app')) return;
     addNav();
+    overviewRoot = document.createElement('section');
+    overviewRoot.id = 'price-overview-root';
+    overviewRoot.hidden = true;
     productsRoot = document.createElement('section');
     productsRoot.id = 'price-products-root';
     productsRoot.hidden = true;
@@ -621,9 +725,15 @@
     recordsRoot.id = 'price-records-root';
     recordsRoot.hidden = true;
 
+    bind(overviewRoot);
     bind(productsRoot);
     bind(recordsRoot);
 
+    window.RetailLinkWorkspace?.register('price-overview', {
+      root: overviewRoot, title: '比价概览', nav: navButtons['price-overview'],
+      open: () => { state.view = 'overview'; refreshAll(); },
+      onActivate: () => { state.view = 'overview'; refreshAll(); },
+    });
     window.RetailLinkWorkspace?.register('price-products', {
       root: productsRoot, title: '商品价格', nav: navButtons['price-products'],
       open: () => { state.view = 'products'; refreshAll(); },

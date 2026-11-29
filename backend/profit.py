@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import defaultdict
 import math
 
-FEE_BASIS = {"sales_amount": "销售额", "sales_quantity": "销售数量"}
+FEE_BASIS = {"received_amount": "实收金额（已到账商家货款）", "sales_amount": "销售额（数量×供价）", "sales_quantity": "销售数量"}
 SUPPLIER_SOURCE = {
     "merchant_quote": "商家报价",
     "goods_amount": "商品货款总额 ÷ 数量",
@@ -21,10 +21,10 @@ SUPPLIER_SOURCE = {
 AFTERSALE_BASIS = {"occurrence": "按售后发生日期", "original_sale": "按原销售日期"}
 
 ASSUMPTIONS = [
-    {"id": "Q-01", "title": "技术服务费基数", "assumed": "销售额（可切换为销售数量）",
-     "confirmed": False, "impact": "利润金额"},
-    {"id": "Q-02", "title": "供价口径", "assumed": "商家报价 → 货款÷数量 → 已到账÷数量",
-     "confirmed": False, "impact": "销售额与利润"},
+    {"id": "Q-01", "title": "技术服务费基数", "assumed": "实收金额（已到账商家货款，0.6%+2%）",
+     "confirmed": True, "impact": "利润金额"},
+    {"id": "Q-02", "title": "供价口径", "assumed": "商家报价",
+     "confirmed": True, "impact": "销售额与利润"},
     {"id": "Q-03", "title": "售后货款归期", "assumed": "按商品ID + 售后发生日期",
      "confirmed": False, "impact": "利润金额"},
 ]
@@ -104,7 +104,7 @@ def _supplier_price(record, quantity):
 def compute_profit(sales_records, aftersales_records, products, period_start, period_end,
                    options=None):
     options = options or {}
-    fee_basis = options.get("feeBasis") if options.get("feeBasis") in FEE_BASIS else "sales_amount"
+    fee_basis = options.get("feeBasis") if options.get("feeBasis") in FEE_BASIS else "received_amount"
     after_basis = options.get("afterSaleBasis") if options.get("afterSaleBasis") in AFTERSALE_BASIS else "occurrence"
     costs = _cost_map(products)
 
@@ -141,14 +141,12 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
         goods_amount = _metric(record, "商品货款总额")
         received = _metric(record, "已到账商家货款", "已到账货款")
         supplier_price, supplier_source = _supplier_price(record, quantity or 0)
-        sales_amount = goods_amount if goods_amount is not None else (
-            quantity * supplier_price if quantity is not None and supplier_price is not None else None)
         group = grouped.setdefault(key, {
             "product": key,
             "name": record.get("name") or key,
             "quantity": 0.0,
-            "salesAmount": 0.0,
-            "sourceAmount": 0.0,
+            "calculatedSales": 0.0,
+            "goodsAmount": 0.0,
             "receivedAmount": 0.0,
             "supplierWeighted": 0.0,
             "supplierQuantity": 0.0,
@@ -162,10 +160,10 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
             if supplier_price is not None:
                 group["supplierWeighted"] += supplier_price * quantity
                 group["supplierQuantity"] += quantity
-        if sales_amount is not None:
-            group["salesAmount"] += sales_amount
+        if quantity is not None and supplier_price is not None:
+            group["calculatedSales"] += quantity * supplier_price
         if goods_amount is not None:
-            group["sourceAmount"] += goods_amount
+            group["goodsAmount"] += goods_amount
         if received is not None:
             group["receivedAmount"] += received
         group["supplierSources"].add(supplier_source)
@@ -177,13 +175,24 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
         cost = costs.get(key) or {}
         landed = _number(cost.get("basePrice"))
         quantity = group["quantity"]
-        sales_amount = group["salesAmount"] if group["salesAmount"] else None
         supplier_price = (group["supplierWeighted"] / group["supplierQuantity"]
                           if group["supplierQuantity"] else None)
+        # Revenue follows the agreed formula: 销售数量 × 商家报价.
+        sales_amount = group["calculatedSales"] if group["calculatedSales"] else (group["goodsAmount"] or None)
+        source_amount = group["goodsAmount"] or None
+        received_amount = group["receivedAmount"] or None
         after = aftersales.get(key)
         after_amount = after["amount"] if after else None
         after_missing = after is None
-        fee_base_amount = sales_amount if fee_basis == "sales_amount" else quantity
+        flags = []
+        if fee_basis == "received_amount":
+            fee_base_amount = received_amount if received_amount is not None else sales_amount
+            if received_amount is None:
+                flags.append("缺实收金额，按销售额计算服务费")
+        elif fee_basis == "sales_quantity":
+            fee_base_amount = quantity
+        else:
+            fee_base_amount = sales_amount
         basic_fee = fee_base_amount * 0.006 if fee_base_amount is not None else None
         category_fee = fee_base_amount * 0.02 if fee_base_amount is not None else None
         cost_amount = quantity * landed if landed is not None and quantity else None
@@ -191,7 +200,6 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
         if sales_amount is not None and cost_amount is not None and basic_fee is not None and category_fee is not None:
             profit = sales_amount - cost_amount - (after_amount or 0.0) - basic_fee - category_fee
         margin = (profit / sales_amount) if profit is not None and sales_amount else None
-        flags = []
         if landed is None:
             flags.append("缺小单位到岸价")
         if after_missing:
@@ -208,8 +216,8 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
             "supplierPrice": round(supplier_price, 6) if supplier_price is not None else None,
             "supplierSource": "、".join(SUPPLIER_SOURCE.get(s, s) for s in group["supplierSources"] if s != "missing"),
             "salesAmount": round(sales_amount, 6) if sales_amount is not None else None,
-            "sourceAmount": round(group["sourceAmount"], 6) if group["sourceAmount"] else None,
-            "receivedAmount": round(group["receivedAmount"], 6) if group["receivedAmount"] else None,
+            "sourceAmount": round(source_amount, 6) if source_amount is not None else None,
+            "receivedAmount": round(received_amount, 6) if received_amount is not None else None,
             "landedPrice": round(landed, 6) if landed is not None else None,
             "landedPriceLarge": cost.get("basePriceLarge"),
             "pack": cost.get("pack"),
@@ -223,7 +231,7 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
             "categoryFee": round(category_fee, 6) if category_fee is not None else None,
             "profit": round(profit, 6) if profit is not None else None,
             "margin": round(margin, 6) if margin is not None else None,
-            "difference": round(group["sourceAmount"] - (sales_amount or 0), 6) if group["sourceAmount"] else None,
+            "difference": round((source_amount or 0) - (sales_amount or 0), 6) if source_amount is not None else None,
             "flags": flags,
             "dates": sorted(set(group["dates"])),
         })

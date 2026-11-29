@@ -1,16 +1,22 @@
-/* 库存监控：复用看盘解析结果，展示预警、周转和逐日补货排期 */
+/* 库存：概览 / 库存明细 / 补货排期，共用看盘解析结果 */
 (() => {
   'use strict';
 
-  const state = { days: 30, warehouse: '', risk: '', notice: '', error: false };
-  let root, navButton;
+  const state = { days: 30, warehouse: '', risk: '', notice: '', error: false, arrivalDays: null, arrivalMap: {}, schedule: null, scheduleFor: null };
+  let overviewRoot, detailRoot, scheduleRoot, navButtons = {};
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (v, digits = 0) => (typeof v === 'number' && Number.isFinite(v))
     ? v.toLocaleString('zh-CN', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—';
-  const money = v => (typeof v === 'number' && Number.isFinite(v)) ? '¥' + v.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
   const current = () => window.RetailLinkAppState?.result || null;
-  const inventory = () => current()?.inventory || null;
+  const inventory = () => {
+    const result = current();
+    if (!result) return null;
+    if (state.schedule && state.scheduleFor === result.id) return state.schedule;
+    const base = result.inventory || null;
+    if (base && state.arrivalDays == null) state.arrivalDays = base.arrivalDays || base.transitDays || 5;
+    return base;
+  };
 
   function riskClass(item) {
     if (!item.risk || !item.risk.length) return 'ok';
@@ -31,6 +37,15 @@
     });
   }
 
+  function head(title, caption, actions = '') {
+    return '<header class="inv-head"><div><span class="eyebrow">INVENTORY / 库存</span><h2>' + esc(title) + '</h2>' +
+      '<p>' + esc(caption) + '</p></div><div class="inv-actions">' + actions + '</div></header>';
+  }
+
+  function notice() {
+    return state.notice ? '<div class="inv-notice ' + (state.error ? 'error' : '') + '">' + esc(state.notice) + '</div>' : '';
+  }
+
   function summaryCards(data) {
     const s = data.summary || {};
     return '<div class="inv-kpis">' + [
@@ -42,6 +57,18 @@
 
   function assumptions(data) {
     return (data.assumptions || []).map(item => '<span class="assume" title="' + esc(item.impact || '') + '">假设：' + esc(item.title) + ' = ' + esc(item.assumed) + '</span>').join('');
+  }
+
+  function riskTable(items) {
+    const rows = items.filter(item => item.risk && item.risk.length).slice(0, 8).map(item => '<tr>' +
+      '<td><strong>' + esc(item.name) + '</strong><small>' + esc(item.warehouse || '') + '</small></td>' +
+      '<td><span class="risk ' + riskClass(item) + '">' + esc(item.riskLabel) + '</span></td>' +
+      '<td>' + (item.coverageDays == null ? '未计算' : num(item.coverageDays, 1) + ' 天') + '</td>' +
+      '<td>' + esc(item.stockoutDate || '—') + '</td>' +
+      '<td>' + esc(item.suggestedOrderDate || '—') + '</td>' +
+      '<td>' + num(item.suggestedQty, 2) + '</td></tr>').join('');
+    return '<div class="table-wrap"><table class="inv-table"><thead><tr><th>商品</th><th>风险</th><th>可售天数</th><th>预计断货日</th><th>建议下单日</th><th>建议补货量</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="6"><div class="empty">当前没有库存风险。</div></td></tr>') + '</tbody></table></div>';
   }
 
   function stockTable(items) {
@@ -57,10 +84,11 @@
       '<td>' + esc(item.stockoutDate || '—') + '</td>' +
       '<td>' + esc(item.suggestedOrderDate || '—') + '</td>' +
       '<td>' + num(item.suggestedQty, 2) + '</td>' +
+      '<td><input class="inv-arrival-input" type="number" min="1" max="90" step="1" list="arrival-options" data-inv-row-arrival="' + esc(item.id) + '" value="' + esc(item.arrivalDays || 5) + '"></td>' +
       '<td><span class="risk ' + riskClass(item) + '">' + esc(item.riskLabel) + '</span></td></tr>').join('');
     return '<div class="table-wrap"><table class="inv-table"><thead><tr>' +
       '<th>商品</th><th>仓库</th><th>现货</th><th>在途</th><th>日均销量</th><th>可售天数</th>' +
-      '<th>周转率</th><th>周转天数</th><th>预计断货日</th><th>建议下单日</th><th>建议补货量</th><th>风险</th>' +
+      '<th>周转率</th><th>周转天数</th><th>预计断货日</th><th>建议下单日</th><th>建议补货量</th><th>到达天数</th><th>风险</th>' +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="12"><div class="empty">当前筛选下没有商品。</div></td></tr>') + '</tbody></table></div>';
   }
 
@@ -79,40 +107,73 @@
       (rows || '<tr><td colspan="' + (days + 1) + '"><div class="empty">没有可排期的商品。</div></td></tr>') + '</tbody></table></div>';
   }
 
-  function view() {
+  function emptyView(title, caption) {
+    return '<section class="inv-page">' + head(title, caption) +
+      '<div class="inv-empty card"><h3>还没有库存数据</h3><p>先导入含库存表、在途库存表、销售/出库明细和汇总的工作簿，再回到这里看预警和排期。</p>' +
+      '<button class="btn btn-primary" data-inv="go-import">去导入数据</button></div></section>';
+  }
+
+  function overviewView() {
     const result = current(), data = inventory();
-    if (!result || !data) {
-      return '<section class="inv-page"><header class="inv-head"><div><span class="eyebrow">INVENTORY / 库存</span><h2>库存监控</h2>' +
-        '<p>先说清楚：库存监控不单独导入，直接复用“数据导入 → 看盘”的工作簿。</p></div></header>' +
-        '<div class="inv-empty card"><h3>还没有库存数据</h3><p>先导入含库存表、在途库存表、销售/出库明细和汇总的工作簿，再回到这里看预警和排期。</p>' +
-        '<button class="btn btn-primary" data-inv="go-import">去导入数据</button></div></section>';
-    }
+    if (!result || !data) return emptyView('库存概览', '库存监控复用“数据导入 → 生意看板”的工作簿。');
+    const items = filtered();
+    return '<section class="inv-page">' +
+      head('库存概览', '统计截止 ' + data.asOf + ' · 先看风险，再看明细和补货排期。',
+        '<button class="btn btn-small" data-inv="go-detail">查看库存明细</button><button class="btn btn-small" data-inv="go-schedule">查看补货排期</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
+      summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' +
+      '<p class="inv-footnote">这是库存、在途、销量、周转和预警的汇总。具体商品、到达天数和逐日余额请进入“库存明细”和“补货排期”。缺资料不会被当成 0。</p></section>';
+  }
+
+  function detailView() {
+    const result = current(), data = inventory();
+    if (!result || !data) return emptyView('库存明细', '先导入库存与销量工作簿。');
     const items = filtered();
     const warehouses = [...new Set((data.items || []).map(item => item.warehouse).filter(Boolean))];
     return '<section class="inv-page">' +
-      '<header class="inv-head"><div><span class="eyebrow">INVENTORY / 库存</span><h2>库存监控</h2>' +
-      '<p>统计截止 ' + esc(data.asOf) + ' · 预警基于现货、在途和近期日均销量；缺资料不按 0 计算。</p></div>' +
-      '<div class="inv-actions"><button class="btn btn-small" data-inv="export">导出库存排期表</button>' +
-      '<button class="btn btn-small" data-inv="refresh">刷新</button></div></header>' +
-      (state.notice ? '<div class="inv-notice ' + (state.error ? 'error' : '') + '">' + esc(state.notice) + '</div>' : '') +
-      summaryCards(data) +
-      '<div class="assume-row">' + assumptions(data) + '</div>' +
-      '<div class="inv-toolbar">' +
-      '<select data-inv-filter="warehouse"><option value="">全部仓库</option>' + warehouses.map(w => '<option value="' + esc(w) + '"' + (state.warehouse === w ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select>' +
+      head('库存明细', '现货、在途、日均销量、可售天数与周转。', '<button class="btn btn-small" data-inv="go-overview">返回概览</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
+      '<div class="inv-toolbar"><select data-inv-filter="warehouse"><option value="">全部仓库</option>' + warehouses.map(w => '<option value="' + esc(w) + '"' + (state.warehouse === w ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select>' +
       '<select data-inv-filter="risk"><option value="">全部风险</option><option value="abnormal"' + (state.risk === 'abnormal' ? ' selected' : '') + '>只看异常</option>' +
       [['stockout','会断货'],['low_stock','库存偏低'],['overstock','库存积压'],['transit_overdue','在途超期']].map(([key, label]) => '<option value="' + key + '"' + (state.risk === key ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>' +
       '<span class="spacer"></span><span class="hint">共 ' + items.length + ' 个商品/仓库</span></div>' +
-      '<h3 class="inv-section">商品库存与周转</h3>' + stockTable(items) +
-      '<div class="inv-section-head"><h3 class="inv-section">逐日库存排期</h3>' +
-      '<div class="segmented inv-days">' + [14, 30, 60].map(n => '<button class="' + (state.days === n ? 'active' : '') + '" data-inv-days="' + n + '">' + n + ' 天</button>').join('') + '</div></div>' +
+      stockTable(items) + '</section>';
+  }
+
+  function scheduleView() {
+    const result = current(), data = inventory();
+    if (!result || !data) return emptyView('补货排期', '先导入库存与销量工作簿。');
+    const items = filtered();
+    return '<section class="inv-page">' +
+      head('补货排期', '余额 = 当日到货后的现货 − 当日销量；空白表示缺销量或库存。', '<button class="btn btn-small" data-inv="go-overview">返回概览</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
+      '<div class="inv-toolbar"><label class="inv-arrival">预计到达：下单 + <input type="number" min="1" max="90" step="1" list="arrival-options" data-inv-arrival value="' + esc(state.arrivalDays || data.arrivalDays || data.transitDays || 5) + '"> 天' +
+      '<datalist id="arrival-options"><option value="3"></option><option value="4"></option><option value="5"></option></datalist>' +
+      '<small>可选 3 / 4 / 5 天，也可按工厂排期输入</small></label></div>' +
+      '<div class="inv-section-head"><h3 class="inv-section">逐日库存排期</h3><div class="segmented inv-days">' +
+      [14, 30, 60].map(n => '<button class="' + (state.days === n ? 'active' : '') + '" data-inv-days="' + n + '">' + n + ' 天</button>').join('') + '</div></div>' +
       scheduleTable(items, data) +
-      '<p class="inv-footnote">余额 = 当日到货后的现货 − 当日销量；空白表示缺销量或库存，不用 0 代替。预计到达日按“下单日 + ' + (data.transitDays || 5) + ' 天”估算。</p>' +
-      '</section>';
+      '<p class="inv-footnote">预计到达日按“下单日 + ' + (data.transitDays || 5) + ' 天”估算；建议补货量按目标覆盖 ' + (data.targetCoverageDays || 14) + ' 天计算。</p></section>';
   }
 
   function render() {
-    if (!root) return;
-    root.innerHTML = view();
+    if (overviewRoot) overviewRoot.innerHTML = overviewView();
+    if (detailRoot) detailRoot.innerHTML = detailView();
+    if (scheduleRoot) scheduleRoot.innerHTML = scheduleView();
+  }
+
+  async function loadSchedule() {
+    const result = current();
+    if (!result?.id) return;
+    try {
+      const response = await fetch('/api/inventory/schedule', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({snapshotId: result.id, arrivalDays: state.arrivalDays || 5, arrivalDaysByProduct: state.arrivalMap, days: state.days})});
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(data.error || '排期更新失败');
+      state.schedule = data;
+      state.scheduleFor = result.id;
+      state.arrivalDays = data.arrivalDays;
+      state.notice = '已按“下单 + ' + data.arrivalDays + ' 天”重新计算排期。';
+      state.error = false;
+    } catch (error) { state.notice = error.message; state.error = true; }
+    render();
   }
 
   async function exportTable() {
@@ -120,7 +181,7 @@
     if (!result?.id) { state.notice = '先生成看盘结果再导出。'; state.error = true; render(); return; }
     try {
       const response = await fetch('/api/inventory/export', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({snapshotId: result.id})});
+        body: JSON.stringify({snapshotId: result.id, arrivalDays: state.arrivalDays || 5, arrivalDaysByProduct: state.arrivalMap})});
       const data = await response.json();
       if (!response.ok || data.error) throw new Error(data.error || '导出失败');
       const binary = atob(data.dataBase64);
@@ -133,13 +194,15 @@
     } catch (error) { state.notice = error.message; state.error = true; render(); }
   }
 
-  function bind() {
+  function bind(root) {
     root.addEventListener('click', event => {
       const button = event.target.closest('[data-inv]');
       if (button) {
         const act = button.dataset.inv;
         if (act === 'export') exportTable();
-        else if (act === 'refresh') render();
+        else if (act === 'go-overview') window.RetailLinkWorkspace?.activate('inventory-overview');
+        else if (act === 'go-detail') window.RetailLinkWorkspace?.activate('inventory-detail');
+        else if (act === 'go-schedule') window.RetailLinkWorkspace?.activate('inventory-schedule');
         else if (act === 'go-import') {
           window.RetailLinkWorkspace?.activate('dashboard');
           setTimeout(() => document.querySelector('[data-action="open-import"]')?.click(), 50);
@@ -147,42 +210,69 @@
         return;
       }
       const days = event.target.closest('[data-inv-days]');
-      if (days) { state.days = Number(days.dataset.invDays); render(); }
+      if (days) { state.days = Number(days.dataset.invDays); loadSchedule(); }
     });
     root.addEventListener('change', event => {
+      if (event.target.hasAttribute && event.target.hasAttribute('data-inv-arrival')) {
+        const value = Math.max(1, Math.min(90, Number(event.target.value) || 5));
+        state.arrivalDays = value;
+        state.arrivalMap = {};
+        loadSchedule();
+        return;
+      }
+      if (event.target.hasAttribute && event.target.hasAttribute('data-inv-row-arrival')) {
+        const id = event.target.getAttribute('data-inv-row-arrival');
+        const value = Math.max(1, Math.min(90, Number(event.target.value) || 5));
+        state.arrivalMap[id] = value;
+        loadSchedule();
+        return;
+      }
       const key = event.target.getAttribute && event.target.getAttribute('data-inv-filter');
       if (!key) return;
       state[key] = event.target.value;
       render();
     });
-    window.addEventListener('retail-result-change', () => { if (window.RetailLinkWorkspace?.activeKey === 'inventory') render(); });
+    window.addEventListener('retail-result-change', () => {
+      const id = current()?.id;
+      if (state.scheduleFor && state.scheduleFor !== id) {
+        state.schedule = null;
+        state.scheduleFor = null;
+        state.arrivalDays = null;
+        state.arrivalMap = {};
+      }
+      if (String(window.RetailLinkWorkspace?.activeKey || '').startsWith('inventory')) render();
+    });
   }
 
   function addNav() {
     const nav = document.querySelector('nav[aria-label="主导航"]');
     if (!nav || nav.querySelector('[data-inv-nav]')) return;
-    navButton = document.createElement('button');
-    navButton.type = 'button';
-    navButton.className = 'nav-item';
-    navButton.setAttribute('aria-label', '库存');
-    navButton.setAttribute('data-inv-nav', '1');
-    navButton.innerHTML = '<svg class="icon"><use href="#i-box"/></svg><span>库存</span>';
-    navButton.addEventListener('click', () => window.RetailLinkWorkspace?.activate('inventory'));
-    const anchor = nav.querySelector('[data-action="open-import"]');
-    if (anchor) nav.insertBefore(navButton, anchor); else nav.append(navButton);
+    const make = (key, text) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'nav-item'; button.setAttribute('aria-label', text);
+      button.setAttribute('data-inv-nav', key);
+      button.innerHTML = '<span>' + text + '</span>';
+      button.addEventListener('click', () => window.RetailLinkWorkspace?.activate(key));
+      nav.append(button); navButtons[key] = button;
+    };
+    make('inventory-overview', '库存概览');
+    make('inventory-detail', '库存明细');
+    make('inventory-schedule', '补货排期');
   }
 
   function boot() {
     if (!document.getElementById('app')) return;
     addNav();
-    root = document.createElement('section');
-    root.id = 'inventory-root';
-    root.hidden = true;
-    bind();
-    window.RetailLinkWorkspace?.register('inventory', {
-      root, title: '库存', nav: navButton,
-      open: render, onActivate: render,
+    overviewRoot = document.createElement('section'); overviewRoot.id = 'inventory-overview-root'; overviewRoot.hidden = true;
+    detailRoot = document.createElement('section'); detailRoot.id = 'inventory-detail-root'; detailRoot.hidden = true;
+    scheduleRoot = document.createElement('section'); scheduleRoot.id = 'inventory-schedule-root'; scheduleRoot.hidden = true;
+    [overviewRoot, detailRoot, scheduleRoot].forEach(bind);
+    const register = (key, root, title) => window.RetailLinkWorkspace?.register(key, {
+      root, title, nav: navButtons[key], open: render, onActivate: render,
     });
+    register('inventory-overview', overviewRoot, '库存概览');
+    register('inventory-detail', detailRoot, '库存明细');
+    register('inventory-schedule', scheduleRoot, '补货排期');
     render();
   }
 

@@ -348,7 +348,7 @@ class PriceStore:
         return {"items": items, "total": total, "page": page, "size": size}
 
     def ids_for_all(self, platform=""):
-        clauses, params = ["deleted_at IS NULL", "enabled = 1", "status <> 'unsupported_channel'"], []
+        clauses, params = ["deleted_at IS NULL", "enabled = 1"], []
         if platform:
             clauses.append("platform = ?")
             params.append(platform)
@@ -514,13 +514,11 @@ class PriceStore:
             return data
 
     def reset_unsupported(self):
-        """Main-site products need an account; without one they stay unsupported."""
+        """Legacy 'unsupported_channel' rows return to pending now that main works."""
         with self._lock, self._db() as conn:
             cursor = conn.execute(
-                "UPDATE price_product SET status = 'unsupported_channel',"
-                " status_reason = CASE WHEN status_reason = '' THEN '主站需要登录，当前版本不采集账号信息' ELSE status_reason END,"
-                " updated_at = ? WHERE platform = 'main' AND deleted_at IS NULL"
-                " AND status NOT IN ('unsupported_channel')", (_now(),))
+                "UPDATE price_product SET status = 'pending', status_reason = '', updated_at = ?"
+                " WHERE status = 'unsupported_channel'", (_now(),))
             return cursor.rowcount
 
     def fail_stale_jobs(self):

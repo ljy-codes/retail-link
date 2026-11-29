@@ -1,0 +1,19 @@
+.page-help-button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong,var(--line));background:var(--surface-subtle);color:var(--text-secondary);font:600 13px/1 -apple-system,BlinkMacSystemFont,sans-serif;display:inline-grid;place-items:center;margin-left:10px;cursor:pointer;flex:none;vertical-align:middle}
+.page-help-button:hover{border-color:var(--purple);color:var(--purple);background:var(--purple-soft)}
+.page-heading,.inv-head,.profit-head,.price-head{align-items:flex-start}
+.help-trigger{gap:5px}
+.help-mask{position:fixed;inset:0;background:rgba(4,8,16,.55);display:flex;justify-content:flex-end;z-index:9999;backdrop-filter:blur(2px)}
+.help-panel{width:min(520px,100%);height:100%;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.28);animation:help-in .18s ease-out}
+@keyframes help-in{from{transform:translateX(18px);opacity:.6}to{transform:none;opacity:1}}
+.help-panel header{display:flex;justify-content:space-between;gap:14px;padding:24px 26px 18px;border-bottom:1px solid var(--line);background:var(--paper)}
+.help-panel header span{font-size:10px;letter-spacing:2px;color:var(--muted)}
+.help-panel h2{margin:5px 0 6px;font-size:22px}
+.help-panel header p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.7}
+.help-close{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--surface-subtle);color:var(--text-secondary);font-size:20px;cursor:pointer;flex:none}
+.help-body{padding:20px 26px 30px;overflow:auto;flex:1}
+.help-body section{margin-bottom:22px}
+.help-body h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.help-body ul{margin:0;padding-left:20px}
+.help-body li{color:var(--text-secondary);font-size:12px;line-height:1.8;margin:4px 0}
+.help-copyright{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.7}
+@media(max-width:700px){.help-panel{width:100%}.help-panel header,.help-body{padding-left:18px;padding-right:18px}}

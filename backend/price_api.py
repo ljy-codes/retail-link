@@ -12,6 +12,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from backend import price_reader
 from backend.price_jobs import RefreshRunner
+from backend.price_scheduler import PriceScheduler
 from backend.price_store import PriceStore
 
 PRODUCT_ID = re.compile(r"^/api/price/products/(\d+)(?:/(records|records/summary|delete|restore|enable))?$")
@@ -53,6 +54,7 @@ class PriceAPI:
         self.store.fail_stale_jobs()
         self.store.reset_unsupported()
         self.runner = RefreshRunner(self.store, reader=reader, interval=interval)
+        self.scheduler = PriceScheduler(self.store, self.runner)
 
     # ------------------------------------------------------------------ entry
     def handle(self, method, path, query, body, send):
@@ -61,6 +63,11 @@ class PriceAPI:
             from backend.price_reader import read_url
             return send(read_url(body.get("url")))
 
+        if path == "/api/price/schedule":
+            if method == "GET":
+                return send(self.scheduler.settings())
+            if method == "POST":
+                return send(self.scheduler.update(body.get("platform"), body.get("enabled"), body.get("intervalMinutes")))
         if path == "/api/price/products" and method == "GET":
             return send(self._list(query))
         if path == "/api/price/matrix" and method == "GET":

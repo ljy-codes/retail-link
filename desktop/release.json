@@ -53,7 +53,11 @@
     "menu_overview_pages",
     "nested_workspace_menu",
     "inventory_arrival_days_config",
-    "price_region_matrix"
+    "price_region_matrix",
+    "price_schedule",
+    "in_app_help",
+    "page_help",
+    "price_transient_status"
   ],
   "pairedMacVersion": "0.2.9",
   "lastBuiltWindowsVersion": "0.2.8",

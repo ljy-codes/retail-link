@@ -100,7 +100,7 @@
       '<button class="btn btn-primary" data-profit="compute"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '计算中…' : '开始计算') + '</button></div>' +
       (state.runs.length ? '<div class="profit-history"><label>历史核算 <select data-profit-run>' + runOptions() + '</select></label></div>' : '') +
       (run ? assumptionRow(run) + summaryCards(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +
-      '<p class="profit-footnote">利润 = 销售额 − 到岸成本 − 售后货款 − 基础技术服务费 − 类目技术服务费。缺成本或资料时保留为空；缺售后时按 0 展示并标注。</p></section>';
+      '</section>';
   }
 
   function historyView() {

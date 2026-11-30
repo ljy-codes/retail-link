@@ -71,6 +71,31 @@
       (rows || '<tr><td colspan="6"><div class="empty">当前没有库存风险。</div></td></tr>') + '</tbody></table></div>';
   }
 
+  function heatmapView(data) {
+    const products = current()?.products || [];
+    const warehouses = [];
+    for (const product of products) {
+      for (const stock of product.warehouseStocks || []) {
+        const key = stock.warehouseId || stock.warehouse;
+        if (key && !warehouses.some(item => item.key === key)) {
+          warehouses.push({key, label: stock.warehouse || stock.warehouseId || '未标注仓'});
+        }
+      }
+    }
+    const columns = warehouses.length ? warehouses : [{key: 'all', label: '全部仓库'}];
+    const rows = products.map(product => {
+      const cells = columns.map(column => {
+        const stock = (product.warehouseStocks || []).find(item => (item.warehouseId || item.warehouse) === column.key);
+        const days = stock ? stock.coverageDays : (columns.length === 1 ? product.coverageDays : null);
+        const tone = days == null ? 'mute' : days < 5 ? 'bad' : days < 14 ? 'warn' : days > 60 ? 'info' : 'ok';
+        return '<td class="heat-' + tone + '" title="' + esc(days == null ? '未计算' : days.toFixed(1) + ' 天') + '">' + (days == null ? '—' : num(days, 1)) + '</td>';
+      }).join('');
+      return '<tr><td class="sticky"><strong>' + esc(product.name) + '</strong><small>' + esc(product.code || product.id) + '</small></td>' + cells + '</tr>';
+    }).join('');
+    return '<div class="inv-heatmap"><div class="inv-section-head"><h3 class="inv-section">仓库 × 商品可售天数</h3><span class="hint">红 &lt;5 天 · 琥珀 &lt;14 天 · 蓝 &gt;60 天 · 灰未计算</span></div>' +
+      '<div class="table-wrap"><table class="inv-table heat-table"><thead><tr><th class="sticky">商品</th>' + columns.map(column => '<th>' + esc(column.label) + '</th>').join('') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + (columns.length + 1) + '"><div class="empty">没有可分仓展示的商品。</div></td></tr>') + '</tbody></table></div></div>';
+  }
+
   function stockTable(items) {
     const rows = items.map(item => '<tr>' +
       '<td><strong>' + esc(item.name) + '</strong>' + (item.warehouseCount > 1 ? '<small>多仓合计</small>' : '') + '</td>' +
@@ -120,7 +145,7 @@
     return '<section class="inv-page">' +
       head('库存概览', '统计截止 ' + data.asOf + ' · 先看风险，再看明细和补货排期。',
         '<button class="btn btn-small" data-inv="go-detail">查看库存明细</button><button class="btn btn-small" data-inv="go-schedule">查看补货排期</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
-      summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' +
+      summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' + heatmapView(data) +
       '</section>';
   }
 

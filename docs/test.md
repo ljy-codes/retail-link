@@ -32,9 +32,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.9-mac-Intel.dmg`，15,804,516 字节，SHA-256 `f6557b5028eeede08b14dedfd697e6fef79375b6009e279435fa629a8c601475`；`hdiutil verify` VALID |
-| 使用说明 | 14,488 字节，SHA-256 `d24a99599f4f584f71f9684c2feed6135b0bbace0a8cecef00eab898e29695f9` |
-| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261130-0030.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
+| DMG | `零售通-v0.2.9-mac-Intel.dmg`，16,500,648 字节，SHA-256 `7bddcda8c94944dbceb8f5d39c91757625d06e002429c3427fa887dcd8c935d2`；`hdiutil verify` VALID |
+| 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
+| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261130-0050.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
 | 启动验证 | 实际启动 `/Applications/零售通.app`，窗口显示新一级菜单和利润页，`desktop-install.json` 记录 0.2.9 与实际 Bundle 路径 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 

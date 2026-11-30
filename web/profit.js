@@ -96,7 +96,7 @@
       '<option value="sales_quantity"' + (state.feeBasis === 'sales_quantity' ? ' selected' : '') + '>销售数量</option></select></label>' +
       '<label class="field"><span>售后归期</span><select data-profit-field="afterSaleBasis">' +
       '<option value="occurrence"' + (state.afterSaleBasis === 'occurrence' ? ' selected' : '') + '>按售后发生日期</option>' +
-      '<option value="original_sale" disabled title="需要售后明细日期，当前售后汇总表未提供">按原销售日期（暂未启用）</option></select></label>' +
+      '<option value="original_sale" disabled title="已确认按售后发生当期计算">按原销售日期（不采用）</option></select></label>' +
       '<button class="btn btn-primary" data-profit="compute"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '计算中…' : '开始计算') + '</button></div>' +
       (state.runs.length ? '<div class="profit-history"><label>历史核算 <select data-profit-run>' + runOptions() + '</select></label></div>' : '') +
       (run ? assumptionRow(run) + summaryCards(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +

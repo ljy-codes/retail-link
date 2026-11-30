@@ -25,8 +25,8 @@ ASSUMPTIONS = [
      "confirmed": True, "impact": "利润金额"},
     {"id": "Q-02", "title": "供价口径", "assumed": "商家报价",
      "confirmed": True, "impact": "销售额与利润"},
-    {"id": "Q-03", "title": "售后货款归期", "assumed": "按商品ID + 售后发生日期",
-     "confirmed": False, "impact": "利润金额"},
+    {"id": "Q-03", "title": "售后货款归期", "assumed": "售后发生当期",
+     "confirmed": True, "impact": "利润金额"},
 ]
 
 
@@ -112,6 +112,12 @@ def compute_profit(sales_records, aftersales_records, products, period_start, pe
     for record in aftersales_records or []:
         if record.get("layout") != "aftersales_summary":
             continue
+        day = record.get("date") or ""
+        if after_basis == "occurrence" and day:
+            if period_start and day < period_start:
+                continue
+            if period_end and day > period_end:
+                continue
         key = str(record.get("product") or "")
         amount = _metric(record, "售后货款")
         count = _metric(record, "售后数")

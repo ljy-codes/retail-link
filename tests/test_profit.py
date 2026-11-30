@@ -60,6 +60,13 @@ class ProfitTests(unittest.TestCase):
         self.assertEqual(line["receivedAmount"], 900.0)
         self.assertEqual(line["difference"], 200.0)
 
+    def test_after_sales_outside_period_is_skipped(self):
+        record = aftersales(50.0)
+        record["date"] = "2026-12-01"
+        line = compute_profit([sale()], [record], PRODUCTS, "2026-11-01", "2026-11-30")["lines"][0]
+        self.assertEqual(line["afterSalesAmount"], 0.0)
+        self.assertTrue(line["afterSalesMissing"])
+
     def test_missing_cost_keeps_profit_empty(self):
         result = compute_profit([sale()], [aftersales()], [], "2026-11-01", "2026-11-30")
         line = result["lines"][0]

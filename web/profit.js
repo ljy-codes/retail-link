@@ -45,6 +45,46 @@
     return (run?.assumptions || []).map(item => '<span class="assume" title="' + esc(item.impact || '') + '">' + (item.confirmed ? '已确认' : '假设') + ' ' + esc(item.id) + '：' + esc(item.title) + ' = ' + esc(item.assumed) + '</span>').join('');
   }
 
+  function waterfall(run) {
+    const s = run?.summary || {};
+    const values = [s.salesAmount, s.costAmount, s.afterSalesAmount, s.basicFee, s.categoryFee, s.profit];
+    if (values.some(value => typeof value !== 'number' || !Number.isFinite(value))) return '';
+    let cumulative = 0;
+    const steps = [
+      ['销售额', s.salesAmount, false, 'up'],
+      ['到岸成本', -s.costAmount, false, 'down'],
+      ['售后', -s.afterSalesAmount, false, 'down'],
+      ['基础服务费', -s.basicFee, false, 'down'],
+      ['类目服务费', -s.categoryFee, false, 'down'],
+      ['利润', s.profit, true, s.profit >= 0 ? 'up' : 'down'],
+    ].map(([label, value, total, tone]) => {
+      if (total) return {label, value, total, tone, start: 0, end: value};
+      const start = cumulative;
+      cumulative += value;
+      return {label, value, total, tone, start, end: cumulative};
+    });
+    const min = Math.min(0, ...steps.flatMap(step => [step.start, step.end]));
+    const max = Math.max(0, ...steps.flatMap(step => [step.start, step.end]));
+    const W = 680, H = 210, L = 60, R = 20, T = 24, B = 46;
+    const span = Math.max(1, max - min);
+    const y = value => T + (H - T - B) * (1 - (value - min) / span);
+    const baseline = y(0);
+    const slot = (W - L - R) / steps.length;
+    const barWidth = slot * 0.52;
+    const bars = steps.map((step, index) => {
+      const x = L + slot * index + (slot - barWidth) / 2;
+      const top = y(Math.max(step.start, step.end));
+      const bottom = y(Math.min(step.start, step.end));
+      const height = Math.max(2, bottom - top);
+      const cls = step.tone === 'up' ? 'wf-up' : 'wf-down';
+      return '<rect x="' + x.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + height.toFixed(1) + '" class="' + cls + '"></rect>' +
+        '<text x="' + (x + barWidth / 2).toFixed(1) + '" y="' + (top - 5).toFixed(1) + '" text-anchor="middle" class="wf-value">' + esc(money(step.value)) + '</text>' +
+        '<text x="' + (x + barWidth / 2).toFixed(1) + '" y="' + (H - 20) + '" text-anchor="middle" class="wf-label">' + esc(step.label) + '</text>';
+    }).join('');
+    return '<div class="profit-waterfall"><div class="wf-title">利润形成</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="利润瀑布图">' +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + baseline.toFixed(1) + '" y2="' + baseline.toFixed(1) + '" class="wf-base"></line>' + bars + '</svg></div>';
+  }
+
   function summaryCards(run) {
     const s = run?.summary || {};
     return '<div class="profit-kpis">' + [
@@ -75,7 +115,7 @@
     return '<section class="profit-page">' +
       head('利润概览', '最近一次核算的汇总；这里只显示总额，明细进入利润核算。', '<button class="btn btn-small" data-profit="go-calc">去核算</button><button class="btn btn-small" data-profit="go-history">核算记录</button>') +
       (state.notice ? '<div class="profit-notice ' + (state.error ? 'error' : '') + '">' + esc(state.notice) + '</div>' : '') +
-      (run ? assumptionRow(run) + summaryCards(run) +
+      (run ? assumptionRow(run) + summaryCards(run) + waterfall(run) +
         '<p class="profit-footnote">本期共 ' + esc(run.summary?.lineCount || 0) + ' 个商品；缺成本 ' + esc(run.summary?.missingCost || 0) + ' 个、缺售后 ' + esc(run.summary?.missingAfterSales || 0) + ' 个。明细请进入“利润核算”。</p>'
         : '<div class="profit-empty card"><h3>暂无利润汇总</h3><p>这里只展示最近一次核算的汇总；需要计算请进入“利润核算”。</p></div>') +
       '</section>';
@@ -99,7 +139,7 @@
       '<option value="original_sale" disabled title="已确认按售后发生当期计算">按原销售日期（不采用）</option></select></label>' +
       '<button class="btn btn-primary" data-profit="compute"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '计算中…' : '开始计算') + '</button></div>' +
       (state.runs.length ? '<div class="profit-history"><label>历史核算 <select data-profit-run>' + runOptions() + '</select></label></div>' : '') +
-      (run ? assumptionRow(run) + summaryCards(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +
+      (run ? assumptionRow(run) + summaryCards(run) + waterfall(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +
       '</section>';
   }
 

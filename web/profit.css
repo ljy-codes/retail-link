@@ -25,3 +25,10 @@
 .profit-footnote{color:var(--muted);font-size:11px;margin-top:8px}
 .profit-head .eyebrow{letter-spacing:.12em;color:var(--muted);font-size:11px}
 @media(max-width:1000px){.profit-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.profit-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.profit-waterfall{margin:14px 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-subtle)}
+.wf-title{font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+.profit-waterfall svg{width:100%;height:210px;display:block}
+.wf-up{fill:var(--green)}.wf-down{fill:var(--red)}
+.wf-base{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:4 4}
+.wf-value{fill:var(--text-secondary);font-size:10px}
+.wf-label{fill:var(--muted);font-size:10px}

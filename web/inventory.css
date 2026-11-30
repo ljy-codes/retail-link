@@ -42,3 +42,11 @@
 .inv-arrival input{width:64px;height:32px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 8px;background:var(--paper);color:inherit;text-align:center}
 .inv-arrival small{font-size:11px;color:var(--muted)}
 .inv-arrival-input{width:58px;height:30px;border:1px solid var(--line,#e3e9e8);border-radius:7px;padding:0 6px;background:var(--paper);color:inherit;text-align:center}
+.inv-heatmap{display:inline-block;max-width:100%;width:auto;margin:4px 0 0}
+.heat-table td{min-width:82px;text-align:center}
+.heat-table td:first-child{text-align:left}
+.heat-bad{background:var(--red-soft);color:var(--red);font-weight:600}
+.heat-warn{background:var(--amber-soft);color:var(--amber)}
+.heat-info{background:var(--purple-soft);color:var(--purple)}
+.heat-ok{background:var(--green-soft);color:var(--green)}
+.heat-mute{background:var(--surface-subtle);color:var(--muted)}

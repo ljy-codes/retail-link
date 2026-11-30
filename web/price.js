@@ -17,7 +17,7 @@
     list: {items: [], total: 0, page: 1, size: 20, sort: 'updated_desc'},
     filters: {q: '', platform: '', region: '', status: '', group: 'all', tag: ''},
     selection: new Set(), notice: '', error: false, busy: false,
-    detail: null, editing: null, cooldown: 0,
+    detail: null, editing: null, cooldown: 0, regions: [], regionDraft: [],
   };
   let overviewRoot, productsRoot, recordsRoot, matrixRoot, scheduleRoot, navButtons = {}, pollTimer = null, searchTimer = null, scheduleTimer = null;
 
@@ -30,6 +30,7 @@
     return data;
   };
   const tone = (st) => (STATUS[st] || [st, 'mute'])[1];
+  const regionLabel = (value) => (value && state.regions.includes(value)) ? value : '未知';
   const label = (st) => (STATUS[st] || [st || '未知'])[0];
 
   function ago(iso) {
@@ -219,6 +220,7 @@
     state.list.items = data.items;
     state.list.total = data.total;
     state.groups = data.groups || state.groups;
+    state.regions = data.regions || state.regions;
     state.job = data.activeJob || state.job;
     state.cooldown = data.cooldownSeconds || 0;
     if (state.job && ['running', 'cancelling'].includes(state.job.state)) startPolling();
@@ -313,7 +315,7 @@
       '<td><div class="p-name">' + esc(item.title || '（未解析标题）') + '</div>' +
       (item.tags_list.length ? '<div class="p-tags">' + item.tags_list.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</td>' +
       '<td class="col-platform">' + esc(PLATFORM[item.platform] || item.platform) + '</td>' +
-      '<td>' + esc(item.region || '未标注') + (item.store_name ? '<div class="p-sub">' + esc(item.store_name) + '</div>' : '') + '</td>' +
+      '<td>' + esc(regionLabel(item.region)) + (item.store_name ? '<div class="p-sub">' + esc(item.store_name) + '</div>' : '') + '</td>' +
       '<td class="mono">' + esc(item.goods_id || '—') + '</td>' +
       '<td>' + esc(item.group_name || '未分组') + '</td>' +
       '<td><span class="pill ' + (item.enabled === 0 ? 'mute' : 'ok') + '">' + (item.enabled === 0 ? '已暂停' : '已启用') + '</span></td>' +
@@ -336,7 +338,7 @@
       '<option value="main"' + (state.filters.platform === 'main' ? ' selected' : '') + '>拼多多</option>' +
       '<option value="mall"' + (state.filters.platform === 'mall' ? ' selected' : '') + '>多多买菜</option></select>' +
       '<span class="spacer"></span>' +
-      '<button class="btn btn-small" data-price="restore-paused">恢复全部暂停</button>' +
+      '<button class="btn btn-small" data-price="region-settings">地区设置</button><button class="btn btn-small" data-price="restore-paused">恢复全部暂停</button>' +
       '<button class="btn btn-primary" data-price="new">＋ 新增商品</button></div>' +
       '<div class="table-wrap"><table class="price-table"><thead><tr>' +
       '<th>商品</th><th>平台</th><th>地区 / 门店</th><th>商品ID</th><th>分组</th><th>监控</th><th>操作</th></tr></thead>' +
@@ -351,7 +353,7 @@
       '<td class="col-check"><input type="checkbox" data-price="select" data-id="' + item.id + '"' +
       (state.selection.has(item.id) ? ' checked' : '') + '></td>' +
       '<td><div class="p-name">' + esc(item.title || '（未解析标题）') + '</div>' +
-      '<div class="p-sub">' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(item.region || '未标注') + (item.group_name ? ' · ' + esc(item.group_name) : '') + '</div></td>' +
+      '<div class="p-sub">' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(regionLabel(item.region)) + (item.group_name ? ' · ' + esc(item.group_name) : '') + '</div></td>' +
       '<td class="col-price">' + priceCell(item) + '</td>' +
       '<td>' + badge(item) + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
@@ -466,7 +468,7 @@
       '<label class="field"><span>商品链接（必填）</span><textarea data-edit="url" rows="3" placeholder="https://mobile.yangkeduo.com/goods2.html?ps=...">' + esc(p.url || '') + '</textarea></label>' +
       '<div class="edit-row"><button class="btn btn-small" data-price="resolve">解析链接</button><span class="hint" data-role="resolve-hint">解析会打开页面，通常 3–8 秒</span></div>' +
       '<p class="hint" style="margin:-4px 0 10px">支持<b>多多买菜</b>分享链接与<b>主站商品链接</b>。同一商品在南京、北京等不同地区，请各建一条并填写地区；主站每轮最多 3 条、间隔约 12 秒，遇 429 冷却 60 分钟。</p>' +
-      '<div class="edit-grid"><label class="field"><span>地区（如 南京 / 北京）</span><input data-edit="region" value="' + esc(p.region || '') + '" placeholder="手工填写，用于筛选和导出"></label>' +
+      '<div class="edit-grid"><label class="field"><span>地区</span><select data-edit="region"><option value="">未知</option>' + state.regions.map(r => '<option value="' + esc(r) + '"' + (p.region === r ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + ((p.region && !state.regions.includes(p.region)) ? '<option value="' + esc(p.region) + '" selected>未知（原值：' + esc(p.region) + '）</option>' : '') + '</select></label>' +
       '<label class="field"><span>门店名称（可选）</span><input data-edit="storeName" value="' + esc(p.store_name || '') + '" placeholder="留空则只显示门店ID"></label></div>' +
       '<label class="field"><span>商品名称（留空则用解析结果）</span><input data-edit="title" value="' + esc(p.title || '') + '" placeholder="可自定义名称"></label>' +
       '<div class="edit-grid"><label class="field"><span>分组</span><select data-edit="group">' + groups + '</select></label>' +
@@ -527,6 +529,31 @@
   }
 
   /* ---------------------------------------------------------------- 动作 */
+  function openRegionSettings() {
+    state.regionDraft = [...state.regions];
+    renderRegionSettings();
+  }
+
+  function renderRegionSettings() {
+    const rows = state.regionDraft.map(name => '<span class="region-chip">' + esc(name) +
+      '<button type="button" data-price="region-remove" data-region="' + esc(name) + '" aria-label="删除地区">×</button></span>').join('') ||
+      '<span class="hint">还没有地区，新增后即可在下拉中选择。</span>';
+    showModal('<h3>地区设置</h3><p class="hint">添加商品链接时从这里下拉选择；未选择、填写不存在或地区被删除时显示“未知”。</p>' +
+      '<div class="region-list">' + rows + '</div>' +
+      '<div class="edit-row"><input data-region-new placeholder="新增地区，例如 常州"><button class="btn btn-small" data-price="region-add">添加</button></div>' +
+      '<div class="modal-actions"><button class="btn" data-price="close-modal">取消</button><button class="btn btn-primary" data-price="save-regions">保存地区</button></div>');
+  }
+
+  async function saveRegions() {
+    const data = await api('/api/price/regions', {method: 'POST', body: JSON.stringify({regions: state.regionDraft})});
+    state.regions = data.items || [];
+    closeModal();
+    state.notice = '地区设置已保存。';
+    state.error = false;
+    await loadList();
+    render();
+  }
+
   async function saveSchedule(platform) {
     const enabledBox = document.querySelector('[data-schedule-enabled="' + platform + '"]');
     const intervalBox = document.querySelector('[data-schedule-interval="' + platform + '"]');
@@ -677,6 +704,19 @@
         showModal(await detailHtml(state.detail.product));
       }
       else if (act === 'save-product') { await saveProduct(id); }
+      else if (act === 'region-settings') { openRegionSettings(); }
+      else if (act === 'region-remove') {
+        const name = target.getAttribute('data-region');
+        state.regionDraft = state.regionDraft.filter(value => value !== name);
+        renderRegionSettings();
+      }
+      else if (act === 'region-add') {
+        const field = modalEl.querySelector('[data-region-new]');
+        const name = field ? field.value.trim() : '';
+        if (name && !state.regionDraft.includes(name)) state.regionDraft.push(name);
+        renderRegionSettings();
+      }
+      else if (act === 'save-regions') { await saveRegions(); }
       else if (act === 'close-modal') { closeModal(); }
       else if (act === 'resolve') { await resolveLink(); }
       else if (act === 'refresh-one') { await startJob({scope: 'row', ids: [Number(id)]}); }

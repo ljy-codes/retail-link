@@ -63,6 +63,11 @@ class PriceAPI:
             from backend.price_reader import read_url
             return send(read_url(body.get("url")))
 
+        if path == "/api/price/regions":
+            if method == "GET":
+                return send({"items": self.store.regions()})
+            if method == "POST":
+                return send({"items": self.store.set_regions(body.get("regions"))})
         if path == "/api/price/schedule":
             if method == "GET":
                 return send(self.scheduler.settings())
@@ -152,11 +157,20 @@ class PriceAPI:
     def _matrix(self):
         """Only registered products: group latest price by goods + region."""
         items = self.store.export_products()
-        regions = sorted({(item.get("region") or "未标注") for item in items})
+        configured = self.store.regions()
+        def display_region(value):
+            return value if value in configured else "未知"
+        shown = []
+        for value in configured:
+            if any(display_region(item.get("region") or "") == value for item in items) and value not in shown:
+                shown.append(value)
+        if any(display_region(item.get("region") or "") == "未知" for item in items):
+            shown.append("未知")
+        regions = shown
         groups = {}
         for item in items:
             key = (item.get("platform") or "", item.get("goods_id") or item.get("url_key") or str(item.get("id")))
-            region = item.get("region") or "未标注"
+            region = display_region(item.get("region") or "")
             group = groups.setdefault(key, {
                 "platform": item.get("platform") or "",
                 "goodsId": item.get("goods_id") or "",
@@ -200,8 +214,7 @@ class PriceAPI:
             sort=one("sort", "updated_desc"),
         )
         result["groups"] = self.store.groups()
-        result["regions"] = sorted({item.get("region") for item in self.store.export_products()
-                                    if item.get("region")})
+        result["regions"] = self.store.regions()
         result["activeJob"] = self.store.active_job()
         result["cooldownSeconds"] = self.store.cooldown_seconds("main")
         result["mallCooldownSeconds"] = self.store.cooldown_seconds("mall")

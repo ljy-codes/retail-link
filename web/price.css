@@ -163,3 +163,7 @@
 .cooldown-chip:hover{border-color:var(--amber)}
 .status-help{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--surface-subtle);color:var(--text-secondary);font:600 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;display:inline-grid;place-items:center;cursor:pointer;vertical-align:middle;margin-left:4px}
 .status-help:hover{border-color:var(--purple);color:var(--purple);background:var(--purple-soft)}
+.region-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px;min-height:34px}
+.region-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px 5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-subtle);font-size:12px;color:var(--text-secondary)}
+.region-chip button{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
+.region-chip button:hover{color:var(--red)}

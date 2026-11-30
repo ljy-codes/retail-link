@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-- Python 全量：**381 项，368 通过、13 跳过、0 失败**。
+- Python 全量：**384 项，371 通过、13 跳过、0 失败**。
 - 价格模块：17 项存储/任务/API + 14 项解析通过。
 - 库存模块：5 项排期/导出通过。
 - 利润模块：5 项公式/导出通过。
@@ -32,9 +32,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.9-mac-Intel.dmg`，16,489,855 字节，SHA-256 `4680113d01cd8134c19fbfaacc164306562b70f39d2ec85c7fdfa9ab149d8b1f`；`hdiutil verify` VALID |
-| 使用说明 | 14,328 字节，SHA-256 `a4750e1d7924b1078bbc2b334de97c2c9d248df46f7dc5addc03821f85d8ecf7` |
-| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261129-2325.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
+| DMG | `零售通-v0.2.9-mac-Intel.dmg`，15,880,438 字节，SHA-256 `7e2c40909dcac3e7fb7efc8d0810417135a6770618a028a4fcba501600294232`；`hdiutil verify` VALID |
+| 使用说明 | 14,475 字节，SHA-256 `60fe2ba2569b2d940eca6a48b057978b9e26fcba7429bdf79d84445863b02865` |
+| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261130-0010.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
 | 启动验证 | 实际启动 `/Applications/零售通.app`，窗口显示新一级菜单和利润页，`desktop-install.json` 记录 0.2.9 与实际 Bundle 路径 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 

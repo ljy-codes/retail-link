@@ -12,11 +12,13 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+import json
 import sqlite3
 import threading
 from pathlib import Path
 
 PRODUCT_FAIL_STATUSES = {"invalid_url", "delisted", "parse_failed"}
+DEFAULT_REGIONS = ["徐州", "南京", "苏州", "无锡", "芜湖"]
 ABNORMAL_EXCLUDED = {"normal", "pending", "sold_out"}
 
 SCHEMA = """
@@ -185,6 +187,32 @@ class PriceStore:
         until = (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat(timespec="seconds")
         self.set_meta(f"cooldown_until:{platform}", until)
         return seconds
+
+    # ----------------------------------------------------------------- regions
+    def regions(self):
+        raw = self.get_meta("regions", "__missing__")
+        if raw == "__missing__":
+            return list(DEFAULT_REGIONS)
+        try:
+            values = json.loads(raw)
+        except (TypeError, ValueError):
+            values = []
+        return [str(value).strip() for value in values if str(value).strip()]
+
+    def set_regions(self, values):
+        if not isinstance(values, list) or len(values) > 50:
+            raise ValueError("地区列表格式无效或超过 50 个。")
+        cleaned = []
+        for value in values:
+            text = str(value or "").strip()
+            if not text:
+                continue
+            if len(text) > 20:
+                raise ValueError("地区名称最多 20 个字符。")
+            if text not in cleaned:
+                cleaned.append(text)
+        self.set_meta("regions", json.dumps(cleaned, ensure_ascii=False))
+        return cleaned
 
     # ------------------------------------------------------------------ groups
     def groups(self):

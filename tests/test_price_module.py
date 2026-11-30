@@ -104,6 +104,12 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_products(region="北京")["total"], 1)
         self.assertEqual(self.store.list_products()["total"], 2)
 
+    def test_region_configuration_defaults_and_update(self):
+        self.assertEqual(self.store.regions(), ["徐州", "南京", "苏州", "无锡", "芜湖"])
+        saved = self.store.set_regions(["南京", "北京", "南京", " "])
+        self.assertEqual(saved, ["南京", "北京"])
+        self.assertEqual(self.store.regions(), ["南京", "北京"])
+
     def test_duplicate_detection_and_soft_delete(self):
         add(self.store, "https://x/dup", "DUP", store_id="s1")
         self.assertIsNotNone(self.store.find_duplicate("DUP", "mall", "https://x/dup", "s1"))
@@ -238,7 +244,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(created["status"], "pending")
         listed = self._call(api, "GET", "/api/price/products", query={"region": ["南京"]})
         self.assertEqual(listed["total"], 1)
-        self.assertEqual(listed["regions"], ["南京"])
+        self.assertIn("南京", listed["regions"])
         with self.assertRaises(ValueError):
             api.handle("POST", "/api/price/products", {}, {"url": MALL_URL, "region": "南京"}, lambda *a, **k: True)
 
@@ -315,6 +321,13 @@ class ApiTests(unittest.TestCase):
             api.handle("POST", "/api/price/schedule", {},
                        {"platform": "main", "enabled": True, "intervalMinutes": 60}, lambda *a, **k: True)
 
+    def test_region_endpoints(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        regions = self._call(api, "GET", "/api/price/regions")
+        self.assertEqual(regions["items"], ["徐州", "南京", "苏州", "无锡", "芜湖"])
+        updated = self._call(api, "POST", "/api/price/regions", {"regions": ["南京", "常州"]})
+        self.assertEqual(updated["items"], ["南京", "常州"])
+
     def test_matrix_groups_registered_regions_only(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         store = api.store
@@ -326,8 +339,9 @@ class ApiTests(unittest.TestCase):
                                        "store_id": "s2", "region": "北京"})
         store.mark_success(first, success(10.0))
         store.mark_success(second, success(12.5))
+        api.store.set_regions(["南京", "北京"])
         matrix = self._call(api, "GET", "/api/price/matrix")
-        self.assertEqual(matrix["regions"], ["北京", "南京"])
+        self.assertEqual(matrix["regions"], ["南京", "北京"])
         item = matrix["items"][0]
         self.assertEqual(item["regions"]["南京"]["price"], 10.0)
         self.assertEqual(item["regions"]["北京"]["price"], 12.5)
@@ -335,6 +349,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(item["lowRegion"], "南京")
         self.assertEqual(item["highRegion"], "北京")
         self.assertNotIn("上海", matrix["regions"])
+
+    def test_matrix_uses_unknown_for_unconfigured_region(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        pid = api.store.create_product({"url": "https://x/unk", "url_key": "unk", "goods_id": "UNK",
+            "platform": "mall", "url_type": "mall_share", "title": "未知地区商品", "store_id": "s1", "region": "不存在"})
+        api.store.mark_success(pid, success(5.0))
+        matrix = self._call(api, "GET", "/api/price/matrix")
+        self.assertIn("未知", matrix["regions"])
+        item = next(i for i in matrix["items"] if i["goodsId"] == "UNK")
+        self.assertIn("未知", item["regions"])
 
     def test_session_clear_does_not_touch_products(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)

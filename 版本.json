@@ -1,12 +1,12 @@
 {
   "name": "零售通",
-  "version": "0.2.9",
+  "version": "0.2.17",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.10",
-  "buildStatus": "shared-source-three-modules-macos-dev-build-verified",
-  "releaseDate": "2026-11-26",
+  "pairedWindowsVersion": "0.2.18",
+  "buildStatus": "shared-source-four-batches-macos-dev-verified",
+  "releaseDate": "2026-12-01",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "共享源码增量：库存/利润/比价三模块与统一菜单；Mac开发App已验证，Windows待对应平台同步实现；未发布新DMG",
-  "lastVerifiedMacVersion": "0.2.9"
+  "candidatePurpose": "共享源码：第0-3批（口径收口/全局快照仓库选择器/简报导出/比价走势/四步导入/表格列配置/领域模型/任务日志/API拆分）；Mac开发App已验证，Windows 0.2.18 待对应平台同步实现；未发布DMG",
+  "lastVerifiedMacVersion": "0.2.17"
 }

@@ -55,8 +55,10 @@
     ].map(([label, value, tone]) => '<article class="inv-kpi ' + tone + '"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>';
   }
 
-  function assumptions(data) {
-    return (data.assumptions || []).map(item => '<span class="assume" title="' + esc(item.impact || '') + '">假设：' + esc(item.title) + ' = ' + esc(item.assumed) + '</span>').join('');
+  function caliberNote(items) {
+    if (!items || !items.length) return '';
+    const rows = items.map(item => '<div class="caliber-item" title="' + esc(item.impact || '') + '"><span class="k">' + esc(item.title) + '</span><span>' + esc(item.assumed) + '</span></div>').join('');
+    return '<div class="caliber-row"><details class="caliber"><summary title="查看本页计算口径"><svg class="icon"><use href="#i-info"/></svg><span>口径说明</span><small>' + items.length + ' 项</small><svg class="icon chev"><use href="#i-chevron"/></svg></summary><div class="caliber-body">' + rows + '</div></details></div>';
   }
 
   function riskTable(items) {
@@ -111,7 +113,7 @@
       '<td>' + num(item.suggestedQty, 2) + '</td>' +
       '<td><input class="inv-arrival-input" type="number" min="1" max="90" step="1" list="arrival-options" data-inv-row-arrival="' + esc(item.id) + '" value="' + esc(item.arrivalDays || 5) + '"></td>' +
       '<td><span class="risk ' + riskClass(item) + '">' + esc(item.riskLabel) + '</span></td></tr>').join('');
-    return '<div class="table-wrap"><table class="inv-table"><thead><tr>' +
+    return '<div class="table-wrap"><table class="inv-table" data-col-config="inventory-detail"><thead><tr>' +
       '<th>商品</th><th>仓库</th><th>现货</th><th>在途</th><th>日均销量</th><th>可售天数</th>' +
       '<th>周转率</th><th>周转天数</th><th>预计断货日</th><th>建议下单日</th><th>建议补货量</th><th>到达天数</th><th>风险</th>' +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="12"><div class="empty">当前筛选下没有商品。</div></td></tr>') + '</tbody></table></div>';
@@ -145,7 +147,7 @@
     return '<section class="inv-page">' +
       head('库存概览', '统计截止 ' + data.asOf + ' · 先看风险，再看明细和补货排期。',
         '<button class="btn btn-small" data-inv="go-detail">查看库存明细</button><button class="btn btn-small" data-inv="go-schedule">查看补货排期</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
-      summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' + heatmapView(data) +
+      summaryCards(data) + caliberNote(data.assumptions) + heatmapView(data) +
       '</section>';
   }
 
@@ -265,6 +267,14 @@
         state.arrivalDays = null;
         state.arrivalMap = {};
       }
+      // 切快照后若原仓库已不存在，回到全部仓库（不跨快照合计）
+      const available = new Set((inventory()?.items || []).map(item => item.warehouse).filter(Boolean));
+      if (state.warehouse && !available.has(state.warehouse)) state.warehouse = '';
+      if (String(window.RetailLinkWorkspace?.activeKey || '').startsWith('inventory')) render();
+    });
+    // 全局仓库选择器：只缩小当前快照的查看范围
+    window.addEventListener('retail-warehouse-change', event => {
+      state.warehouse = (event.detail && event.detail.warehouse) || '';
       if (String(window.RetailLinkWorkspace?.activeKey || '').startsWith('inventory')) render();
     });
   }

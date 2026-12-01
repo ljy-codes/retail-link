@@ -8,8 +8,6 @@
 .inv-kpi span{display:block;color:var(--muted);font-size:12px}
 .inv-kpi strong{display:block;font-size:22px;margin-top:4px}
 .inv-kpi.bad strong{color:var(--red)}.inv-kpi.warn strong{color:var(--amber)}.inv-kpi.info strong{color:var(--purple)}
-.assume-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.assume{background:var(--amber-soft);color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11px}
 .inv-toolbar{display:flex;gap:8px;align-items:center;margin:10px 0 8px;flex-wrap:wrap}
 .inv-toolbar select{height:34px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;background:var(--paper);color:inherit}
 .inv-section{font-size:15px;margin:20px 0 8px}

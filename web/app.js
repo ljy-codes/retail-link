@@ -22,6 +22,13 @@ window.RetailLinkAppState = Object.freeze({
   get config() { return state.config; },
   get historySnapshot() { return state.historySnapshot; }
 });
+
+/* 全局视图：快照切换只替换整份结果，仓库切换只缩小查看范围，绝不跨快照/仓库/期间合计。 */
+window.RetailLinkView = Object.freeze({
+  get result() { return state.result; },
+  listSnapshots: () => api('/api/history?limit=50'),
+  openSnapshot: (id) => openHistoryRecord(id),
+});
 async function api(url, body, method) {
   const options={method:method||(body===undefined?'GET':'POST')};
   if(body!==undefined){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body);}
@@ -52,7 +59,7 @@ function configInspection(){return state.configTarget==='pending'?state.pendingI
 function dateTime(value){if(!value)return '生成时间未记录';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('zh-CN',{hour12:false});}
 function requireSource(){if(!readOnlySnapshot())return true;toast(state.historySnapshot.sourceMessage||'此历史记录的原始文件不可用，当前只读；可重新导入文件继续分析。',true);return false;}
 
-function pageHeading(loaded=false){return `<div class="page-heading"><div><div class="eyebrow">BUSINESS OVERVIEW</div><h1>生意看板</h1><p>${loaded?'库存、销量与计划进度，在这里一起看清。':'选择经营文件，确认范围后生成经营视图。'}</p></div><div class="heading-actions"><button class="btn" data-action="open-history" aria-label="查看历史记录">${icon('clock')}历史记录</button>${loaded?`<button class="btn" data-action="open-config" ${readOnlySnapshot()?'disabled title="原始文件不可用，此历史记录只读"':''}>${icon('settings')}分析配置</button><button class="btn" data-action="export">${icon('download')}导出看盘表</button>`:''}<button class="btn btn-primary" data-action="open-import">${icon('upload')}${loaded?'导入 Excel':'导入数据'}</button></div></div>`;}
+function pageHeading(loaded=false){return `<div class="page-heading"><div><div class="eyebrow">BUSINESS OVERVIEW</div><h1>生意看板</h1><p>${loaded?'库存、销量与计划进度，在这里一起看清。':'选择经营文件，确认范围后生成经营视图。'}</p></div><div class="heading-actions"><button class="btn" data-action="open-history" aria-label="查看历史记录">${icon('clock')}历史记录</button>${loaded?`<button class="btn" data-action="open-config" ${readOnlySnapshot()?'disabled title="原始文件不可用，此历史记录只读"':''}>${icon('settings')}分析配置</button><button class="btn" data-action="export-brief">${icon('download')}今日简报</button><button class="btn" data-action="export">${icon('download')}导出看盘表</button>`:''}<button class="btn btn-primary" data-action="open-import">${icon('upload')}${loaded?'导入 Excel':'导入数据'}</button></div></div>`;}
 
 function render(){
   $('#app').innerHTML=state.result?renderDashboard():renderEmpty();
@@ -131,6 +138,55 @@ function renderWorkbenchDistribution(){
 }
 function renderWorkbenchAttention(issues){
  return `<section class="attention-card card"><div class="section-top"><h2 class="section-title">需要关注 <span class="count-badge">${issues.length}</span></h2><button class="btn btn-text btn-small" data-action="show-issues">查看全部 ${icon('chevron')}</button></div><div class="attention-list">${issues.length?issues.slice().sort((a,b)=>severityRank(a.severity)-severityRank(b.severity)).slice(0,3).map(issue=>`<button class="attention-item" data-action="show-issues"><span class="severity-dot ${esc(issue.severity)}"></span><span class="attention-copy"><strong>${esc(issue.title)}</strong><small>${esc(issue.sheet||issue.product||'分析口径')}${issue.cell?` · ${esc(issue.cell)}`:''}</small></span>${icon('chevron')}</button>`).join(''):`<div class="empty-attention">${icon('check')}本次未发现数据问题</div>`}</div></section>`;
+}
+function briefNum(value, money) {
+ const n = finite(value) ? Number(value).toLocaleString('zh-CN', {minimumFractionDigits: money ? 2 : 0, maximumFractionDigits: 2}) : '—';
+ return money ? (finite(value) ? '¥ ' + n : '—') : n;
+}
+function exportBrief(){
+ if(!state.result){toast('先生成看盘结果，再导出今日简报。',true);return;}
+ const r=state.result,s=r.summary||{};
+ const asOf=r.asOf||state.config?.asOf||'—';
+ const src=r.filename||state.inspection?.filename||'当前工作簿';
+ const basisText=basis()+(state.config?.amountMode==='calculated'?' · 按明细重算金额':' · 优先沿用源表金额');
+ const health=state.health||{};
+ const healthLabel={ready:'可用',partial:'部分可用',blocked:'暂不可用'}[health.status]||'待核对';
+ const metricRows=(health.metrics||[]).map(m=>`<tr><td>${esc(m.label)}</td><td>${esc({ready:'可用',partial:'部分可用',blocked:'暂不可用'}[m.status]||m.status||'—')}</td><td>${esc(m.reason||'')}</td></tr>`).join('')||'<tr><td colspan="3">尚未生成可计算指标。</td></tr>';
+ const issues=(r.issues||[]).slice(0,6).map((i,n)=>`<li><strong>${esc(i.title)}</strong> <span>${esc(i.sheet||'')}${i.cell?'!'+esc(i.cell):''}</span><br><small>${esc(i.detail||'')}</small></li>`).join('')||'<li>当前没有额外待核对项。</li>';
+ const rows=[
+  ['累计'+basis(),briefNum(s.completed,isAmountBasis()),basisText,src],
+  ['合计达成率',percent(s.achievement),basisText,src],
+  ['现货库存金额',briefNum(s.stockAmount,true),'按到岸价，现货独立统计 · 截至 '+asOf,src],
+  ['在途库存金额',briefNum(s.transitAmount,true),'未确认到货，不并入现货 · 截至 '+asOf,src],
+  ['登记货损率',percent(s.lossRate),'仅统计已提供的货损记录','登记货损'],
+  [hasProductAssessment()?'未达标款数':'历史合计达成率',hasProductAssessment()?briefNum(s.belowTargetCount):percent(s.achievement),hasProductAssessment()?'逐款考核，超额不抵扣':'历史保存口径',src],
+ ].map(row=>`<tr><td>${esc(row[0])}</td><td>${row[1]}</td><td>${esc(row[2])}</td><td>${esc(row[3])}</td></tr>`).join('');
+ const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>零售通 · 今日经营简报</title><style>'+
+  'body{font:14px/1.65 -apple-system,"PingFang SC",sans-serif;color:#1c2430;max-width:900px;margin:32px auto;padding:0 24px}'+
+  'h1{font-size:22px;margin:0 0 6px}h2{font-size:15px;margin:26px 0 8px;padding-bottom:5px;border-bottom:1px solid #e3e9e8}'+
+  '.meta{color:#69748a;font-size:12px;margin-bottom:8px}.tag{display:inline-block;font-size:11px;color:#a5711a;background:#fbf1dc;border:1px solid #eadfbf;border-radius:5px;padding:1px 7px;margin-left:6px}'+
+  'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid #eef1f4;padding:7px 8px;text-align:left;vertical-align:top}th{background:#f6f8fb;color:#5a657a;font-weight:600}'+
+  '.note{margin-top:24px;padding:11px 13px;border:1px solid #e3e9e8;border-radius:9px;background:#f8fafc;color:#5a657a;font-size:12px}'+
+  'footer{margin-top:18px;color:#8a93a6;font-size:11px;border-top:1px solid #eef1f4;padding-top:9px}ul{padding-left:18px;margin:6px 0}li{margin:5px 0}small{color:#69748a}'+
+  '</style></head><body>'+
+  '<h1>零售通 · 今日经营简报</h1>'+
+  '<div class="meta">生成时间 '+esc(new Date().toLocaleString('zh-CN',{hour12:false}))+' · 数据截止 '+esc(asOf)+' · 来源 '+esc(src)+'</div>'+
+  '<div class="meta">口径：'+esc(basisText)+' · 快照/仓库/期间各自独立，不跨范围合计。</div>'+
+  '<h2>核心指标</h2><table><thead><tr><th>指标</th><th>数值</th><th>口径</th><th>来源</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<h2>数据健康</h2><p>状态：<strong>'+esc(healthLabel)+'</strong>。健康分权重：数据完整 30%、目标 25%、库存 25%、价格 10%、利润 10%。<span class="tag">本简报不伪造总分</span> 下表列出各来源能否计算及原因。</p>'+
+  '<table><thead><tr><th>指标</th><th>状态</th><th>原因</th></tr></thead><tbody>'+metricRows+'</tbody></table>'+
+  '<h2>待核对事项</h2><ul>'+issues+'</ul>'+
+  '<div class="note">说明：库存可售天数与周转为<strong>估算</strong>，基于近期日均销量推算，不等同于真实动销；金额沿用所标口径；不同快照、不同仓库池、不同期间的数据不会合并计算；历史快照保持不可变。</div>'+
+  '<footer>零售通 · 本机生成，未上传云端。截止 '+esc(asOf)+'，来源 '+esc(src)+'。</footer>'+
+  '</body></html>';
+ try{
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='零售通-今日简报-'+(asOf||new Date().toISOString().slice(0,10))+'.html';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('今日简报已导出（HTML，可直接打印为 PDF）。');
+ }catch(error){toast('简报导出失败：'+error.message,true);}
 }
 function renderDashboard(){
  const r=state.result,s=r.summary||{},count=(r.products||[]).length,issues=r.issues||[];
@@ -512,7 +568,7 @@ async function handleWorkspaceClick(event){
  if(target.closest('.sidebar nav')&&window.RetailLinkWorkspace){const key=({dashboard:'dashboard'})[target.dataset.nav]||({'open-import':'import','open-history':'history','open-config':'config','open-data-tools':'data'})[target.dataset.action];if(key&&window.RetailLinkWorkspace.activate(key))return;}
  const action=target.dataset.action;if(!action)return;
  const handlers={
-  'open-history':()=>openHistory(false,0),'history-retry':fetchHistory,
+  'open-history':()=>openHistory(false,0),'export-brief':()=>exportBrief(),'history-retry':fetchHistory,
   'history-prev':()=>openHistory(state.historyDeleted,Math.max(0,state.historyOffset-50)),
   'history-next':()=>{if(state.historyHasMore)openHistory(state.historyDeleted,state.historyOffset+50);},
   'configure-pending':openPendingConfig,

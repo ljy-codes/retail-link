@@ -2,7 +2,7 @@
 .nav-caption{margin:18px 12px 6px;font-size:11px;letter-spacing:1.5px;color:var(--text-secondary,#627b80);font-weight:600}
 .nav-item.nav-sub{padding-left:26px;font-size:13px}
 
-.price-page{min-height:100%;padding:24px 28px 40px;color:var(--ink,#20323d);background:var(--paper,#fff);box-sizing:border-box}
+.price-page{min-height:100%;padding:24px 28px 40px;color:var(--ink,#20323d);background:var(--paper,#fff);box-sizing:border-box;overflow-anchor:none}
 .price-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:14px}
 .price-head h2{margin:4px 0 4px;font-size:22px}
 .price-head p{margin:0;color:var(--text-secondary,#627b80);font-size:12px}
@@ -167,3 +167,14 @@
 .region-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px 5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-subtle);font-size:12px;color:var(--text-secondary)}
 .region-chip button{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
 .region-chip button:hover{color:var(--red)}
+
+/* 比价列表迷你走势 */
+.spark{display:block;margin-top:4px;line-height:0}
+.spark svg{width:96px;height:24px;overflow:visible}
+.spark polyline{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.spark circle{fill:currentColor}
+.spark-up{color:var(--red)}
+.spark-up polyline{stroke:var(--red)}
+.spark-down{color:var(--green)}
+.spark-down polyline{stroke:var(--green)}
+.spark-flat{color:var(--muted)}

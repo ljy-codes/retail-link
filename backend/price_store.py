@@ -500,6 +500,24 @@ class PriceStore:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def sparklines(self, product_ids, limit=14):
+        """最近若干次成功价格的迷你走势，供列表小倍图使用（按时间升序）。"""
+        ids = [int(i) for i in (product_ids or [])]
+        if not ids:
+            return {}
+        limit = max(2, min(int(limit or 14), 60))
+        marks = ",".join("?" * len(ids))
+        with self._lock, self._db() as conn:
+            rows = conn.execute(
+                f"SELECT product_id, price, captured_at FROM price_record "
+                f"WHERE product_id IN ({marks}) AND price IS NOT NULL "
+                f"ORDER BY product_id, captured_at ASC, id ASC", ids).fetchall()
+        grouped = {}
+        for row in rows:
+            grouped.setdefault(row["product_id"], []).append(
+                {"price": row["price"], "captured_at": row["captured_at"]})
+        return {pid: points[-limit:] for pid, points in grouped.items()}
+
     def record_summary(self, product_id):
         with self._lock, self._db() as conn:
             row = conn.execute(

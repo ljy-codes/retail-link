@@ -340,12 +340,32 @@
       '<span class="spacer"></span>' +
       '<button class="btn btn-small" data-price="region-settings">地区设置</button><button class="btn btn-small" data-price="restore-paused">恢复全部暂停</button>' +
       '<button class="btn btn-primary" data-price="new">＋ 新增商品</button></div>' +
-      '<div class="table-wrap"><table class="price-table"><thead><tr>' +
+      '<div class="table-wrap"><table class="price-table" data-col-config="price-products"><thead><tr>' +
       '<th>商品</th><th>平台</th><th>地区 / 门店</th><th>商品ID</th><th>分组</th><th>监控</th><th>操作</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>' + pager() + '</section>';
   }
 
   /* ------------------------------------------------------------ 价格记录页 */
+  function sparkline(records) {
+    const pts = (records || []).filter(r => typeof r.price === 'number');
+    if (pts.length < 2) return '';
+    const W = 96, H = 24, P = 3;
+    const prices = pts.map(p => Number(p.price));
+    let min = Math.min(...prices), max = Math.max(...prices);
+    if (min === max) { min -= 0.5; max += 0.5; }
+    const x = i => P + (W - 2 * P) * (i / (pts.length - 1));
+    const y = v => P + (H - 2 * P) * (1 - (v - min) / (max - min));
+    const line = pts.map((p, i) => x(i).toFixed(1) + ',' + y(Number(p.price)).toFixed(1)).join(' ');
+    const dot = pts.map((p, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(Number(p.price)).toFixed(1) + '" r="1.6"></circle>').join('');
+    const delta = prices[prices.length - 1] - prices[0];
+    const cls = delta > 0 ? 'spark-up' : delta < 0 ? 'spark-down' : 'spark-flat';
+    const label = '最近 ' + pts.length + ' 次 · ' + yuan(prices[prices.length - 1]) +
+      (delta ? '（' + (delta > 0 ? '+' : '') + yuan(delta) + '）' : '（持平）');
+    return '<span class="spark ' + cls + '" title="' + esc(label) + '">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="价格走势 ' + esc(label) + '">' +
+      '<polyline points="' + line + '"></polyline>' + dot + '</svg></span>';
+  }
+
   function recordsView() {
     const items = state.list.items;
     const allChecked = items.length > 0 && items.every(i => state.selection.has(i.id));
@@ -354,7 +374,7 @@
       (state.selection.has(item.id) ? ' checked' : '') + '></td>' +
       '<td><div class="p-name">' + esc(item.title || '（未解析标题）') + '</div>' +
       '<div class="p-sub">' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(regionLabel(item.region)) + (item.group_name ? ' · ' + esc(item.group_name) : '') + '</div></td>' +
-      '<td class="col-price">' + priceCell(item) + '</td>' +
+      '<td class="col-price">' + priceCell(item) + sparkline(item.spark) + '</td>' +
       '<td>' + badge(item) + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +
@@ -400,7 +420,7 @@
           : '<button class="btn btn-small btn-login" data-price="need-login">登录后更新所选</button>') +
         '<button class="btn btn-small" data-price="move-group">移动到分组</button>' +
         '<button class="btn btn-small" data-price="clear-selection">取消选择</button></div>' : '') +
-      '<div class="table-wrap"><table class="price-table"><thead><tr>' +
+      '<div class="table-wrap"><table class="price-table" data-col-config="price-records"><thead><tr>' +
       '<th class="col-check"><input type="checkbox" data-price="select-page"' + (allChecked ? ' checked' : '') + '></th>' +
       '<th>商品</th><th>当前价</th><th>状态</th><th>上次更新</th><th>操作</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>' + pager() + '</section>';
@@ -427,6 +447,28 @@
     if (matrixRoot) matrixRoot.innerHTML = matrixView();
     if (scheduleRoot) scheduleRoot.innerHTML = scheduleView();
     ensureModal();
+  }
+
+  /* 勾选/取消勾选只改变选择态；重绘后同时恢复页面与表格内部滚动，避免在列表底部勾选时跳回顶部 */
+  function renderKeepScroll() {
+    const docEl = document.documentElement;
+    const winY = (typeof window !== 'undefined' && (window.pageYOffset || window.scrollY))
+      || (docEl && docEl.scrollTop) || 0;
+    const grab = () => (recordsRoot ? [...recordsRoot.querySelectorAll('.table-wrap')] : []);
+    const saved = grab().map(el => ({top: el.scrollTop, left: el.scrollLeft}));
+    render();
+    const restore = () => {
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, winY);
+      if (docEl) docEl.scrollTop = winY;
+      grab().forEach((el, i) => {
+        const spot = saved[i];
+        if (!spot) return;
+        el.scrollTop = spot.top;
+        el.scrollLeft = spot.left;
+      });
+    };
+    restore();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
   }
 
   async function refreshAll() {
@@ -741,7 +783,7 @@
       else if (act === 'restore-paused') { const r = await api('/api/price/products/restore-all-paused', {method: 'POST'}); state.notice = '已恢复 ' + r.restored + ' 个暂停商品。'; await loadList(); render(); }
       else if (act === 'select') { toggleSelect(Number(id), target.checked); }
       else if (act === 'select-page') { togglePage(target.checked); }
-      else if (act === 'clear-selection') { state.selection.clear(); render(); }
+      else if (act === 'clear-selection') { state.selection.clear(); renderKeepScroll(); }
       else if (act === 'prev') { state.list.page = Math.max(1, state.list.page - 1); await loadList(); render(); }
       else if (act === 'next') { state.list.page += 1; await loadList(); render(); }
       else if (act === 'export') { await exportPrice(); }
@@ -823,13 +865,13 @@
 
   function toggleSelect(id, checked) {
     if (checked) state.selection.add(id); else state.selection.delete(id);
-    render();
+    renderKeepScroll();
   }
   function togglePage(checked) {
     for (const item of state.list.items) {
       if (checked) state.selection.add(item.id); else state.selection.delete(item.id);
     }
-    render();
+    renderKeepScroll();
   }
 
   function bind(root) {

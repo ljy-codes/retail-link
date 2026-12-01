@@ -55,8 +55,10 @@
     ].map(([label, value, tone]) => '<article class="inv-kpi ' + tone + '"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>';
   }
 
-  function assumptions(data) {
-    return (data.assumptions || []).map(item => '<span class="assume" title="' + esc(item.impact || '') + '">假设：' + esc(item.title) + ' = ' + esc(item.assumed) + '</span>').join('');
+  function caliberNote(items) {
+    if (!items || !items.length) return '';
+    const rows = items.map(item => '<div class="caliber-item" title="' + esc(item.impact || '') + '"><span class="k">' + esc(item.title) + '</span><span>' + esc(item.assumed) + '</span></div>').join('');
+    return '<div class="caliber-row"><details class="caliber"><summary title="查看本页计算口径"><svg class="icon"><use href="#i-info"/></svg><span>口径说明</span><small>' + items.length + ' 项</small><svg class="icon chev"><use href="#i-chevron"/></svg></summary><div class="caliber-body">' + rows + '</div></details></div>';
   }
 
   function riskTable(items) {
@@ -145,7 +147,7 @@
     return '<section class="inv-page">' +
       head('库存概览', '统计截止 ' + data.asOf + ' · 先看风险，再看明细和补货排期。',
         '<button class="btn btn-small" data-inv="go-detail">查看库存明细</button><button class="btn btn-small" data-inv="go-schedule">查看补货排期</button><button class="btn btn-small" data-inv="export">导出排期表</button>') + notice() +
-      summaryCards(data) + '<div class="assume-row">' + assumptions(data) + '</div>' + heatmapView(data) +
+      summaryCards(data) + caliberNote(data.assumptions) + heatmapView(data) +
       '</section>';
   }
 

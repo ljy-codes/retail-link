@@ -113,3 +113,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible {o
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* 口径说明：默认收起的角落说明，不占主视觉 */
+.caliber-row{display:flex;justify-content:flex-end;margin:0 0 12px}
+.caliber{border:1px solid var(--line);border-radius:10px;background:var(--surface-subtle);color:var(--text-secondary);max-width:100%;position:relative}
+.caliber>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:5px 11px;font-size:calc(11px * var(--ui-scale,1))}
+.caliber>summary::-webkit-details-marker{display:none}
+.caliber>summary::-moz-list-bullet{list-style:none}
+.caliber>summary .icon{width:14px;height:14px;flex:none;color:var(--muted)}
+.caliber>summary small{color:var(--muted);font-size:calc(10px * var(--ui-scale,1))}
+.caliber>summary .chev{margin-left:2px;transition:transform .15s}
+.caliber[open]>summary .chev{transform:rotate(90deg)}
+.caliber-body{padding:6px 12px 11px;border-top:1px solid var(--line);display:grid;gap:6px;max-width:660px}
+.caliber-group-title{margin:3px 0 0;font-size:calc(10px * var(--ui-scale,1));color:var(--muted);font-weight:600;letter-spacing:.03em}
+.caliber-item{display:flex;gap:8px;font-size:calc(11px * var(--ui-scale,1));line-height:1.5}
+.caliber-item .k{color:var(--text-secondary);font-weight:600;flex:none}
+.caliber-item .k::after{content:'：'}

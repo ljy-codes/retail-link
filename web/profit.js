@@ -41,8 +41,17 @@
     return '<header class="profit-head"><div><span class="eyebrow">PROFIT / 利润</span><h2>' + esc(title) + '</h2><p>' + esc(caption) + '</p></div><div class="profit-actions">' + actions + '</div></header>';
   }
 
-  function assumptionRow(run) {
-    return (run?.assumptions || []).map(item => '<span class="assume" title="' + esc(item.impact || '') + '">' + (item.confirmed ? '已确认' : '假设') + ' ' + esc(item.id) + '：' + esc(item.title) + ' = ' + esc(item.assumed) + '</span>').join('');
+  function caliberNote(items) {
+    if (!items || !items.length) return '';
+    const line = item => '<div class="caliber-item" title="' + esc(item.impact || '') + '"><span class="k">' + (item.id ? esc(item.id) + ' · ' : '') + esc(item.title) + '</span><span>' + esc(item.assumed) + '</span></div>';
+    const confirmed = items.filter(item => item.confirmed);
+    const pending = items.filter(item => !item.confirmed);
+    let body = '';
+    if (confirmed.length) body += '<p class="caliber-group-title">已确认口径</p>' + confirmed.map(line).join('');
+    if (pending.length) body += '<p class="caliber-group-title">待确认</p>' + pending.map(line).join('');
+    const count = confirmed.length ? '已确认 ' + confirmed.length : '';
+    const extra = pending.length ? (count ? ' · ' : '') + '待确认 ' + pending.length : '';
+    return '<div class="caliber-row"><details class="caliber"><summary title="查看本页计算口径"><svg class="icon"><use href="#i-info"/></svg><span>口径说明</span><small>' + count + extra + '</small><svg class="icon chev"><use href="#i-chevron"/></svg></summary><div class="caliber-body">' + body + '</div></details></div>';
   }
 
   function waterfall(run) {
@@ -115,7 +124,7 @@
     return '<section class="profit-page">' +
       head('利润概览', '最近一次核算的汇总；这里只显示总额，明细进入利润核算。', '<button class="btn btn-small" data-profit="go-calc">去核算</button><button class="btn btn-small" data-profit="go-history">核算记录</button>') +
       (state.notice ? '<div class="profit-notice ' + (state.error ? 'error' : '') + '">' + esc(state.notice) + '</div>' : '') +
-      (run ? assumptionRow(run) + summaryCards(run) + waterfall(run) +
+      (run ? caliberNote(run.assumptions) + summaryCards(run) + waterfall(run) +
         '<p class="profit-footnote">本期共 ' + esc(run.summary?.lineCount || 0) + ' 个商品；缺成本 ' + esc(run.summary?.missingCost || 0) + ' 个、缺售后 ' + esc(run.summary?.missingAfterSales || 0) + ' 个。明细请进入“利润核算”。</p>'
         : '<div class="profit-empty card"><h3>暂无利润汇总</h3><p>这里只展示最近一次核算的汇总；需要计算请进入“利润核算”。</p></div>') +
       '</section>';
@@ -139,7 +148,7 @@
       '<option value="original_sale" disabled title="已确认按售后发生当期计算">按原销售日期（不采用）</option></select></label>' +
       '<button class="btn btn-primary" data-profit="compute"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '计算中…' : '开始计算') + '</button></div>' +
       (state.runs.length ? '<div class="profit-history"><label>历史核算 <select data-profit-run>' + runOptions() + '</select></label></div>' : '') +
-      (run ? assumptionRow(run) + summaryCards(run) + waterfall(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +
+      (run ? summaryCards(run) + waterfall(run) + lineTable(run) : '<div class="profit-empty card"><h3>还没有核算结果</h3><p>选择期间后点击“开始计算”。</p></div>') +
       '</section>';
   }
 

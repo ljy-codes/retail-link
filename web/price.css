@@ -2,7 +2,7 @@
 .nav-caption{margin:18px 12px 6px;font-size:11px;letter-spacing:1.5px;color:var(--text-secondary,#627b80);font-weight:600}
 .nav-item.nav-sub{padding-left:26px;font-size:13px}
 
-.price-page{min-height:100%;padding:24px 28px 40px;color:var(--ink,#20323d);background:var(--paper,#fff);box-sizing:border-box}
+.price-page{min-height:100%;padding:24px 28px 40px;color:var(--ink,#20323d);background:var(--paper,#fff);box-sizing:border-box;overflow-anchor:none}
 .price-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:14px}
 .price-head h2{margin:4px 0 4px;font-size:22px}
 .price-head p{margin:0;color:var(--text-secondary,#627b80);font-size:12px}

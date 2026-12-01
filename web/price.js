@@ -429,6 +429,28 @@
     ensureModal();
   }
 
+  /* 勾选/取消勾选只改变选择态；重绘后同时恢复页面与表格内部滚动，避免在列表底部勾选时跳回顶部 */
+  function renderKeepScroll() {
+    const docEl = document.documentElement;
+    const winY = (typeof window !== 'undefined' && (window.pageYOffset || window.scrollY))
+      || (docEl && docEl.scrollTop) || 0;
+    const grab = () => (recordsRoot ? [...recordsRoot.querySelectorAll('.table-wrap')] : []);
+    const saved = grab().map(el => ({top: el.scrollTop, left: el.scrollLeft}));
+    render();
+    const restore = () => {
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, winY);
+      if (docEl) docEl.scrollTop = winY;
+      grab().forEach((el, i) => {
+        const spot = saved[i];
+        if (!spot) return;
+        el.scrollTop = spot.top;
+        el.scrollLeft = spot.left;
+      });
+    };
+    restore();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+  }
+
   async function refreshAll() {
     try {
       await loadSession();
@@ -741,7 +763,7 @@
       else if (act === 'restore-paused') { const r = await api('/api/price/products/restore-all-paused', {method: 'POST'}); state.notice = '已恢复 ' + r.restored + ' 个暂停商品。'; await loadList(); render(); }
       else if (act === 'select') { toggleSelect(Number(id), target.checked); }
       else if (act === 'select-page') { togglePage(target.checked); }
-      else if (act === 'clear-selection') { state.selection.clear(); render(); }
+      else if (act === 'clear-selection') { state.selection.clear(); renderKeepScroll(); }
       else if (act === 'prev') { state.list.page = Math.max(1, state.list.page - 1); await loadList(); render(); }
       else if (act === 'next') { state.list.page += 1; await loadList(); render(); }
       else if (act === 'export') { await exportPrice(); }
@@ -823,13 +845,13 @@
 
   function toggleSelect(id, checked) {
     if (checked) state.selection.add(id); else state.selection.delete(id);
-    render();
+    renderKeepScroll();
   }
   function togglePage(checked) {
     for (const item of state.list.items) {
       if (checked) state.selection.add(item.id); else state.selection.delete(item.id);
     }
-    render();
+    renderKeepScroll();
   }
 
   function bind(root) {

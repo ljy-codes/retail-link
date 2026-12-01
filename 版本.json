@@ -1,13 +1,13 @@
 {
   "name": "零售通",
-  "version": "0.2.9",
+  "version": "0.2.11",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.10",
-  "buildStatus": "macos-dev-build-three-modules-verified",
-  "releaseDate": "2026-11-26",
+  "pairedWindowsVersion": "0.2.12",
+  "buildStatus": "macos-dev-build-batch0-verified",
+  "releaseDate": "2026-12-01",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "Mac开发App已重建并验证库存/利润/比价；未发布新DMG、未安装；Windows0.2.10待对应平台同步实现",
-  "lastVerifiedMacVersion": "0.2.9",
+  "candidatePurpose": "第0批：口径说明收进角落并去重、比价勾选不再跳回顶部；未发布DMG、未安装；Windows 0.2.12 待对应平台同步实现",
+  "lastVerifiedMacVersion": "0.2.11",
   "platform": "mac"
 }

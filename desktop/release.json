@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.9",
-  "windowsVersion": "0.2.10",
+  "macVersion": "0.2.11",
+  "windowsVersion": "0.2.12",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -57,9 +57,11 @@
     "price_schedule",
     "in_app_help",
     "page_help",
-    "price_transient_status"
+    "price_transient_status",
+    "caliber_note",
+    "price_selection_keep_scroll"
   ],
-  "pairedMacVersion": "0.2.9",
+  "pairedMacVersion": "0.2.11",
   "lastBuiltWindowsVersion": "0.2.8",
   "windowsStatus": "reserved-awaiting-windows-adaptation"
 }

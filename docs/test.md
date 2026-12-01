@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-- Python 全量：**385 项，372 通过、13 跳过、0 失败**。
+- Python 全量：**397 项，384 通过、13 跳过、0 失败**。
 - 价格模块：17 项存储/任务/API + 14 项解析通过。
 - 库存模块：5 项排期/导出通过。
 - 利润模块：5 项公式/导出通过。
@@ -117,3 +117,19 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 - 未执行：Windows 实机验证、真实业务连续 7 天对账、Developer ID 公证、Apple Silicon。
 - 已发布新 DMG 并安装到 `/Applications`；Developer ID 公证、Apple Silicon 和真实业务 7 天对账仍未完成。
 - 利润 Q-01/Q-02/Q-03 仍为默认假设：服务费按销售额、供价优先商家报价、售后按商品匹配；界面、快照和导出均标“待确认”。
+
+## 2026-12-01 全面复测（v0.2.23）
+
+| 范围 | 命令/方式 | 结果 |
+| --- | --- | --- |
+| Python 全量 | `/tmp/retail-link-venv/bin/python -B -m unittest discover -s tests -v` | **397 通过，13 跳过，0 失败**；隔离虚拟环境安装 `openpyxl==3.1.5` |
+| 重点模块 | inventory / profit / price / dataset HTTP / v02 HTTP / operations / writeback / desktop package | **全部通过**（7、7、27、10、11、29、9、5 项） |
+| JavaScript 语法 | `node --check web/*.js` | 16 个脚本全部通过 |
+| JavaScript UI | appearance 16、daily import 18、workspace modules 15 | 全部通过 |
+| 商品考核/趋势 UI | 原测试桩缺少 `document.addEventListener`；补充仅测试桩 no-op 后分别 23、8 项通过 | 实现逻辑通过；测试桩需后续补齐 |
+| macOS 实机 | `/Applications/零售通.app` 启动、驾驶舱/库存/利润/比价/定时任务导航 | v0.2.23，窗口加载正常，页面切换正常 |
+| 交付包 | `codesign --verify --deep --strict`、`hdiutil verify` | App 签名校验通过，DMG 校验 VALID |
+
+本轮使用了虚构商品、仓库、日期、零值/空值、重复导入、缺成本、缺售后、在途事件、价格刷新状态等数据；原件未被修改。
+
+环境限制：Windows 实机/.NET/PowerShell、Developer ID 公证、Apple Silicon 和真实业务连续 7 天对账未执行；这些项目不计入本轮失败。

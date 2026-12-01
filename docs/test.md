@@ -71,6 +71,16 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 说明：驾驶舱以真实数据渲染，缺失项明确显示“—/待核算”，不编造。版本推进到 v0.2.19，随后构建并安装。
 
+## 2026-12-01 v0.2.21 生意看板收敛
+
+| 项 | 内容 | 结果 |
+| --- | --- | --- |
+| 首屏收敛 | 驾驶舱为主；原「商品表/校验/来源/目标/健康」整体移入默认折叠的「详细看盘与数据明细」 | 通过（首屏只显示驾驶舱；折叠标题可见） |
+| 入口迁移 | 历史、导出看盘表、配置移到驾驶舱头部；导入、简报在驾驶舱内保留 | 通过（按钮均可用） |
+| 联动 | 「查看全部」自动展开详细区并切到数据校验；展开后切换商品/校验/来源仍保持展开 | 通过 |
+| 主题适配 | 驾驶舱跟随主题：深色用“略浅面板+更深卡片”的轻微层次，浅色保持白底；深色不再出现突兀白块 | 通过（深/浅两套实测；深色面板 rgb(22,31,43)） |
+| 状态恢复 | 防止 WebKit 恢复上次展开状态：未主动展开时强制收起详细区 | 通过（重开 App 详细区默认收起） |
+
 ## 本轮功能验证
 
 | 模块 | 验证内容 | 结果 |
@@ -86,10 +96,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.19-mac-Intel.dmg`，16,107,694 字节，SHA-256 `04aa11636767036600e8d033d9347d3cacca146e65d6c53bfb4faac97152e585`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.21-mac-Intel.dmg`，16,110,348 字节，SHA-256 `a0416b7a86a61462fc058d72ec7ee949640b6a61e8af18831f79ed9480449121`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.19；旧版备份 `/Applications/零售通-升级前-20261201-1953.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动成功：backend_ready 0.92s、page_loaded 1.34s、frontend_ready 1.49s；窗口“零售通”可见；`desktop-install.json` 记录 0.2.19 |
+| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.21；旧版备份 `/Applications/零售通-升级前-20261201-2011.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动成功：backend_ready 2.12s、page_loaded 2.86s、frontend_ready 2.97s；`desktop-install.json` 记录 0.2.21 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

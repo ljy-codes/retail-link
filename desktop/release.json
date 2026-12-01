@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.19",
-  "windowsVersion": "0.2.20",
+  "macVersion": "0.2.21",
+  "windowsVersion": "0.2.22",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -73,9 +73,11 @@
     "cockpit_dashboard",
     "cockpit_health_score",
     "cockpit_heatmap",
-    "cockpit_next_actions"
+    "cockpit_next_actions",
+    "cockpit_primary_layout",
+    "legacy_dashboard_collapsed"
   ],
-  "pairedMacVersion": "0.2.19",
+  "pairedMacVersion": "0.2.21",
   "lastBuiltWindowsVersion": "0.2.8",
   "windowsStatus": "reserved-awaiting-windows-adaptation"
 }

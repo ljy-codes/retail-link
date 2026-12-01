@@ -1,13 +1,13 @@
 {
   "name": "零售通",
-  "version": "0.2.19",
+  "version": "0.2.21",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.20",
-  "buildStatus": "macos-dev-build-cockpit-verified",
+  "pairedWindowsVersion": "0.2.22",
+  "buildStatus": "macos-dev-build-dashboard-condensed",
   "releaseDate": "2026-12-01",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "追加：今日经营驾驶舱首屏（健康分/近7日销量/现货可售/毛利率/今日行动/销量走势/仓库热力/下一步动作）；Mac开发App已验证；Windows 0.2.20 待同步",
-  "lastVerifiedMacVersion": "0.2.19",
+  "candidatePurpose": "体验：生意看板收敛为驾驶舱首屏 + 详细数据默认折叠；历史/导出/配置入口移到驾驶舱；Windows 0.2.22 待同步",
+  "lastVerifiedMacVersion": "0.2.21",
   "platform": "mac"
 }

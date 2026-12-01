@@ -148,3 +148,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible {o
 .tt-menu label:hover{background:var(--surface-subtle)}
 .tt-menu input{accent-color:var(--purple);margin:0}
 .tt-reset{margin-top:6px;border:0;background:transparent;color:var(--purple);font-size:calc(11px * var(--ui-scale,1));text-align:left;cursor:pointer;padding:4px 5px;border-top:1px solid var(--line)}
+
+/* 生意看板：驾驶舱为主，详细数据默认折叠 */
+.wb-more{border:1px solid var(--line);border-radius:14px;background:var(--paper);margin:0 0 18px;overflow:hidden}
+.wb-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:600;color:var(--text-secondary);font-size:calc(12px * var(--ui-scale,1))}
+.wb-more>summary::-webkit-details-marker{display:none}
+.wb-more>summary small{font-weight:400;color:var(--muted);font-size:calc(10.5px * var(--ui-scale,1));margin-left:auto}
+.wb-more>summary .icon{width:16px;height:16px;color:var(--muted);transition:transform .15s}
+.wb-more[open]>summary .icon{transform:rotate(90deg)}
+.wb-more-body{padding:0 18px 18px;border-top:1px solid var(--line)}
+.wb-more-body>*:first-child{margin-top:14px}
+@media(max-width:720px){.wb-more>summary small{display:none}}

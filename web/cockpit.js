@@ -132,6 +132,7 @@
       '<section class="cockpit" aria-label="今日经营驾驶舱">' +
         '<header class="ck-head"><div><span class="ck-eyebrow">RETAIL LINK / 今日经营驾驶舱</span><h2>' + esc(dateText) + '</h2></div>' +
           '<div class="ck-head-right"><span class="ck-pill">全部仓库</span><span class="ck-pill">最新快照 · ' + esc((r.asOf || '—').slice(5)) + '</span>' +
+          '<button type="button" class="ck-ghost" data-cockpit-go="history">历史</button><button type="button" class="ck-ghost" data-cockpit-go="export-wb">导出看盘表</button><button type="button" class="ck-ghost" data-cockpit-go="config">配置</button>' +
           '<span class="ck-health-pill">● 数据健康 ' + (hs.score == null ? '—' : hs.score) + '</span></div></header>' +
         '<div class="ck-title"><div><span class="ck-eyebrow">OPERATING PULSE</span><h3>今天先处理这 ' + totalTasks + ' 件事</h3>' +
           '<p>把“看数据”直接连到“做动作”，每个数字都带时间、来源和可信度。</p></div>' +
@@ -209,9 +210,13 @@
       const el = event.target.closest('[data-cockpit-go]');
       if (!el) return;
       const go = el.dataset.cockpitGo;
-      if (go === 'import') { document.querySelector('[data-action="open-import"]')?.click(); return; }
-      if (go === 'issues') { document.querySelector('[data-tab="issues"]')?.click(); return; }
-      if (go === 'brief') { document.querySelector('[data-action="export-brief"]')?.click(); return; }
+      const actions = window.RetailLinkActions || {};
+      if (go === 'import') { (actions.importWorkbook || (() => document.querySelector('[data-action="open-import"]')?.click()))(); return; }
+      if (go === 'brief') { (actions.exportBrief || (() => document.querySelector('[data-action="export-brief"]')?.click()))(); return; }
+      if (go === 'history') { actions.history?.(); return; }
+      if (go === 'export-wb') { actions.exportWorkbook?.(); return; }
+      if (go === 'config') { actions.config?.(); return; }
+      if (go === 'issues') { if (actions.showTab) actions.showTab('issues'); else document.querySelector('[data-tab="issues"]')?.click(); return; }
       if (go) window.RetailLinkWorkspace?.activate(go);
     });
     window.addEventListener('retail-result-change', () => { loadMargin(); render(); });

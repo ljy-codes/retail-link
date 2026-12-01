@@ -61,6 +61,16 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 说明：四批完成后已构建 v0.2.17 DMG 到 `产品交付/`，并已安装到 `/Applications` 启动验证（见“发布与安装”）。
 
+## 2026-12-01 追加 v0.2.19 今日经营驾驶舱
+
+| 项 | 内容 | 结果 |
+| --- | --- | --- |
+| 驾驶舱首屏 | 生意看板顶部新增概念稿版式：经营健康分（估算，透明列出计入项）、近 7 日销量与周对比、现货可售、毛利率、今日行动队列、销量走势+7 日均线、仓库×商品热力、下一步动作 | 通过（虚构演示数据渲染；健康分 32，标注“估算·已计入 3 类”） |
+| 交互 | 「查看全部」切到数据校验；热力格进入补货排期；下一步「导出简报」调用今日简报导出 | 通过（逐项实测） |
+| 口径 | 健康分为估算并显示权重/计入项；无仓库存货时热力显示“—”，不伪造颜色；毛利率缺失显示“待核算” | 通过 |
+
+说明：驾驶舱以真实数据渲染，缺失项明确显示“—/待核算”，不编造。版本推进到 v0.2.19，随后构建并安装。
+
 ## 本轮功能验证
 
 | 模块 | 验证内容 | 结果 |
@@ -76,10 +86,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.17-mac-Intel.dmg`，15,945,237 字节，SHA-256 `2dad4a638b8bddf711ddad90058ab20e59132b362774da356bd2a3fa20872c21`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.19-mac-Intel.dmg`，16,107,694 字节，SHA-256 `04aa11636767036600e8d033d9347d3cacca146e65d6c53bfb4faac97152e585`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.17；旧版备份 `/Applications/零售通-升级前-20261201-1927.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动成功：backend_ready 1.22s、page_loaded 1.70s、frontend_ready 1.88s；窗口“零售通”可见；`desktop-install.json` 记录 0.2.17 |
+| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.19；旧版备份 `/Applications/零售通-升级前-20261201-1953.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动成功：backend_ready 0.92s、page_loaded 1.34s、frontend_ready 1.49s；窗口“零售通”可见；`desktop-install.json` 记录 0.2.19 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

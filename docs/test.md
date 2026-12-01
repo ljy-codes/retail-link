@@ -50,6 +50,17 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 说明：仍为源码版本推进与开发 App 重建，**未发布 DMG、未安装**。
 
+## 2026-12-01 第 3 批 v0.2.17（底层重构，不改界面）
+
+| 项 | 内容 | 结果 |
+| --- | --- | --- |
+| B3-7 统一领域模型 | 新增 `backend/domain_model.py`：snapshot/product/warehouseStock/inventoryItem/profitLine/priceRecord 契约、缺失值不转 0、`contract_issues()`；见 `docs/领域模型与任务日志-20261201.md` | 通过（新增 5 项契约测试） |
+| B3-8 任务 ID / 结构化日志 | 新增 `backend/task_log.py`：analyze/import_confirm/profit_compute/profit_export/inventory_schedule/inventory_export 生成 taskId 并写 `logs/tasks.jsonl`（start/finish/error + elapsedMs） | 通过（新增 4 项测试；实测 start/finish/error 同 ID） |
+| B3-9 API 按领域拆分 | 新增 `backend/profit_api.py`、`backend/inventory_api.py`；server 对应路由改为薄分发，行为与错误文案不变 | 通过（HTTP 路由手工核对 + 既有接口测试） |
+| 回归 | Python 全量、5 个 JS 模块测试、桌面包 5 项（重建 App 后） | 通过 |
+
+说明：仍为源码版本推进与开发 App 重建，**未发布 DMG、未安装**。
+
 ## 本轮功能验证
 
 | 模块 | 验证内容 | 结果 |

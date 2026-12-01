@@ -564,13 +564,11 @@ class Handler(BaseHTTPRequestHandler):
                 limit = min(100, max(1, int(query.get("limit", ["30"])[0])))
                 return self.send_json(engine().preview_workbook(entry["path"], sheet, offset, limit))
             if parsed.path == "/api/profit/runs":
-                return self.send_json({"items": profit_store().list()})
+                from backend import profit_api
+                return self.send_json(profit_api.list_runs(profit_store=profit_store))
             if parsed.path.startswith("/api/profit/run/"):
-                run_id = parsed.path.removeprefix("/api/profit/run/")
-                run = profit_store().get(run_id)
-                if not run:
-                    raise ValueError("利润核算记录不存在。")
-                return self.send_json(run)
+                from backend import profit_api
+                return self.send_json(profit_api.get_run(parsed.path.removeprefix("/api/profit/run/"), profit_store=profit_store))
             if parsed.path == "/api/history":
                 query = parse_qs(parsed.query)
                 return self.send_json(history_store().list(
@@ -705,7 +703,13 @@ class Handler(BaseHTTPRequestHandler):
                 if template_name and any(item["name"] == template_name for item in dataset_service().templates()):
                     raise ValueError("已有同名格式模板，请换一个名称保存本次基线。")
                 token = body.get("token", "")
-                dataset = dataset_service().materialize(token)
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "import_confirm", {"token": str(token)[:32]})
+                try:
+                    dataset = dataset_service().materialize(token)
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
                 filenames = [item["filename"] for item in dataset["inputFiles"]]
                 inspection = register_workbook(Path(dataset["path"]), "、".join(filenames))
                 inspection["config"] = dataset["config"]
@@ -714,6 +718,8 @@ class Handler(BaseHTTPRequestHandler):
                 entry["dataset"] = dataset
                 entry["templateToken"] = token
                 entry["templateName"] = template_name
+                inspection["taskId"] = task.task_id
+                task.finish(files=len(dataset["inputFiles"]), sheets=len(dataset["selectionManifest"]))
                 export_service().log_operation("import_review", {"files": len(dataset["inputFiles"]),
                     "sheets": len(dataset["selectionManifest"]), "formatChanges": len(dataset["formatChanges"]), "result": "success"})
                 return self.send_json({"inspection": inspection})
@@ -722,81 +728,56 @@ class Handler(BaseHTTPRequestHandler):
             if self.dispatch_v02("POST", parsed, body):
                 return
             if route == "/api/profit/compute":
-                from backend.profit import compute_profit
-                start = str(body.get("periodStart") or "")
-                end = str(body.get("periodEnd") or "")
-                if not start or not end:
-                    raise ValueError("请填写利润核算的起止日期。")
-                snapshot_id = str(body.get("snapshotId") or "")
-                if not snapshot_id:
-                    latest = history_store().list(limit=1).get("items") or []
-                    if not latest:
-                        raise ValueError("请先导入并生成一份看盘结果，利润需要用到商品到岸价和箱规。")
-                    snapshot_id = latest[0]["id"]
-                analysis = history_store().get(snapshot_id)
-                records = operations_store().list(limit=100000, start=start, end=end)["items"]
-                sales = [item for item in records if item.get("layout") == "settlement"]
-                aftersales = [item for item in records if item.get("layout") == "aftersales_summary"]
-                if not sales:
-                    raise ValueError("没有找到商家货款数据。请先在「经营核对 → 导入」导入商家货款工作簿。")
-                computed = compute_profit(sales, aftersales, analysis.get("products") or [], start, end, body.get("options") or {})
-                saved = profit_store().save(computed, {"snapshotId": snapshot_id,
-                    "salesRecords": len(sales), "afterSalesRecords": len(aftersales)})
-                export_service().log_operation("profit_compute", {"result": "success", "counts": len(computed.get("lines") or [])})
+                from backend import profit_api
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "profit_compute", {"snapshotId": body.get("snapshotId") or ""})
+                try:
+                    saved = profit_api.compute(body, history_store=history_store,
+                        operations_store=operations_store, profit_store=profit_store)
+                    saved["taskId"] = task.task_id
+                    task.finish(lines=len(saved.get("lines") or []))
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
+                export_service().log_operation("profit_compute", {"result": "success", "counts": len(saved.get("lines") or []), "taskId": task.task_id})
                 return self.send_json(saved)
             if route == "/api/profit/export":
-                from backend.profit_export import build_profit_export
-                run = profit_store().get(str(body.get("runId") or ""))
-                if not run:
-                    raise ValueError("利润核算记录不存在，请先计算。")
-                export = build_profit_export(run)
+                from backend import profit_api
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "profit_export", {"runId": str(body.get("runId") or "")})
+                try:
+                    export = profit_api.export(body, profit_store=profit_store)
+                    task.finish(bytes=export["bytes"])
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
                 return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
-                                       "bytes": export["bytes"],
+                                       "bytes": export["bytes"], "taskId": task.task_id,
                                        "dataBase64": base64.b64encode(export["data"]).decode("ascii")})
             if route == "/api/inventory/schedule":
-                from backend.inventory import build_inventory_schedule
-                snapshot_id = str(body.get("snapshotId") or "")
-                if not snapshot_id:
-                    raise ValueError("请先生成一份看盘结果，再调整库存排期。")
-                result = history_store().get(snapshot_id)
-                if not result.get("products"):
-                    raise ValueError("这份分析快照没有商品数据。")
-                config = result.get("config") or {}
-                schedule = build_inventory_schedule(
-                    result["products"], datetime.fromisoformat(result["asOf"]).date(),
-                    int(config.get("averageDays", 7) or 7),
-                    int(config.get("transitDays", 5) or 5),
-                    target_coverage_days=int(body.get("targetCoverageDays") or config.get("targetCoverageDays") or 14),
-                    overstock_days=int(body.get("overstockDays") or config.get("overstockDays") or 60),
-                    days=int(body.get("days") or config.get("scheduleDays") or 30),
-                    arrival_days=int(body.get("arrivalDays") or config.get("arrivalDays") or config.get("transitDays") or 5),
-                    arrival_days_map=body.get("arrivalDaysByProduct") or config.get("arrivalDaysByProduct") or {},
-                )
+                from backend import inventory_api
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "inventory_schedule", {"snapshotId": body.get("snapshotId") or ""})
+                try:
+                    schedule = inventory_api.schedule(body, history_store=history_store)
+                    schedule["taskId"] = task.task_id
+                    task.finish(items=len(schedule.get("items") or []))
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
                 return self.send_json(schedule)
             if route == "/api/inventory/export":
-                from backend.inventory_export import build_inventory_export
-                snapshot_id = str(body.get("snapshotId") or "")
-                if not snapshot_id:
-                    raise ValueError("请先生成一份看盘结果，再导出库存排期表。")
-                result = history_store().get(snapshot_id)
-                if not result.get("inventory"):
-                    raise ValueError("这份分析快照没有库存排期数据，请导入包含库存、在途和销量的工作簿后重新分析。")
-                config = result.get("config") or {}
-                if body.get("arrivalDays") or body.get("arrivalDaysByProduct"):
-                    from backend.inventory import build_inventory_schedule
-                    result["inventory"] = build_inventory_schedule(
-                        result["products"], datetime.fromisoformat(result["asOf"]).date(),
-                        int(config.get("averageDays", 7) or 7),
-                        int(config.get("transitDays", 5) or 5),
-                        target_coverage_days=int(config.get("targetCoverageDays", 14) or 14),
-                        overstock_days=int(config.get("overstockDays", 60) or 60),
-                        days=int(config.get("scheduleDays", 30) or 30),
-                        arrival_days=int(body.get("arrivalDays") or config.get("arrivalDays") or config.get("transitDays") or 5),
-                        arrival_days_map=body.get("arrivalDaysByProduct") or {},
-                    )
-                export = build_inventory_export(result)
+                from backend import inventory_api
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "inventory_export", {"snapshotId": str(body.get("snapshotId") or "")})
+                try:
+                    export = inventory_api.export(body, history_store=history_store)
+                    task.finish(bytes=export["bytes"])
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
                 return self.send_json({"filename": export["filename"], "contentType": export["contentType"],
-                                       "bytes": export["bytes"],
+                                       "bytes": export["bytes"], "taskId": task.task_id,
                                        "dataBase64": base64.b64encode(export["data"]).decode("ascii")})
             if route == "/api/export/preview":
                 return self.send_json(preview_export(body))
@@ -894,7 +875,14 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("组合输入的工作表和字段已按预览范围确认；请通过合并导入重新选择范围和映射。")
                 config = dict(config)
                 config["productCatalog"] = product_catalog()
-                result = engine().analyze_workbook(entry["path"], config)
+                from backend.task_log import Task
+                task = Task(DATA_DIR, "analyze", {"workbookId": str(body.get("workbookId") or "")})
+                try:
+                    result = engine().analyze_workbook(entry["path"], config)
+                except Exception as exc:
+                    task.fail(exc)
+                    raise
+                task.finish(products=len(result.get("products") or []), issues=len(result.get("issues") or []))
                 if not result.get("products"):
                     raise ValueError("没有识别到商品数据。请在页面配置所选文件的工作表、表头行和商品列，再重新分析。")
                 report = operations_store().reconcile(result["period"] + "-01", result["asOf"],
@@ -906,6 +894,7 @@ class Handler(BaseHTTPRequestHandler):
                 result["workbookId"] = str(body.get("workbookId"))
                 result["generatedAt"] = datetime.now(timezone.utc).isoformat()
                 result["id"] = str(time.time_ns())
+                result["taskId"] = task.task_id
                 result["appVersion"] = VERSION
                 result["sourceInfo"] = {"path": str(entry["path"]), "sha256": entry["sha256"],
                                         "filename": entry["filename"]}

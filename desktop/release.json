@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.15",
-  "windowsVersion": "0.2.16",
+  "macVersion": "0.2.17",
+  "windowsVersion": "0.2.18",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -66,9 +66,12 @@
     "import_four_step_wizard",
     "unified_table_toolbar",
     "table_column_config",
-    "virtual_scroll_measured"
+    "virtual_scroll_measured",
+    "unified_domain_model",
+    "task_id_structured_log",
+    "domain_api_split"
   ],
-  "pairedMacVersion": "0.2.15",
+  "pairedMacVersion": "0.2.17",
   "lastBuiltWindowsVersion": "0.2.8",
   "windowsStatus": "reserved-awaiting-windows-adaptation"
 }

@@ -59,7 +59,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | B3-9 API 按领域拆分 | 新增 `backend/profit_api.py`、`backend/inventory_api.py`；server 对应路由改为薄分发，行为与错误文案不变 | 通过（HTTP 路由手工核对 + 既有接口测试） |
 | 回归 | Python 全量、5 个 JS 模块测试、桌面包 5 项（重建 App 后） | 通过 |
 
-说明：仍为源码版本推进与开发 App 重建，**未发布 DMG、未安装**。
+说明：四批完成后已构建 v0.2.17 DMG 到 `产品交付/`（见“发布与安装”），**未安装**，等待用户验收。
 
 ## 本轮功能验证
 
@@ -76,10 +76,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.9-mac-Intel.dmg`，16,500,648 字节，SHA-256 `7bddcda8c94944dbceb8f5d39c91757625d06e002429c3427fa887dcd8c935d2`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.17-mac-Intel.dmg`，15,945,237 字节，SHA-256 `2dad4a638b8bddf711ddad90058ab20e59132b362774da356bd2a3fa20872c21`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已退出旧 App，备份为 `/Applications/零售通-升级前-20261130-0050.app`，新版复制到 `/Applications/零售通.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动 `/Applications/零售通.app`，窗口显示新一级菜单和利润页，`desktop-install.json` 记录 0.2.9 与实际 Bundle 路径 |
+| 安装 | **未安装**：DMG 仅构建到 `产品交付/`，等待用户安装验收；构建 App `codesign --verify --deep --strict` 通过 |
+| 启动验证 | 本批未安装，未做安装后启动验证；开发 App 包一致性测试通过 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

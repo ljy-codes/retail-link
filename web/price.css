@@ -56,6 +56,7 @@
 .job-bar.paused{border-color:var(--line);background:var(--amber-soft)}
 .job-text strong{display:block;font-size:13px}
 .job-text span{font-size:11px;color:var(--text-secondary,#627b80)}
+.job-hint{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
 .job-progress{flex:1;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 .job-progress i{display:block;height:100%;background:var(--green);transition:width .3s}
 .job-actions{display:flex;gap:6px}

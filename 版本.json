@@ -1,13 +1,13 @@
 {
   "name": "零售通",
-  "version": "0.2.21",
+  "version": "0.2.23",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.22",
-  "buildStatus": "macos-dev-build-dashboard-condensed",
+  "pairedWindowsVersion": "0.2.24",
+  "buildStatus": "macos-dev-build-price-cancel-fast",
   "releaseDate": "2026-12-01",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "体验：生意看板收敛为驾驶舱首屏 + 详细数据默认折叠；历史/导出/配置入口移到驾驶舱；Windows 0.2.22 待同步",
-  "lastVerifiedMacVersion": "0.2.21",
+  "candidatePurpose": "比价：取消可在间隔/限速等待中立即生效；缩短单页等待；刷新进度显示当前商品与耗时提示；Windows 0.2.24 待同步",
+  "lastVerifiedMacVersion": "0.2.23",
   "platform": "mac"
 }

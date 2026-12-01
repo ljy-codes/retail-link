@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.21",
-  "windowsVersion": "0.2.22",
+  "macVersion": "0.2.23",
+  "windowsVersion": "0.2.24",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -75,9 +75,11 @@
     "cockpit_heatmap",
     "cockpit_next_actions",
     "cockpit_primary_layout",
-    "legacy_dashboard_collapsed"
+    "legacy_dashboard_collapsed",
+    "price_cancel_fast",
+    "price_job_progress_hint"
   ],
-  "pairedMacVersion": "0.2.21",
+  "pairedMacVersion": "0.2.23",
   "lastBuiltWindowsVersion": "0.2.8",
   "windowsStatus": "reserved-awaiting-windows-adaptation"
 }

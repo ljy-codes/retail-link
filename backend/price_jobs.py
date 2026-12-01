@@ -85,7 +85,18 @@ class RefreshRunner:
         with self._lock:
             self._cancelled.add(job_id)
         self.store.update_job(job_id, cancelled=1, state="cancelling",
-                              message="正在取消，正在中断当前请求…")
+                              message="正在取消，将在当前页面读取结束后停止…")
+
+    def _sleep(self, job_id, seconds):
+        """可取消的间隔等待，避免取消后还傻等 3/12 秒。"""
+        deadline = time.time() + max(0.0, float(seconds or 0))
+        while True:
+            if job_id in self._cancelled:
+                return False
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                return True
+            time.sleep(min(0.1, remaining))
 
     def _run(self, job_id, ids):
         done = success = failed = skipped = 0
@@ -186,8 +197,9 @@ class RefreshRunner:
                     message=f"正在更新：{label}",
                 )
                 delay = self.main_interval if product.get("platform") == "main" else self.interval
-                if delay:
-                    time.sleep(delay)
+                if delay and not self._sleep(job_id, delay):
+                    state, message = "cancelled", "已取消。"
+                    break
         except Exception as exc:  # noqa: BLE001
             state, message = "failed", f"任务异常：{exc}"
         finally:

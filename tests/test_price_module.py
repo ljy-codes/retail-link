@@ -153,6 +153,26 @@ class RunnerTests(unittest.TestCase):
             time.sleep(0.02)
         return self.api.store.get_job(job_id)
 
+    def test_cancel_interrupts_interval_sleep_promptly(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(1.0), interval=5)
+        pid = add(self.api.store, "https://x/cancel", "CANCEL")
+        job = self.api.runner.start("manual", [pid])
+        for _ in range(300):
+            current = self.api.store.get_job(job["id"])
+            if current["success"] >= 1:
+                break
+            time.sleep(0.02)
+        started = time.time()
+        self.api.runner.cancel(job["id"])
+        finished = self.api.store.get_job(job["id"])
+        for _ in range(300):
+            finished = self.api.store.get_job(job["id"])
+            if finished["state"] in {"cancelled", "done", "failed"} or str(finished["state"]).startswith("paused"):
+                break
+            time.sleep(0.02)
+        self.assertEqual(finished["state"], "cancelled")
+        self.assertLess(time.time() - started, 2.0)
+
     def test_job_applies_statuses_and_pauses_on_environment_issue(self):
         script = [success(7.7), {"status": "login_required", "message": "需要登录"}, success(1.1)]
         calls = {"n": 0}

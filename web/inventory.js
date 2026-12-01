@@ -113,7 +113,7 @@
       '<td>' + num(item.suggestedQty, 2) + '</td>' +
       '<td><input class="inv-arrival-input" type="number" min="1" max="90" step="1" list="arrival-options" data-inv-row-arrival="' + esc(item.id) + '" value="' + esc(item.arrivalDays || 5) + '"></td>' +
       '<td><span class="risk ' + riskClass(item) + '">' + esc(item.riskLabel) + '</span></td></tr>').join('');
-    return '<div class="table-wrap"><table class="inv-table"><thead><tr>' +
+    return '<div class="table-wrap"><table class="inv-table" data-col-config="inventory-detail"><thead><tr>' +
       '<th>商品</th><th>仓库</th><th>现货</th><th>在途</th><th>日均销量</th><th>可售天数</th>' +
       '<th>周转率</th><th>周转天数</th><th>预计断货日</th><th>建议下单日</th><th>建议补货量</th><th>到达天数</th><th>风险</th>' +
       '</tr></thead><tbody>' + (rows || '<tr><td colspan="12"><div class="empty">当前筛选下没有商品。</div></td></tr>') + '</tbody></table></div>';

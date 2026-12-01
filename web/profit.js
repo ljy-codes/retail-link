@@ -113,7 +113,7 @@
       '<td class="' + (line.profit != null && line.profit < 0 ? 'bad' : '') + '"><strong>' + money(line.profit) + '</strong></td>' +
       '<td>' + percent(line.margin) + '</td>' +
       '<td>' + ((line.flags || []).length ? '<span class="risk warn">' + esc(line.flags.join('；')) + '</span>' : '<span class="risk ok">正常</span>') + '</td></tr>').join('');
-    return '<div class="table-wrap"><table class="profit-table"><thead><tr>' +
+    return '<div class="table-wrap"><table class="profit-table" data-col-config="profit-lines"><thead><tr>' +
       '<th>商品</th><th>数量</th><th>供价</th><th>销售额</th><th>实收金额</th><th>到岸价</th><th>到岸成本</th><th>售后</th>' +
       '<th>基础服务费</th><th>类目服务费</th><th>利润</th><th>利润率</th><th>备注</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="13"><div class="empty">还没有利润结果。</div></td></tr>') + '</tbody></table></div>';

@@ -340,7 +340,7 @@
       '<span class="spacer"></span>' +
       '<button class="btn btn-small" data-price="region-settings">地区设置</button><button class="btn btn-small" data-price="restore-paused">恢复全部暂停</button>' +
       '<button class="btn btn-primary" data-price="new">＋ 新增商品</button></div>' +
-      '<div class="table-wrap"><table class="price-table"><thead><tr>' +
+      '<div class="table-wrap"><table class="price-table" data-col-config="price-products"><thead><tr>' +
       '<th>商品</th><th>平台</th><th>地区 / 门店</th><th>商品ID</th><th>分组</th><th>监控</th><th>操作</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>' + pager() + '</section>';
   }
@@ -420,7 +420,7 @@
           : '<button class="btn btn-small btn-login" data-price="need-login">登录后更新所选</button>') +
         '<button class="btn btn-small" data-price="move-group">移动到分组</button>' +
         '<button class="btn btn-small" data-price="clear-selection">取消选择</button></div>' : '') +
-      '<div class="table-wrap"><table class="price-table"><thead><tr>' +
+      '<div class="table-wrap"><table class="price-table" data-col-config="price-records"><thead><tr>' +
       '<th class="col-check"><input type="checkbox" data-price="select-page"' + (allChecked ? ' checked' : '') + '></th>' +
       '<th>商品</th><th>当前价</th><th>状态</th><th>上次更新</th><th>操作</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>' + pager() + '</section>';

@@ -58,7 +58,7 @@ PROFILE_CACHE_DIRS = (
     "SingletonLock", "SingletonSocket", "SingletonCookie",
 )
 
-VIRTUAL_TIME_BUDGET_MS = 12000   # Chrome 侧等待渲染的虚拟时间预算
+VIRTUAL_TIME_BUDGET_MS = 9000   # Chrome 侧等待渲染的虚拟时间预算
 CANCELLED = "__cancelled__"
 MIN_INTERVAL_SECONDS = 3.0
 _READ_LOCK = threading.Lock()
@@ -207,7 +207,7 @@ def _query(url):
     return dict(parse_qsl(urlsplit(url).query, keep_blank_values=True))
 
 
-def resolve_final_url(url, timeout=8):
+def resolve_final_url(url, timeout=4):
     """Follow the 30x chain so ``?ps=`` share codes yield a real goods_id."""
     try:
         if _query(url).get("goods_id"):
@@ -633,7 +633,7 @@ READY_JS = (
     "||t.indexOf('\u5df2\u4e0b\u67b6')>=0;"
     "}catch(e){return false}})()"
 )
-SETTLE_SECONDS = 1.2
+SETTLE_SECONDS = 0.8
 
 
 class _WebSocket:
@@ -728,7 +728,7 @@ class BrowserSession:
     Driving it over CDP lets us snapshot as soon as the price exists (~2s).
     """
 
-    def __init__(self, timeout=15):
+    def __init__(self, timeout=10):
         self.timeout = timeout
         self.process = None
         self.ws = None
@@ -823,7 +823,7 @@ class BrowserSession:
                 time.sleep(0.25)
             # Even when the placeholder text shows up first, the throttling
             # response lands a moment later; poll for it before deciding.
-            grace_until = time.time() + 2.0
+            grace_until = time.time() + 1.2
             while time.time() < grace_until:
                 verdict = self._network_verdict()
                 if verdict:
@@ -867,11 +867,16 @@ class BrowserSession:
             self.context = None
 
 
-def _throttle():
+def _throttle(cancel_check=None):
     global _LAST_READ_AT
-    wait = MIN_INTERVAL_SECONDS - (time.time() - _LAST_READ_AT)
-    if wait > 0:
-        time.sleep(wait)
+    deadline = time.time() + max(0.0, MIN_INTERVAL_SECONDS - (time.time() - _LAST_READ_AT))
+    while True:
+        if cancel_check is not None and cancel_check():
+            return False
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            return True
+        time.sleep(min(0.1, remaining))
 
 
 def _payload(status, source_type, url, **extra):
@@ -885,7 +890,7 @@ def _payload(status, source_type, url, **extra):
     return value
 
 
-def read_url(value, timeout=60, cancel_check=None, session=None):
+def read_url(value, timeout=30, cancel_check=None, session=None):
     global _LAST_READ_AT
     url = validate_url(value)
     is_mall = urlsplit(url).path == "/ywgnpxpt.html"
@@ -895,7 +900,10 @@ def read_url(value, timeout=60, cancel_check=None, session=None):
     if not _READ_LOCK.acquire(blocking=False):
         return _payload("busy", source_type, url, message="正在读取上一条链接，请稍候再试。")
     try:
-        _throttle()
+        if not _throttle(cancel_check):
+            return _payload("cancelled", source_type, url, message="已取消。")
+        if cancel_check is not None and cancel_check():
+            return _payload("cancelled", source_type, url, message="已取消。")
         final_url = "" if is_mall else resolve_final_url(url)
         try:
             if session is not None:

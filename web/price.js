@@ -173,10 +173,14 @@
     if (!job || (!paused && !['running', 'cancelling'].includes(job.state))) return '';
     const percent = job.total ? Math.round((job.done / job.total) * 100) : 0;
     const title = paused ? ('已暂停：' + (job.message || '需要人工处理'))
-      : job.state === 'cancelling' ? '正在取消…' : '正在更新价格';
+      : job.state === 'cancelling' ? '正在取消…（当前页面读取结束后停止）' : '正在更新价格';
+    const hint = job.state === 'cancelling'
+      ? '正在中断当前请求，通常 1–10 秒内结束；无需关闭窗口。'
+      : (job.message ? '' : '每款约 3–15 秒；主站每轮最多 3 条、间隔 12 秒（避免 429）。');
     return '<div class="job-bar ' + (paused ? 'paused' : job.state === 'cancelling' ? 'cancelling' : '') + '">' +
       '<div class="job-text"><strong>' + title + '</strong>' +
-      '<span>' + job.done + ' / ' + job.total + ' · 成功 ' + job.success + ' · 失败 ' + job.failed + '</span></div>' +
+      '<span>' + job.done + ' / ' + job.total + ' · 成功 ' + job.success + ' · 失败 ' + job.failed + (job.message ? ' · ' + esc(job.message) : '') + '</span>' +
+      (hint ? '<small class="job-hint">' + esc(hint) + '</small>' : '') + '</div>' +
       '<div class="job-progress"><i style="width:' + percent + '%"></i></div>' +
       '<div class="job-actions">' +
       (job.state === 'paused_login' ? '<button class="btn btn-small btn-primary" data-price="login">去登录</button>' : '') +

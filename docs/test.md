@@ -81,6 +81,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | 主题适配 | 驾驶舱跟随主题：深色用“略浅面板+更深卡片”的轻微层次，浅色保持白底；深色不再出现突兀白块 | 通过（深/浅两套实测；深色面板 rgb(22,31,43)） |
 | 状态恢复 | 防止 WebKit 恢复上次展开状态：未主动展开时强制收起详细区 | 通过（重开 App 详细区默认收起） |
 
+## 2026-12-01 v0.2.23 比价刷新响应优化
+
+| 项 | 内容 | 结果 |
+| --- | --- | --- |
+| 取消响应 | 任务间隔（3s/12s）与限速等待改为可取消；取消在 0.1s 粒度生效，不再等整个间隔 | 通过（新增测试：5s 间隔中取消，<2s 内结束） |
+| 单页等待 | 无头浏览器就绪超时 15→10s、429 宽限 2.0→1.2s、稳定等待 1.2→0.8s；虚拟时间预算 12→9s | 通过（价格模块 27 项测试） |
+| 进度提示 | 任务条显示当前商品与"每款约 3–15 秒；主站每轮最多 3 条、间隔 12 秒"；取消时提示"当前页面读取结束后停止" | 通过 |
+
 ## 本轮功能验证
 
 | 模块 | 验证内容 | 结果 |
@@ -96,10 +104,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.21-mac-Intel.dmg`，16,110,348 字节，SHA-256 `a0416b7a86a61462fc058d72ec7ee949640b6a61e8af18831f79ed9480449121`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.23-mac-Intel.dmg`，16,110,184 字节，SHA-256 `d2ce70a71298bedb7c40132dc55cee4c411ffbeff895511e7c6d32c0db6f0a86`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.21；旧版备份 `/Applications/零售通-升级前-20261201-2011.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动成功：backend_ready 2.12s、page_loaded 2.86s、frontend_ready 2.97s；`desktop-install.json` 记录 0.2.21 |
+| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.23；旧版备份 `/Applications/零售通-升级前-20261201-2109.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动成功：page_loaded 1.41s、frontend_ready 1.56s；`desktop-install.json` 记录 0.2.23 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

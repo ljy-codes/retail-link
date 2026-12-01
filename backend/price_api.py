@@ -213,6 +213,9 @@ class PriceAPI:
             tag=one("tag"), page=int(one("page", "1") or 1), size=int(one("size", "20") or 20),
             sort=one("sort", "updated_desc"),
         )
+        sparks = self.store.sparklines([item.get("id") for item in result.get("items", [])])
+        for item in result.get("items", []):
+            item["spark"] = sparks.get(item.get("id"), [])
         result["groups"] = self.store.groups()
         result["regions"] = self.store.regions()
         result["activeJob"] = self.store.active_job()

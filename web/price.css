@@ -167,3 +167,14 @@
 .region-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px 5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-subtle);font-size:12px;color:var(--text-secondary)}
 .region-chip button{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
 .region-chip button:hover{color:var(--red)}
+
+/* 比价列表迷你走势 */
+.spark{display:block;margin-top:4px;line-height:0}
+.spark svg{width:96px;height:24px;overflow:visible}
+.spark polyline{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.spark circle{fill:currentColor}
+.spark-up{color:var(--red)}
+.spark-up polyline{stroke:var(--red)}
+.spark-down{color:var(--green)}
+.spark-down polyline{stroke:var(--green)}
+.spark-flat{color:var(--muted)}

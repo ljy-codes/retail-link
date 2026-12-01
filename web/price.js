@@ -346,6 +346,26 @@
   }
 
   /* ------------------------------------------------------------ 价格记录页 */
+  function sparkline(records) {
+    const pts = (records || []).filter(r => typeof r.price === 'number');
+    if (pts.length < 2) return '';
+    const W = 96, H = 24, P = 3;
+    const prices = pts.map(p => Number(p.price));
+    let min = Math.min(...prices), max = Math.max(...prices);
+    if (min === max) { min -= 0.5; max += 0.5; }
+    const x = i => P + (W - 2 * P) * (i / (pts.length - 1));
+    const y = v => P + (H - 2 * P) * (1 - (v - min) / (max - min));
+    const line = pts.map((p, i) => x(i).toFixed(1) + ',' + y(Number(p.price)).toFixed(1)).join(' ');
+    const dot = pts.map((p, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(Number(p.price)).toFixed(1) + '" r="1.6"></circle>').join('');
+    const delta = prices[prices.length - 1] - prices[0];
+    const cls = delta > 0 ? 'spark-up' : delta < 0 ? 'spark-down' : 'spark-flat';
+    const label = '最近 ' + pts.length + ' 次 · ' + yuan(prices[prices.length - 1]) +
+      (delta ? '（' + (delta > 0 ? '+' : '') + yuan(delta) + '）' : '（持平）');
+    return '<span class="spark ' + cls + '" title="' + esc(label) + '">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="价格走势 ' + esc(label) + '">' +
+      '<polyline points="' + line + '"></polyline>' + dot + '</svg></span>';
+  }
+
   function recordsView() {
     const items = state.list.items;
     const allChecked = items.length > 0 && items.every(i => state.selection.has(i.id));
@@ -354,7 +374,7 @@
       (state.selection.has(item.id) ? ' checked' : '') + '></td>' +
       '<td><div class="p-name">' + esc(item.title || '（未解析标题）') + '</div>' +
       '<div class="p-sub">' + esc(PLATFORM[item.platform] || '') + ' · ' + esc(regionLabel(item.region)) + (item.group_name ? ' · ' + esc(item.group_name) : '') + '</div></td>' +
-      '<td class="col-price">' + priceCell(item) + '</td>' +
+      '<td class="col-price">' + priceCell(item) + sparkline(item.spark) + '</td>' +
       '<td>' + badge(item) + '</td>' +
       '<td>' + ago(item.last_checked_at || item.last_success_at) + '</td>' +
       '<td class="row-actions"><button class="btn btn-small" data-price="detail" data-id="' + item.id + '">详情</button>' +

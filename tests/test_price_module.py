@@ -85,6 +85,17 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(summary["total"], 200)
         self.assertEqual(summary["latest"], 249.5)
 
+    def test_sparklines_returns_recent_points_in_time_order(self):
+        pid = add(self.store, "https://x/spark", "SP")
+        other = add(self.store, "https://x/spark2", "SP2")
+        for price in (10, 11, 9, 12):
+            self.store.mark_success(pid, success(price))
+        self.store.mark_success(other, success(5))
+        data = self.store.sparklines([pid, other], limit=3)
+        self.assertEqual([point["price"] for point in data[pid]], [11, 9, 12])
+        self.assertEqual(len(data[other]), 1)
+        self.assertEqual(self.store.sparklines([]), {})
+
     def test_list_filter_sort_and_page(self):
         for index in range(12):
             pid = add(self.store, f"https://x/list{index}", f"L{index}", title=f"商品{index:02d}")
@@ -290,6 +301,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(rows["items"]), 1)
         summary = self._call(api, "GET", f"/api/price/products/{created['id']}/records/summary")
         self.assertEqual(summary["latest"], 5.5)
+
+    def test_list_includes_price_sparkline(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        api.store.mark_success(created["id"], success(5.5))
+        api.store.mark_success(created["id"], success(6.5))
+        listed = self._call(api, "GET", "/api/price/products")
+        item = next(row for row in listed["items"] if row["id"] == created["id"])
+        self.assertEqual([point["price"] for point in item["spark"]], [5.5, 6.5])
 
     def test_export_returns_xlsx_with_region_and_price(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)

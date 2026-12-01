@@ -267,6 +267,14 @@
         state.arrivalDays = null;
         state.arrivalMap = {};
       }
+      // 切快照后若原仓库已不存在，回到全部仓库（不跨快照合计）
+      const available = new Set((inventory()?.items || []).map(item => item.warehouse).filter(Boolean));
+      if (state.warehouse && !available.has(state.warehouse)) state.warehouse = '';
+      if (String(window.RetailLinkWorkspace?.activeKey || '').startsWith('inventory')) render();
+    });
+    // 全局仓库选择器：只缩小当前快照的查看范围
+    window.addEventListener('retail-warehouse-change', event => {
+      state.warehouse = (event.detail && event.detail.warehouse) || '';
       if (String(window.RetailLinkWorkspace?.activeKey || '').startsWith('inventory')) render();
     });
   }

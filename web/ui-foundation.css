@@ -129,3 +129,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible {o
 .caliber-item{display:flex;gap:8px;font-size:calc(11px * var(--ui-scale,1));line-height:1.5}
 .caliber-item .k{color:var(--text-secondary);font-weight:600;flex:none}
 .caliber-item .k::after{content:'：'}
+
+/* 全局快照 / 仓库选择器 */
+.global-view{display:flex;gap:8px;align-items:center;min-width:0;flex-wrap:wrap}
+.global-view .gv-field{display:flex;align-items:center;gap:5px;min-width:0;font-size:calc(10px * var(--ui-scale,1));color:var(--muted)}
+.global-view select{height:26px;max-width:150px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);padding:0 6px;font-size:calc(10px * var(--ui-scale,1))}
+.global-view select:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:860px){.global-view .gv-field span{display:none}.global-view select{max-width:104px}}

@@ -1,0 +1,1130 @@
+{
+  "page": "profit",
+  "theme": "dark",
+  "textRects": [
+    {
+      "x": 70,
+      "y": 28,
+      "width": 54.609375,
+      "height": 21
+    },
+    {
+      "x": 70,
+      "y": 54,
+      "width": 71.875,
+      "height": 10
+    },
+    {
+      "x": 26,
+      "y": 99.25,
+      "width": 69,
+      "height": 12
+    },
+    {
+      "x": 164,
+      "y": 100,
+      "width": 27,
+      "height": 11
+    },
+    {
+      "x": 56,
+      "y": 142.5,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 56,
+      "y": 213.015625,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 217.2421875,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 256.265625,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 300.265625,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 344.265625,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 56,
+      "y": 421.53125,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 425.7578125,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 464.78125,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 508.78125,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 552.78125,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 56,
+      "y": 630.046875,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 186.453125,
+      "y": 627.046875,
+      "width": 7.546875,
+      "height": 21
+    },
+    {
+      "x": 56,
+      "y": 700.578125,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 186.453125,
+      "y": 697.578125,
+      "width": 7.546875,
+      "height": 21
+    },
+    {
+      "x": 29,
+      "y": 786.296875,
+      "width": 18,
+      "height": 21
+    },
+    {
+      "x": 62,
+      "y": 782.109375,
+      "width": 50,
+      "height": 12
+    },
+    {
+      "x": 62,
+      "y": 800.109375,
+      "width": 90,
+      "height": 11
+    },
+    {
+      "x": 37,
+      "y": 852.5,
+      "width": 60,
+      "height": 12
+    },
+    {
+      "x": 37,
+      "y": 870.5,
+      "width": 63,
+      "height": 11
+    },
+    {
+      "x": 166.34375,
+      "y": 861.5,
+      "width": 32.65625,
+      "height": 11
+    },
+    {
+      "x": 252,
+      "y": 22.25,
+      "width": 36.5625,
+      "height": 13
+    },
+    {
+      "x": 298.5625,
+      "y": 22.25,
+      "width": 3.53125,
+      "height": 13
+    },
+    {
+      "x": 312.09375,
+      "y": 22.25,
+      "width": 44.40625,
+      "height": 13
+    },
+    {
+      "x": 743.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 785.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 968.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 1155.359375,
+      "y": 23,
+      "width": 70.703125,
+      "height": 12
+    },
+    {
+      "x": 1277.0625,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 1329.0625,
+      "y": 23,
+      "width": 42.9375,
+      "height": 12
+    },
+    {
+      "x": 1392.5,
+      "y": 22.25,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 262,
+      "y": 100,
+      "width": 86.828125,
+      "height": 13
+    },
+    {
+      "x": 262,
+      "y": 124.5,
+      "width": 96,
+      "height": 28
+    },
+    {
+      "x": 262,
+      "y": 163.5,
+      "width": 351,
+      "height": 16
+    },
+    {
+      "x": 1294,
+      "y": 101.5,
+      "width": 30,
+      "height": 12
+    },
+    {
+      "x": 1352,
+      "y": 101.5,
+      "width": 40,
+      "height": 12
+    },
+    {
+      "x": 1276.671875,
+      "y": 207,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 1327.671875,
+      "y": 207.75,
+      "width": 39.328125,
+      "height": 12
+    },
+    {
+      "x": 1256.671875,
+      "y": 238.5,
+      "width": 51.5,
+      "height": 12
+    },
+    {
+      "x": 1256.671875,
+      "y": 259.5,
+      "width": 113.59375,
+      "height": 13
+    },
+    {
+      "x": 1389.265625,
+      "y": 259.5,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 1389.265625,
+      "y": 276,
+      "width": 50.734375,
+      "height": 13
+    },
+    {
+      "x": 1389.265625,
+      "y": 292.5,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 1389.265625,
+      "y": 309,
+      "width": 50.734375,
+      "height": 13
+    },
+    {
+      "x": 1256.671875,
+      "y": 331.5,
+      "width": 82.078125,
+      "height": 13
+    },
+    {
+      "x": 1357.75,
+      "y": 331.5,
+      "width": 22,
+      "height": 13
+    },
+    {
+      "x": 1357.75,
+      "y": 348,
+      "width": 22,
+      "height": 13
+    },
+    {
+      "x": 1256.671875,
+      "y": 370.5,
+      "width": 104.296875,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 370.5,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 387,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 403.5,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 420,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 436.5,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 1379.96875,
+      "y": 453,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 277,
+      "y": 254.5,
+      "width": 36,
+      "height": 15
+    },
+    {
+      "x": 277,
+      "y": 278.5,
+      "width": 93.6875,
+      "height": 23
+    },
+    {
+      "x": 468.65625,
+      "y": 254.5,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 468.65625,
+      "y": 278.5,
+      "width": 99.546875,
+      "height": 23
+    },
+    {
+      "x": 660.328125,
+      "y": 254.5,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 660.328125,
+      "y": 278.5,
+      "width": 69.0625,
+      "height": 23
+    },
+    {
+      "x": 852,
+      "y": 254.5,
+      "width": 60,
+      "height": 15
+    },
+    {
+      "x": 852,
+      "y": 278.5,
+      "width": 75.140625,
+      "height": 23
+    },
+    {
+      "x": 1043.65625,
+      "y": 254.5,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 1043.65625,
+      "y": 278.5,
+      "width": 96.765625,
+      "height": 23
+    },
+    {
+      "x": 1235.328125,
+      "y": 254.5,
+      "width": 36,
+      "height": 15
+    },
+    {
+      "x": 1235.328125,
+      "y": 278.5,
+      "width": 75.609375,
+      "height": 23
+    },
+    {
+      "x": 277,
+      "y": 346.5,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 578.7578125,
+      "y": 378.5,
+      "width": 46.484375,
+      "height": 12
+    },
+    {
+      "x": 587,
+      "y": 549.5,
+      "width": 30,
+      "height": 12
+    },
+    {
+      "x": 674.8515625,
+      "y": 378.5,
+      "width": 54.296875,
+      "height": 12
+    },
+    {
+      "x": 682,
+      "y": 549.5,
+      "width": 40,
+      "height": 12
+    },
+    {
+      "x": 782.4375,
+      "y": 468.79998779296875,
+      "width": 39.125,
+      "height": 12
+    },
+    {
+      "x": 792,
+      "y": 549.5,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 882.40625,
+      "y": 470,
+      "width": 39.1875,
+      "height": 12
+    },
+    {
+      "x": 877,
+      "y": 549.5,
+      "width": 50,
+      "height": 12
+    },
+    {
+      "x": 982.6640625,
+      "y": 470.79998779296875,
+      "width": 38.671875,
+      "height": 12
+    },
+    {
+      "x": 977,
+      "y": 549.5,
+      "width": 50,
+      "height": 12
+    },
+    {
+      "x": 1077.921875,
+      "y": 473.3999938964844,
+      "width": 48.15625,
+      "height": 12
+    },
+    {
+      "x": 1092,
+      "y": 549.5,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 262,
+      "y": 609.5,
+      "width": 347.015625,
+      "height": 13
+    },
+    {
+      "x": 252,
+      "y": 727,
+      "width": 74.25,
+      "height": 11
+    },
+    {
+      "x": 1300.390625,
+      "y": 727,
+      "width": 111.609375,
+      "height": 11
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "route": "profit-overview",
+  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n库存概览\n库存明细\n补货排期\n利润\n›\n利润概览\n利润核算\n核算记录\n比价\n›\n数据\n›\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.23\n工作台 /利润概览\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nPROFIT / 利润\n利润概览\n\n最近一次核算的汇总；这里只显示总额，明细进入利润核算。\n\n去核算\n核算记录\n口径说明\n已确认 3\n销售额\n¥4,110.00\n到岸成本\n¥2,650.00\n售后货款\n¥35.00\n两项服务费\n¥101.52\n利润\n¥1,323.48\n利润率\n32.20%\n利润形成\n¥4,110.00\n销售额\n¥-2,650.00\n到岸成本\n¥-35.00\n售后\n¥-23.43\n基础服务费\n¥-78.09\n类目服务费\n¥1,323.48\n利润\n\n本期共 4 个商品；缺成本 0 个、缺售后 2 个。明细请进入“利润核算”。\n\n零售通 · 生意看板\n用同一套口径，看清每一天",
+  "elements": [
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>button:nth-child(1)",
+      "tag": "button",
+      "text": "生意看板",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 129.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "库存 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 200.02,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "库存概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 244.02,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "库存明细",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 288.02,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "补货排期",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 332.02,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>button:nth-child(1)",
+      "tag": "button",
+      "text": "利润 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 408.53,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(118, 218, 192)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "利润概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 452.53,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(36, 59, 66)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "利润核算",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 496.53,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "核算记录",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 540.53,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>button:nth-child(1)",
+      "tag": "button",
+      "text": "比价 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 617.05,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(5)>button:nth-child(1)",
+      "tag": "button",
+      "text": "数据 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 687.58,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "#appearance-trigger",
+      "tag": "button",
+      "text": "外观",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 711.36,
+        "y": 14,
+        "width": 62,
+        "height": 31
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>div:nth-child(2)>label:nth-child(1)>select:nth-child(2)",
+      "tag": "select",
+      "text": "黄金样例-虚构经营.xlsx · 2026-11-30",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": "202612020001",
+      "box": {
+        "x": 810.36,
+        "y": 16.5,
+        "width": 150,
+        "height": 26
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "normal"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>div:nth-child(2)>label:nth-child(2)>select:nth-child(2)",
+      "tag": "select",
+      "text": "全部仓库 南京示例仓、芜湖示例仓",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": "",
+      "box": {
+        "x": 993.36,
+        "y": 16.5,
+        "width": 140,
+        "height": 26
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "normal"
+      }
+    },
+    {
+      "selector": "#workspace-detach",
+      "tag": "button",
+      "text": "在新窗口打开 ↗",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1145.36,
+        "y": 15.5,
+        "width": 90.7,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>button:nth-child(4)",
+      "tag": "button",
+      "text": "帮助",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1248.06,
+        "y": 15.5,
+        "width": 59,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>header:nth-child(1)>div:nth-child(1)>h2:nth-child(2)",
+      "tag": "h2",
+      "text": "利润概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 262,
+        "y": 120.5,
+        "width": 351,
+        "height": 36
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "24px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "700",
+        "lineHeight": "36px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>header:nth-child(1)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "去核算",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1284,
+        "y": 94,
+        "width": 50,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>header:nth-child(1)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "核算记录",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1342,
+        "y": 94,
+        "width": 60,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(2)>details:nth-child(1)>summary:nth-child(1)",
+      "tag": "summary",
+      "text": "口径说明 已确认 3",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1244.67,
+        "y": 201,
+        "width": 156.33,
+        "height": 26.5
+      },
+      "style": {
+        "color": "rgb(180, 192, 208)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "11px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "16.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(1)",
+      "tag": "article",
+      "text": "销售额 ¥4,110.00",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 262,
+        "y": 240.5,
+        "width": 181.66,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(2)",
+      "tag": "article",
+      "text": "到岸成本 ¥2,650.00",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 453.66,
+        "y": 240.5,
+        "width": 181.67,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(3)",
+      "tag": "article",
+      "text": "售后货款 ¥35.00",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 645.33,
+        "y": 240.5,
+        "width": 181.67,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(4)",
+      "tag": "article",
+      "text": "两项服务费 ¥101.52",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 837,
+        "y": 240.5,
+        "width": 181.66,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(5)",
+      "tag": "article",
+      "text": "利润 ¥1,323.48",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1028.66,
+        "y": 240.5,
+        "width": 181.67,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(15)>section:nth-child(1)>div:nth-child(3)>article:nth-child(6)",
+      "tag": "article",
+      "text": "利润率 32.20%",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1220.33,
+        "y": 240.5,
+        "width": 181.67,
+        "height": 78
+      },
+      "style": {
+        "color": "rgb(237, 243, 251)",
+        "backgroundColor": "rgb(21, 31, 44)",
+        "fontSize": "15px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "22.5px"
+      }
+    }
+  ],
+  "requiredInViewport": null
+}

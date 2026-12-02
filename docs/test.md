@@ -122,7 +122,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 范围 | 命令/方式 | 结果 |
 | --- | --- | --- |
-| Python 全量 | `/tmp/retail-link-venv/bin/python -B -m unittest discover -s tests -v` | **397 通过，13 跳过，0 失败**；隔离虚拟环境安装 `openpyxl==3.1.5` |
+| Python 全量 | `/tmp/retail-link-venv/bin/python -B -m unittest discover -s tests -v` | **397 总数：384 通过，13 跳过，0 失败**；隔离虚拟环境安装 `openpyxl==3.1.5` |
 | 重点模块 | inventory / profit / price / dataset HTTP / v02 HTTP / operations / writeback / desktop package | **全部通过**（7、7、27、10、11、29、9、5 项） |
 | JavaScript 语法 | `node --check web/*.js` | 16 个脚本全部通过 |
 | JavaScript UI | appearance 16、daily import 18、workspace modules 15 | 全部通过 |
@@ -133,3 +133,21 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 本轮使用了虚构商品、仓库、日期、零值/空值、重复导入、缺成本、缺售后、在途事件、价格刷新状态等数据；原件未被修改。
 
 环境限制：Windows 实机/.NET/PowerShell、Developer ID 公证、Apple Silicon 和真实业务连续 7 天对账未执行；这些项目不计入本轮失败。
+
+## 2026-12-02 Windows 全新实现材料与新验收入口
+
+本轮用户确认文档优先、旧版/旧数据兼容与升级计划全部排除，交互与业务行为按 Mac 当前定稿。仅补共享规范、测试和起步材料；没有实现 Windows 新壳或执行 Windows 安装/卸载。
+
+| 项目 | 结果 |
+| --- | --- |
+| 新装适用集 | `scripts/run_windows_acceptance.py --shared`：**353 总数＝352 通过＋1 跳过，0失败/错误**；跳过为大小写不敏感文件系统无法构造双路径；旧平台实现和旧格式兼容项逐项排除并给原因 |
+| JS | 16脚本语法通过；5个UI模块共76个当前用例通过；原商品/趋势测试桩已补事件接口 |
+| 交付材料保护 | 7项新测试：ZIP/目录校验、改字节、缺失/多余文件、路径穿越、大小写冲突、特殊文件、拒绝覆盖、视觉文案/布局/样式漂移；全部通过 |
+| 视觉基线 | 真实后端隔离虚构数据，10类页面×深浅两套；20PNG＋20DOM＋20文案，两次独立采集60/60逐字节一致；无脚本/HTTP错误，无通知掩码 |
+| 采集边界 | macOS Chromium共享网页内容基线，非WKWebView原生壳或Windows WebView2实机通过；导入保存卡完整在视口内 |
+| 图像对比工具 | 20页原样对比通过；人为改动文案和画面后拒绝，输出逐页JSON与差异图 |
+| 起步包 | 191个材料文件，含20截图、固定共享提交与逐文件SHA-256；无旧Windows/Mac原生实现、业务原件或运行时二进制 |
+| 独立解压复验 | 在新的空目录仅使用ZIP内材料执行同一入口，仍为353总数、352通过、1跳过，JS全部通过 |
+| Windows原生 | 9组原生宿主/新安装/卸载/路径/协议/DPI/性能/比价实机验收列为pending，不冒充已通过 |
+
+共享源码来源固定为 `bed5ce9624c0a89f557d966afb6d6111f8fc35dc`，新补文档、测试和截图按材料清单哈希冻结。原始业务文件和已安装Mac App均未修改。未提交、推送或发布安装包。

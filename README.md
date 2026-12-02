@@ -1,7 +1,7 @@
 # 零售通 Retail Link
 
 > 本地电商经营工具。当前 Mac 源码 **v0.2.23**：一级菜单 **生意看板 / 库存 / 利润 / 比价 / 数据**；生意看板为「今日经营驾驶舱 + 可折叠详细数据」；含四步导入、全局快照/仓库、简报导出、比价迷你走势与响应优化。
-> 新 DMG 已更新到 `产品交付/`，本机 `/Applications/零售通.app` 已升级并启动验证；旧 App 保留在 `/Applications/零售通-升级前-20261129-2130.app`。
+> Mac App 已构建安装并启动验证。Windows 按全新产品重写，文档优先，不做旧版/旧数据兼容或升级计划；执行材料与视觉基线见下方入口，Windows 原生实现与实机验收待完成。
 
 ## 功能范围
 
@@ -16,6 +16,9 @@
 ## 文档入口
 
 - [功能清单与跨端契约](docs/功能清单与跨端契约.md)（main 分支共同依据）
+- [Windows 实现规格书](docs/Windows实现规格书.md)（Windows 执行入口，文档优先于旧代码/旧测试）
+- [Windows 交付材料清单](docs/Windows交付材料清单.md)（固定源码、资产、测试、导出/校验命令）
+- [20 张深浅色页面基线](docs/设计/golden/README.md)（虚构数据、真实渲染、DOM/文案与哈希）
 - [Windows 重写对接说明](docs/Windows重写对接说明.md)
 - [本轮测试记录](docs/test.md)
 - [GitHub 分支与版本规定](docs/GitHub分支与版本规定.md)
@@ -32,6 +35,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 ```
 
 当前源码回归：**397 项 Python，384 通过、13 跳过、0 失败**；价格/库存/利润专项与 JS 模块测试全部通过。Mac 开发 App 包一致性 5 项通过。
+
+Windows 全新实现共享门禁使用 `python scripts/run_windows_acceptance.py --shared --report <结果.json>`：本轮353项总数中352通过、1文件系统能力跳过，JS当前76项通过；在独立空目录解压执行材料后复验一致。此结果不代表 Windows 原生壳、安装器或实机验收完成。
 
 ## 数据与交付边界
 

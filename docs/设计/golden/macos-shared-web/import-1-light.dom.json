@@ -1,0 +1,1166 @@
+{
+  "page": "import-1",
+  "theme": "light",
+  "textRects": [
+    {
+      "x": 70,
+      "y": 28,
+      "width": 54.609375,
+      "height": 21
+    },
+    {
+      "x": 70,
+      "y": 54,
+      "width": 71.875,
+      "height": 10
+    },
+    {
+      "x": 26,
+      "y": 99.25,
+      "width": 69,
+      "height": 12
+    },
+    {
+      "x": 164,
+      "y": 100,
+      "width": 27,
+      "height": 11
+    },
+    {
+      "x": 56,
+      "y": 142.5,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 56,
+      "y": 189.5,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 193.7265625,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 232.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 276.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 320.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 56,
+      "y": 374.5,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 378.7265625,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 417.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 461.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 505.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 56,
+      "y": 559.5,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 563.7265625,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 602.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 646.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 690.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 734.75,
+      "width": 65,
+      "height": 16
+    },
+    {
+      "x": 60,
+      "y": 778.75,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 56,
+      "y": 832.5,
+      "width": 24,
+      "height": 15
+    },
+    {
+      "x": 180.2265625,
+      "y": 836.7265625,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 60,
+      "y": 871.5,
+      "width": 60,
+      "height": 15
+    },
+    {
+      "x": 179.2265625,
+      "y": 875.7265625,
+      "width": 21,
+      "height": 7.546875
+    },
+    {
+      "x": 29,
+      "y": 786.296875,
+      "width": 18,
+      "height": 21
+    },
+    {
+      "x": 62,
+      "y": 782.109375,
+      "width": 50,
+      "height": 12
+    },
+    {
+      "x": 62,
+      "y": 800.109375,
+      "width": 90,
+      "height": 11
+    },
+    {
+      "x": 37,
+      "y": 852.5,
+      "width": 60,
+      "height": 12
+    },
+    {
+      "x": 37,
+      "y": 870.5,
+      "width": 63,
+      "height": 11
+    },
+    {
+      "x": 166.34375,
+      "y": 861.5,
+      "width": 32.65625,
+      "height": 11
+    },
+    {
+      "x": 252,
+      "y": 22.25,
+      "width": 36.5625,
+      "height": 13
+    },
+    {
+      "x": 298.5625,
+      "y": 22.25,
+      "width": 3.53125,
+      "height": 13
+    },
+    {
+      "x": 312.09375,
+      "y": 22.25,
+      "width": 44.40625,
+      "height": 13
+    },
+    {
+      "x": 743.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 785.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 968.359375,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 1155.359375,
+      "y": 23,
+      "width": 70.703125,
+      "height": 12
+    },
+    {
+      "x": 1277.0625,
+      "y": 23,
+      "width": 20,
+      "height": 12
+    },
+    {
+      "x": 1329.0625,
+      "y": 23,
+      "width": 42.9375,
+      "height": 12
+    },
+    {
+      "x": 1392.5,
+      "y": 22.25,
+      "width": 11,
+      "height": 13
+    },
+    {
+      "x": 291,
+      "y": 116,
+      "width": 160.53125,
+      "height": 11
+    },
+    {
+      "x": 291,
+      "y": 138.796875,
+      "width": 141.609375,
+      "height": 28
+    },
+    {
+      "x": 291,
+      "y": 178.1875,
+      "width": 120,
+      "height": 15
+    },
+    {
+      "x": 870.265625,
+      "y": 145.09375,
+      "width": 48,
+      "height": 15
+    },
+    {
+      "x": 1356.703125,
+      "y": 144.28125,
+      "width": 6.59375,
+      "height": 16
+    },
+    {
+      "x": 299.453125,
+      "y": 235.375,
+      "width": 5.078125,
+      "height": 12
+    },
+    {
+      "x": 320,
+      "y": 234.578125,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 378,
+      "y": 234.578125,
+      "width": 9.6875,
+      "height": 13
+    },
+    {
+      "x": 409.609375,
+      "y": 235.375,
+      "width": 6.15625,
+      "height": 12
+    },
+    {
+      "x": 430.6875,
+      "y": 234.578125,
+      "width": 66,
+      "height": 13
+    },
+    {
+      "x": 510.6875,
+      "y": 234.578125,
+      "width": 9.6875,
+      "height": 13
+    },
+    {
+      "x": 542.171875,
+      "y": 235.375,
+      "width": 6.390625,
+      "height": 12
+    },
+    {
+      "x": 563.375,
+      "y": 234.578125,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 621.375,
+      "y": 234.578125,
+      "width": 9.6875,
+      "height": 13
+    },
+    {
+      "x": 652.78125,
+      "y": 235.375,
+      "width": 6.5625,
+      "height": 12
+    },
+    {
+      "x": 674.0625,
+      "y": 234.578125,
+      "width": 44,
+      "height": 13
+    },
+    {
+      "x": 739.890625,
+      "y": 389.375,
+      "width": 184.21875,
+      "height": 22
+    },
+    {
+      "x": 712,
+      "y": 425.765625,
+      "width": 240,
+      "height": 15
+    },
+    {
+      "x": 710.78125,
+      "y": 448.5625,
+      "width": 242.421875,
+      "height": 15
+    },
+    {
+      "x": 786.484375,
+      "y": 498.359375,
+      "width": 91.015625,
+      "height": 16
+    },
+    {
+      "x": 737.53125,
+      "y": 540.15625,
+      "width": 188.9375,
+      "height": 12
+    },
+    {
+      "x": 291,
+      "y": 615.15625,
+      "width": 112,
+      "height": 18
+    },
+    {
+      "x": 291,
+      "y": 644.75,
+      "width": 264,
+      "height": 13
+    },
+    {
+      "x": 1306,
+      "y": 686.34375,
+      "width": 52,
+      "height": 16
+    },
+    {
+      "x": 728.609375,
+      "y": 738.140625,
+      "width": 206.765625,
+      "height": 13
+    },
+    {
+      "x": 291,
+      "y": 836.125,
+      "width": 237.890625,
+      "height": 12
+    },
+    {
+      "x": 1306,
+      "y": 833.734375,
+      "width": 52,
+      "height": 16
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "route": "import",
+  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n库存概览\n库存明细\n补货排期\n利润\n›\n利润概览\n利润核算\n核算记录\n比价\n›\n比价概览\n商品价格\n价格记录\n同品多地区\n定时任务\n数据\n›\n导入与记录\n›\n数据导入\n合并导入\n历史记录\n本地数据与记录\n日常业务\n›\n设置\n›\n分析配置\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.23\n工作台 /数据导入\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nLOCAL DATA WORKSPACE\n选择经营数据\n\n先核对，再生成看盘。\n\n返回看盘\n?\n1\n选择文件\n—\n2\n工作表与字段\n—\n3\n预览核对\n—\n4\n确认保存\n选择一份或多份 Excel\n\n库存、销量、报单和价格文件可以分别选择。\n每次最多 8 份工作簿；读取后逐张确认用途。\n\n选择 Excel 文件\n支持 .xlsx / .xlsm，也可直接拖入此区域。\n从本机目录选择\n\n读取目录后勾选需要的文件，不会自动合并整个目录。\n\n读取目录\n尚未读取目录，或目录中没有可用 Excel。\n保留当前看盘 · 原始文件保持只读 · 不自动覆盖旧模板\n返回看盘\n零售通 · 生意看板\n用同一套口径，看清每一天",
+  "elements": [
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>button:nth-child(1)",
+      "tag": "button",
+      "text": "生意看板",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 129.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "库存 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 176.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "库存概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 220.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "库存明细",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 264.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(2)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "补货排期",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 308.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>button:nth-child(1)",
+      "tag": "button",
+      "text": "利润 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 361.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "利润概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 405.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "利润核算",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 449.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(3)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "核算记录",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 493.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>button:nth-child(1)",
+      "tag": "button",
+      "text": "比价 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 546.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "比价概览",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 590.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "商品价格",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 634.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "价格记录",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 678.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>div:nth-child(2)>button:nth-child(4)",
+      "tag": "button",
+      "text": "同品多地区",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 722.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(4)>div:nth-child(2)>button:nth-child(5)",
+      "tag": "button",
+      "text": "定时任务",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 766.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(5)>button:nth-child(1)",
+      "tag": "button",
+      "text": "数据 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 819.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(11, 106, 98)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(5)>div:nth-child(2)>div:nth-child(1)>button:nth-child(1)",
+      "tag": "button",
+      "text": "导入与记录 ›",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 863.5,
+        "width": 193,
+        "height": 32
+      },
+      "style": {
+        "color": "rgb(11, 106, 98)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>aside:nth-child(2)>nav:nth-child(3)>div:nth-child(5)>div:nth-child(2)>div:nth-child(1)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "数据导入",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 14,
+        "y": 897.5,
+        "width": 193,
+        "height": 42
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgb(234, 242, 242)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "#appearance-trigger",
+      "tag": "button",
+      "text": "外观",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 711.36,
+        "y": 14,
+        "width": 62,
+        "height": 31
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>div:nth-child(2)>label:nth-child(1)>select:nth-child(2)",
+      "tag": "select",
+      "text": "黄金样例-虚构经营.xlsx · 2026-11-30",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": "202612020001",
+      "box": {
+        "x": 810.36,
+        "y": 16.5,
+        "width": 150,
+        "height": 26
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "normal"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>div:nth-child(2)>label:nth-child(2)>select:nth-child(2)",
+      "tag": "select",
+      "text": "全部仓库 南京示例仓、芜湖示例仓",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": "",
+      "box": {
+        "x": 993.36,
+        "y": 16.5,
+        "width": 140,
+        "height": 26
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "normal"
+      }
+    },
+    {
+      "selector": "#workspace-detach",
+      "tag": "button",
+      "text": "在新窗口打开 ↗",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1145.36,
+        "y": 15.5,
+        "width": 90.7,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>header:nth-child(1)>div:nth-child(2)>button:nth-child(4)",
+      "tag": "button",
+      "text": "帮助",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1248.06,
+        "y": 15.5,
+        "width": 59,
+        "height": 28
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "10px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15px"
+      }
+    },
+    {
+      "selector": "#ds-title",
+      "tag": "h2",
+      "text": "选择经营数据",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 291,
+        "y": 136.8,
+        "width": 160.53,
+        "height": 32.39
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "24px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "700",
+        "lineHeight": "32.4px"
+      }
+    },
+    {
+      "selector": "#ds-close",
+      "tag": "button",
+      "text": "返回看盘",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 853.27,
+        "y": 135.69,
+        "width": 82,
+        "height": 34
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(239, 242, 246)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.2px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>header:nth-child(1)>button:nth-child(3)",
+      "tag": "button",
+      "text": "?",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1347,
+        "y": 139.69,
+        "width": 26,
+        "height": 26
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(239, 242, 246)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "20.8px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>div:nth-child(4)>section:nth-child(1)>h3:nth-child(2)",
+      "tag": "h3",
+      "text": "选择一份或多份 Excel",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 316,
+        "y": 385.38,
+        "width": 1032,
+        "height": 30.39
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "19px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "600",
+        "lineHeight": "30.4px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>div:nth-child(4)>section:nth-child(1)>button:nth-child(4)",
+      "tag": "button",
+      "text": "选择 Excel 文件",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 771.48,
+        "y": 487.36,
+        "width": 121.02,
+        "height": 38.8
+      },
+      "style": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(11, 106, 98)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "20.8px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>div:nth-child(4)>section:nth-child(2)>div:nth-child(1)>div:nth-child(1)>h3:nth-child(1)",
+      "tag": "h3",
+      "text": "从本机目录选择",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 291,
+        "y": 612.16,
+        "width": 264,
+        "height": 25.59
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "16px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "600",
+        "lineHeight": "25.6px"
+      }
+    },
+    {
+      "selector": "#ds-directory",
+      "tag": "input",
+      "text": "合并导入目录",
+      "role": null,
+      "disabled": false,
+      "checked": false,
+      "value": "",
+      "box": {
+        "x": 291,
+        "y": 675.34,
+        "width": 990,
+        "height": 38.8
+      },
+      "style": {
+        "color": "rgb(37, 43, 61)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "12px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "18px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>div:nth-child(4)>section:nth-child(2)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "读取目录",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1291,
+        "y": 675.34,
+        "width": 82,
+        "height": 38.8
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "20.8px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>div:nth-child(5)>section:nth-child(1)>footer:nth-child(5)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "返回看盘",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1291,
+        "y": 822.73,
+        "width": 82,
+        "height": 38.8
+      },
+      "style": {
+        "color": "rgb(81, 92, 112)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "20.8px"
+      }
+    }
+  ],
+  "requiredInViewport": null
+}

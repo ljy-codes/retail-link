@@ -1,2 +1,4 @@
 # Markdown uses two trailing spaces for an intentional hard line break.
 *.md whitespace=-blank-at-eol
+# Browser innerText snapshots retain table separator tabs verbatim for hashing.
+docs/设计/golden/**/*.txt whitespace=-blank-at-eol

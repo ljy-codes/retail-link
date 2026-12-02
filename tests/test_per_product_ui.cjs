@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),dev=fs.existsSync(path.join(root,'开发
 const boundary=source.indexOf("document.addEventListener('click',");assert.ok(boundary>0);
 const nodes=new Map();const links=[];let capturedBlob;
 function node(){return {innerHTML:'',textContent:'',style:{},hidden:false,append(){},setAttribute(){},scrollIntoView(){},focus(){}};}
-const document={body:node(),querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector);},querySelectorAll(){return [];},createElement(tag){const n=node();if(tag==='a'){n.click=()=>links.push({filename:n.download,href:n.href});}return n;}};
+const document={addEventListener(){},body:node(),querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector);},querySelectorAll(){return [];},createElement(tag){const n=node();if(tag==='a'){n.click=()=>links.push({filename:n.download,href:n.href});}return n;}};
 const sandbox=vm.createContext({document,window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},setTimeout(){return 1;},clearTimeout(){},Blob,URL:{createObjectURL(blob){capturedBlob=blob;return 'blob:isolated-test';},revokeObjectURL(){}},console,CustomEvent:class{}});
 vm.runInContext(source.slice(0,boundary),sandbox,{filename:file});
 const evaluate=code=>vm.runInContext(code,sandbox);
@@ -13,8 +13,10 @@ function load(products=[product('A','met',0),product('B','below',350)],summary={
  const s={plan:2000,completed:2100,achievement:1.05,targetRate:.85,targetGap:350,knownTargetGap:350,dailyRequired:35,knownDailyRequired:35,remainingDays:10,metCount:1,belowTargetCount:1,unknownTargetCount:0,assessmentScope:'product',assessmentVersion:1,partialMetrics:[],...summary};
  evaluate(`Object.assign(state,${JSON.stringify({result:{filename:'虚构.xlsx',period:'2026-11',asOf:'2026-11-20',products,summary:s,issues:[],sources:[]},config:{asOf:'2026-11-20',period:'2026-11',planBasis:'orders_amount',targetRate:.85,overrides:{},averageDays:7,amountMode:'calculated'},inspection:{sheets:[]},historySnapshot:null,statusFilter:'all',sort:'target',search:'',tableMode:'business'})})`);
 }
-let passed=0;
-function check(name,fn){fn();passed++;console.log('PASS '+name);}
+let passed=0,skipped=0;
+const newInstallOnly=process.env.RETAIL_LINK_NEW_INSTALL_ONLY==='1';
+const legacyChecks=new Set(['旧历史不静默重算或套新版逐款合计','旧历史只读时禁用重新分析入口']);
+function check(name,fn){if(newInstallOnly&&legacyChecks.has(name)){skipped++;console.log('SKIP '+name+'（旧格式兼容不属于新装验收）');return;}fn();passed++;console.log('PASS '+name);}
 load();
 check('总额105%时仍显示逐款350缺口与35每日任务',()=>{const h=evaluate('renderDashboard()');assert.match(h,/105\.00%/);assert.match(h,/逐款未完成缺口合计/);assert.match(h,/¥ 350\.00/);assert.match(h,/¥ 35\.00/);assert.match(h,/总额达标也可能有单品未达标/);});
 check('三类单品状态可独立筛选',()=>{const h=evaluate('renderAssessmentOverview()');for(const key of ['met','unmet','unknown'])assert.ok(h.includes(`data-assessment-filter="${key}"`));});
@@ -39,6 +41,7 @@ check('旧历史只读时禁用重新分析入口',()=>{evaluate("state.historyS
 check('商品文本保持HTML转义',()=>{load([product('<img src=x>','below',350)]);const h=evaluate('renderProductTable()');assert.ok(h.includes('&lt;img src=x&gt;'));assert.ok(!h.includes('data-product="<img'));});
 (async()=>{
  load();evaluate('exportReport()');const csv=await capturedBlob.text();assert.match(csv,/单品考核状态/);assert.match(csv,/目标完成额/);assert.match(csv,/按单品独立考核/);assert.match(csv,/未达标/);passed++;console.log('PASS CSV导出包含保存的单品考核与目标');
- evaluate('delete state.result.summary.assessmentScope;delete state.result.summary.assessmentVersion;exportReport()');const legacy=await capturedBlob.text();assert.match(legacy,/历史保存口径，未重算/);assert.match(legacy,/历史未保存/);passed++;console.log('PASS 旧版CSV明确历史口径');
- console.log(`\n${passed} tests, ${passed} passed`);
+ if(newInstallOnly){skipped++;console.log('SKIP 旧版CSV明确历史口径（旧格式兼容不属于新装验收）');}
+ else{evaluate('delete state.result.summary.assessmentScope;delete state.result.summary.assessmentVersion;exportReport()');const legacy=await capturedBlob.text();assert.match(legacy,/历史保存口径，未重算/);assert.match(legacy,/历史未保存/);passed++;console.log('PASS 旧版CSV明确历史口径');}
+ console.log(`\n${passed+skipped} tests, ${passed} passed, ${skipped} skipped`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

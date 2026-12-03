@@ -37,6 +37,7 @@ window.RetailLinkActions = Object.freeze({
   config: () => openConfig(),
   importWorkbook: () => openImport(),
   showTab: (tab) => { state.wbMoreOpen = true; state.activeTab = tab; render(); },
+  openProduct: (id) => openProduct(id),
 });
 async function api(url, body, method) {
   const options={method:method||(body===undefined?'GET':'POST')};

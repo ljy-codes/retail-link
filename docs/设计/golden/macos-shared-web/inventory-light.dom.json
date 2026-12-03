@@ -129,9 +129,9 @@
       "height": 11
     },
     {
-      "x": 166.34375,
+      "x": 166.421875,
       "y": 861.5,
-      "width": 32.65625,
+      "width": 32.578125,
       "height": 11
     },
     {
@@ -244,11 +244,29 @@
     },
     {
       "x": 277,
-      "y": 238,
+      "y": 240,
       "width": 14.015625,
       "height": 26
     },
     {
+      "x": 277,
+      "y": 273,
+      "width": 143.421875,
+      "height": 12
+    },
+    {
+      "x": 277,
+      "y": 287.5,
+      "width": 27.15625,
+      "height": 12
+    },
+    {
+      "x": 277,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
+    },
+    {
       "x": 468.65625,
       "y": 214,
       "width": 48,
@@ -256,11 +274,29 @@
     },
     {
       "x": 468.65625,
-      "y": 238,
+      "y": 240,
       "width": 13.4375,
       "height": 26
     },
     {
+      "x": 468.65625,
+      "y": 273,
+      "width": 141.921875,
+      "height": 12
+    },
+    {
+      "x": 468.65625,
+      "y": 287.5,
+      "width": 27.15625,
+      "height": 12
+    },
+    {
+      "x": 468.65625,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
+    },
+    {
       "x": 660.328125,
       "y": 214,
       "width": 48,
@@ -268,9 +304,27 @@
     },
     {
       "x": 660.328125,
-      "y": 238,
+      "y": 240,
       "width": 14.484375,
       "height": 26
+    },
+    {
+      "x": 660.328125,
+      "y": 273,
+      "width": 150.03125,
+      "height": 12
+    },
+    {
+      "x": 660.328125,
+      "y": 287.5,
+      "width": 27.15625,
+      "height": 12
+    },
+    {
+      "x": 660.328125,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
     },
     {
       "x": 852,
@@ -280,9 +334,27 @@
     },
     {
       "x": 852,
-      "y": 238,
+      "y": 240,
       "width": 14.484375,
       "height": 26
+    },
+    {
+      "x": 852,
+      "y": 273,
+      "width": 121.109375,
+      "height": 12
+    },
+    {
+      "x": 852,
+      "y": 287.5,
+      "width": 57.1875,
+      "height": 12
+    },
+    {
+      "x": 852,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
     },
     {
       "x": 1043.65625,
@@ -292,9 +364,27 @@
     },
     {
       "x": 1043.65625,
-      "y": 238,
+      "y": 240,
       "width": 14.484375,
       "height": 26
+    },
+    {
+      "x": 1043.65625,
+      "y": 273,
+      "width": 148.953125,
+      "height": 12
+    },
+    {
+      "x": 1043.65625,
+      "y": 287.5,
+      "width": 57.1875,
+      "height": 12
+    },
+    {
+      "x": 1043.65625,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
     },
     {
       "x": 1235.328125,
@@ -304,319 +394,337 @@
     },
     {
       "x": 1235.328125,
-      "y": 238,
+      "y": 240,
       "width": 14.484375,
       "height": 26
     },
     {
+      "x": 1235.328125,
+      "y": 273,
+      "width": 135.28125,
+      "height": 12
+    },
+    {
+      "x": 1235.328125,
+      "y": 287.5,
+      "width": 57.1875,
+      "height": 12
+    },
+    {
+      "x": 1235.328125,
+      "y": 304,
+      "width": 54.75,
+      "height": 12
+    },
+    {
       "x": 1296.671875,
-      "y": 302,
+      "y": 352.75,
       "width": 44,
       "height": 13
     },
     {
       "x": 1347.671875,
-      "y": 302.75,
+      "y": 353.5,
       "width": 19.328125,
       "height": 12
     },
     {
       "x": 1276.671875,
-      "y": 330.5,
+      "y": 381.25,
       "width": 77,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 330.5,
+      "y": 381.25,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 347,
+      "y": 397.75,
       "width": 21.15625,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 363.5,
+      "y": 414.25,
       "width": 8.234375,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 380,
+      "y": 430.75,
       "width": 11,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 396.5,
+      "y": 447.25,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 413,
+      "y": 463.75,
       "width": 11,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 429.5,
+      "y": 480.25,
       "width": 17.875,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 446,
+      "y": 496.75,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 462.5,
+      "y": 513.25,
       "width": 11,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 479,
+      "y": 529.75,
       "width": 14.421875,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 495.5,
+      "y": 546.25,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 512,
+      "y": 562.75,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 528.5,
+      "y": 579.25,
       "width": 22,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 545,
+      "y": 595.75,
       "width": 11,
       "height": 13
     },
     {
       "x": 1372.671875,
-      "y": 561.5,
+      "y": 612.25,
       "width": 22,
       "height": 13
     },
     {
       "x": 1276.671875,
-      "y": 584,
+      "y": 634.75,
       "width": 44,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 584,
+      "y": 634.75,
       "width": 36.421875,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 600.5,
+      "y": 651.25,
       "width": 46.28125,
       "height": 13
     },
     {
       "x": 1276.671875,
-      "y": 623,
+      "y": 673.75,
       "width": 44,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 623,
+      "y": 673.75,
       "width": 42.1875,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 639.5,
+      "y": 690.25,
       "width": 40,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 656,
+      "y": 706.75,
       "width": 46.21875,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 672.5,
+      "y": 723.25,
       "width": 29,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 689,
+      "y": 739.75,
       "width": 44,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 705.5,
+      "y": 756.25,
       "width": 37.46875,
       "height": 13
     },
     {
       "x": 1339.671875,
-      "y": 722,
+      "y": 772.75,
       "width": 11,
       "height": 13
     },
     {
       "x": 262,
-      "y": 361.5,
+      "y": 412.25,
       "width": 137.109375,
       "height": 18
     },
     {
       "x": 411.109375,
-      "y": 355.5,
+      "y": 406.25,
       "width": 296.828125,
       "height": 18
     },
     {
       "x": 273,
-      "y": 401,
+      "y": 451.75,
       "width": 24,
       "height": 15
     },
     {
       "x": 485.0625,
-      "y": 401,
+      "y": 451.75,
       "width": 60,
       "height": 15
     },
     {
       "x": 600.984375,
-      "y": 401,
+      "y": 451.75,
       "width": 60,
       "height": 15
     },
     {
       "x": 273,
-      "y": 438,
+      "y": 488.75,
       "width": 88.171875,
       "height": 15
     },
     {
       "x": 273,
-      "y": 458,
+      "y": 508.75,
       "width": 51.015625,
       "height": 12
     },
     {
       "x": 523.40625,
-      "y": 438,
+      "y": 488.75,
       "width": 19.21875,
       "height": 15
     },
     {
       "x": 639.515625,
-      "y": 438,
+      "y": 488.75,
       "width": 18.890625,
       "height": 15
     },
     {
       "x": 273,
-      "y": 492,
+      "y": 542.75,
       "width": 88.171875,
       "height": 15
     },
     {
       "x": 273,
-      "y": 512,
+      "y": 562.75,
       "width": 52.421875,
       "height": 12
     },
     {
       "x": 520.53125,
-      "y": 492,
+      "y": 542.75,
       "width": 24.96875,
       "height": 15
     },
     {
       "x": 637.328125,
-      "y": 492,
+      "y": 542.75,
       "width": 23.25,
       "height": 15
     },
     {
       "x": 273,
-      "y": 546,
+      "y": 596.75,
       "width": 76.171875,
       "height": 15
     },
     {
       "x": 273,
-      "y": 566,
+      "y": 616.75,
       "width": 52.65625,
       "height": 12
     },
     {
       "x": 523.546875,
-      "y": 546,
+      "y": 596.75,
       "width": 18.9375,
       "height": 15
     },
     {
       "x": 639.515625,
-      "y": 546,
+      "y": 596.75,
       "width": 18.890625,
       "height": 15
     },
     {
       "x": 273,
-      "y": 600,
+      "y": 650.75,
       "width": 76.171875,
       "height": 15
     },
     {
       "x": 273,
-      "y": 620,
+      "y": 670.75,
       "width": 52.8125,
       "height": 12
     },
     {
       "x": 521.65625,
-      "y": 600,
+      "y": 650.75,
       "width": 22.71875,
       "height": 15
     },
     {
       "x": 636.578125,
-      "y": 600,
+      "y": 650.75,
       "width": 24.75,
       "height": 15
     },
     {
       "x": 252,
-      "y": 741.5,
+      "y": 792.25,
       "width": 74.25,
       "height": 11
     },
     {
       "x": 1300.390625,
-      "y": 741.5,
+      "y": 792.25,
       "width": 111.609375,
       "height": 11
     }
@@ -627,7 +735,7 @@
     "deviceScaleFactor": 1
   },
   "route": "inventory-overview",
-  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n库存概览\n库存明细\n补货排期\n利润\n›\n比价\n›\n数据\n›\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.23\n工作台 /库存概览\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nINVENTORY / 库存\n库存概览\n\n统计截止 2026-11-30 · 先看风险，再看明细和补货排期。\n\n查看库存明细\n查看补货排期\n导出排期表\n?\n会断货\n3\n库存偏低\n2\n库存积压\n0\n在途超期\n0\n缺期初\n0\n资料不足\n0\n口径说明\n3 项\n仓库 × 商品可售天数\n红 <5 天 · 琥珀 <14 天 · 蓝 >60 天 · 灰未计算\n商品\t南京示例仓\t芜湖示例仓\n虚构·青柠气泡水\nGOLD-001\n\t3.4\t2.0\n虚构·原味燕麦饮\nGOLD-002\n\t23.5\t13.2\n虚构·低糖豆乳\nGOLD-003\n\t0.9\t0.6\n虚构·坚果礼盒\nGOLD-004\n\t71.5\t36.7\n零售通 · 生意看板\n用同一套口径，看清每一天",
+  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n库存概览\n库存明细\n补货排期\n利润\n›\n比价\n›\n数据\n›\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.25\n工作台 /库存概览\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nINVENTORY / 库存\n库存概览\n\n统计截止 2026-11-30 · 先看风险，再看明细和补货排期。\n\n查看库存明细\n查看补货排期\n导出排期表\n?\n会断货\n3\n口径：可售 < 5 天 · 截至 2026-11-30\n查看明细 →\n库存偏低\n2\n口径：低于安全线 · 截至 2026-11-30\n查看明细 →\n库存积压\n0\n口径：可售 > 60 天 · 截至 2026-11-30\n查看明细 →\n在途超期\n0\n口径：在途超过 5 天 · 截至 2026-11-30\n查看明细 →\n缺期初\n0\n口径：缺期初，周转未计算 · 截至 2026-11-30\n查看明细 →\n资料不足\n0\n口径：缺箱规/价格/销量 · 截至 2026-11-30\n查看明细 →\n口径说明\n3 项\n仓库 × 商品可售天数\n红 <5 天 · 琥珀 <14 天 · 蓝 >60 天 · 灰未计算\n商品\t南京示例仓\t芜湖示例仓\n虚构·青柠气泡水\nGOLD-001\n\t3.4\t2.0\n虚构·原味燕麦饮\nGOLD-002\n\t23.5\t13.2\n虚构·低糖豆乳\nGOLD-003\n\t0.9\t0.6\n虚构·坚果礼盒\nGOLD-004\n\t71.5\t36.7\n零售通 · 生意看板\n用同一套口径，看清每一天",
   "elements": [
     {
       "selector": "body>aside:nth-child(2)>nav:nth-child(3)>button:nth-child(1)",
@@ -1044,9 +1152,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(1)",
-      "tag": "article",
-      "text": "会断货 3",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(1)",
+      "tag": "button",
+      "text": "会断货 3 口径：可售 < 5 天 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1055,7 +1163,7 @@
         "x": 262,
         "y": 200,
         "width": 181.66,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1067,9 +1175,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(2)",
-      "tag": "article",
-      "text": "库存偏低 2",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(2)",
+      "tag": "button",
+      "text": "库存偏低 2 口径：低于安全线 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1078,7 +1186,7 @@
         "x": 453.66,
         "y": 200,
         "width": 181.67,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1090,9 +1198,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(3)",
-      "tag": "article",
-      "text": "库存积压 0",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(3)",
+      "tag": "button",
+      "text": "库存积压 0 口径：可售 > 60 天 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1101,7 +1209,7 @@
         "x": 645.33,
         "y": 200,
         "width": 181.67,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1113,9 +1221,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(4)",
-      "tag": "article",
-      "text": "在途超期 0",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(4)",
+      "tag": "button",
+      "text": "在途超期 0 口径：在途超过 5 天 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1124,7 +1232,7 @@
         "x": 837,
         "y": 200,
         "width": 181.66,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1136,9 +1244,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(5)",
-      "tag": "article",
-      "text": "缺期初 0",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(5)",
+      "tag": "button",
+      "text": "缺期初 0 口径：缺期初，周转未计算 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1147,7 +1255,7 @@
         "x": 1028.66,
         "y": 200,
         "width": 181.67,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1159,9 +1267,9 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>article:nth-child(6)",
-      "tag": "article",
-      "text": "资料不足 0",
+      "selector": "body>div:nth-child(3)>div:nth-child(4)>section:nth-child(12)>section:nth-child(1)>div:nth-child(2)>button:nth-child(6)",
+      "tag": "button",
+      "text": "资料不足 0 口径：缺箱规/价格/销量 · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
@@ -1170,7 +1278,7 @@
         "x": 1220.33,
         "y": 200,
         "width": 181.67,
-        "height": 81
+        "height": 131.75
       },
       "style": {
         "color": "rgb(37, 43, 61)",
@@ -1191,7 +1299,7 @@
       "value": null,
       "box": {
         "x": 1264.67,
-        "y": 296,
+        "y": 346.75,
         "width": 136.33,
         "height": 26.5
       },
@@ -1214,7 +1322,7 @@
       "value": null,
       "box": {
         "x": 262,
-        "y": 359.5,
+        "y": 410.25,
         "width": 137.11,
         "height": 22.5
       },
@@ -1237,7 +1345,7 @@
       "value": null,
       "box": {
         "x": 263,
-        "y": 391,
+        "y": 441.75,
         "width": 212.06,
         "height": 37
       },
@@ -1260,7 +1368,7 @@
       "value": null,
       "box": {
         "x": 475.06,
-        "y": 391,
+        "y": 441.75,
         "width": 115.92,
         "height": 37
       },
@@ -1283,7 +1391,7 @@
       "value": null,
       "box": {
         "x": 590.98,
-        "y": 391,
+        "y": 441.75,
         "width": 115.95,
         "height": 37
       },

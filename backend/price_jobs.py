@@ -82,10 +82,25 @@ class RefreshRunner:
         return self.store.get_job(job_id)
 
     def cancel(self, job_id):
-        with self._lock:
-            self._cancelled.add(job_id)
-        self.store.update_job(job_id, cancelled=1, state="cancelling",
-                              message="正在取消，将在当前页面读取结束后停止…")
+        """Cancel a job without ever leaving a terminal/paused row stuck in 'cancelling'.
+
+        Only a live runner can finish a cancellable job. Paused jobs have no runner,
+        so they are closed immediately; finished jobs are left untouched.
+        """
+        job = self.store.get_job(job_id)
+        if not job:
+            return None
+        state = str(job.get("state") or "")
+        if state in ("running", "cancelling"):
+            with self._lock:
+                self._cancelled.add(job_id)
+            self.store.update_job(job_id, cancelled=1, state="cancelling",
+                                  message="正在取消，将在当前页面读取结束后停止…")
+        elif state.startswith("paused"):
+            with self._lock:
+                self._cancelled.discard(job_id)
+            self.store.finish_job(job_id, "cancelled", "已取消暂停中的任务。")
+        return self.store.get_job(job_id)
 
     def _sleep(self, job_id, seconds):
         """可取消的间隔等待，避免取消后还傻等 3/12 秒。"""

@@ -176,10 +176,12 @@
       : job.state === 'cancelling' ? '正在取消…（当前页面读取结束后停止）' : '正在更新价格';
     const hint = job.state === 'cancelling'
       ? '正在中断当前请求，通常 1–10 秒内结束；无需关闭窗口。'
+      : paused ? '任务已暂停；可取消本次任务，或处理后重新更新。'
       : (job.message ? '' : '每款约 3–15 秒；主站每轮最多 3 条、间隔 12 秒（避免 429）。');
+    const liveMessage = !paused && job.state !== 'cancelling' && job.message ? ' · ' + esc(job.message) : '';
     return '<div class="job-bar ' + (paused ? 'paused' : job.state === 'cancelling' ? 'cancelling' : '') + '">' +
       '<div class="job-text"><strong>' + title + '</strong>' +
-      '<span>' + job.done + ' / ' + job.total + ' · 成功 ' + job.success + ' · 失败 ' + job.failed + (job.message ? ' · ' + esc(job.message) : '') + '</span>' +
+      '<span>' + job.done + ' / ' + job.total + ' · 成功 ' + job.success + ' · 失败 ' + job.failed + liveMessage + '</span>' +
       (hint ? '<small class="job-hint">' + esc(hint) + '</small>' : '') + '</div>' +
       '<div class="job-progress"><i style="width:' + percent + '%"></i></div>' +
       '<div class="job-actions">' +
@@ -677,11 +679,13 @@
         if (!(current.state === 'running' || current.state === 'cancelling')) {
           stopPolling();
           const message = current.state === 'cancelled' ? '更新已取消。'
+            : current.state === 'interrupted' ? '任务已中断，可重新更新。'
+            : current.state === 'failed' ? ('更新失败：' + (current.message || '请重试'))
             : current.state === 'paused_login' ? '更新暂停：需要登录后才能继续。'
             : String(current.state).startsWith('paused') ? ('更新暂停：' + (current.message || '请稍后重试'))
             : '更新完成：成功 ' + current.success + '，失败 ' + current.failed + '，跳过 ' + current.skipped + '。';
           state.notice = '';
-          state.error = false;
+          state.error = current.state === 'failed';
           showTransient(message, current.failed > 0, 30000);
           await loadList();
         }
@@ -770,12 +774,20 @@
       else if (act === 'refresh-all') { await startJob({scope: 'all'}); }
       else if (act === 'cancel-job') {
         if (!state.job) return;
-        state.job.state = 'cancelling';
-        state.notice = '正在取消，正在中断当前请求…';
-        state.error = false;
-        render();
-        try { await api('/api/price/jobs/' + state.job.id + '/cancel', {method: 'POST'}); }
-        catch (error) { state.notice = error.message; state.error = true; render(); }
+        try {
+          const job = await api('/api/price/jobs/' + state.job.id + '/cancel', {method: 'POST'});
+          state.job = job;
+          state.notice = '';
+          state.error = false;
+          if (job.state === 'cancelled') {
+            stopPolling();
+            showTransient('更新已取消。', false, 15000);
+            await loadList();
+          } else if (job.state === 'cancelling') {
+            startPolling();
+          }
+          render();
+        } catch (error) { state.notice = error.message; state.error = true; render(); }
       }
       else if (act === 'delete') {
         if (!confirm('删除该商品？历史价格会在回收期后清除。')) return;

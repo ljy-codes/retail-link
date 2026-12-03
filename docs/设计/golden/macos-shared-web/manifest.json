@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "bed5ce9624c0a89f557d966afb6d6111f8fc35dc",
+  "sourceCommit": "1a4f76692d20ab72a0091ea6415ec0b23ce23406",
   "captureScriptSha256": "ff51c1df3bbbeffddb7656b275f02b899bf2480495a4dc96f5ac9e544fd3697e",
   "seedScriptSha256": "b58a684fef6edacc79fcaae79c3ea47550c255afc5b62d1d057f2871199c11aa",
   "title": "macOS Chromium shared-web visual baseline",
@@ -19,7 +19,7 @@
   "clock": "2026-12-02T02:00:00.000Z",
   "fixtureId": "GOLDEN-20261202-01",
   "fixtureSha256": "9904ad225b141aea561b57ab8dfa35618a6fdd047b41dd8e978f2ce37da42fa4",
-  "sourceWebSha256": "4b4878f749636c3a55fcc3319c00654293d44ab36a5aeb369d4ce2208a641790",
+  "sourceWebSha256": "0707f66f6801a01897d50ad0299f42f32910920ec6ac5e36a29136c4eb8e8737",
   "backend": "unmodified real server.py/backend; isolated fictional stores; test-only price-browser path override",
   "network": "loopback only; no external requests permitted",
   "notifications": "No masks; visible error notification aborts; other transient notifications must expire before capture",
@@ -54,421 +54,421 @@
   "artifacts": [
     {
       "file": "dashboard-light.png",
-      "bytes": 201692,
-      "sha256": "0730f22f52f0ee7fc29c151e5a1a64182aa46e8b8d4f98e4b66cbb0d9d0558ea",
+      "bytes": 202930,
+      "sha256": "955934aaa0621c2bb2ffe1ff58d1ec90a03f79c25172e33bc7fb0671bc337428",
       "page": "dashboard",
       "theme": "light"
     },
     {
       "file": "dashboard-light.dom.json",
-      "bytes": 27308,
-      "sha256": "5a9c8078c01be17e32542e8e593df263dd59e0ff674ff5f34d197d382f1ac7a4",
+      "bytes": 29905,
+      "sha256": "a1f1f43d689c71d05fc1901767682e5e8847958cc1b275c723c5dbef275904cf",
       "page": "dashboard",
       "theme": "light"
     },
     {
       "file": "dashboard-light.txt",
-      "bytes": 1941,
-      "sha256": "a350291412463d923d0b910cab08f29ae7b09ec7559c391b6977467b117bd955",
+      "bytes": 2310,
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963",
       "page": "dashboard",
       "theme": "light"
     },
     {
       "file": "inventory-light.png",
-      "bytes": 101493,
-      "sha256": "d2e655cebcb8751ba658faa8d9151434c9c8ea2f6e9ee54633105fab0368db82",
+      "bytes": 114391,
+      "sha256": "3985696b299aece688174538a71c5ecf40fc624f2d2676bdbeed7fe58c99e72c",
       "page": "inventory",
       "theme": "light"
     },
     {
       "file": "inventory-light.dom.json",
-      "bytes": 31070,
-      "sha256": "d57c049a55e6e68dc3c7f16ddc24a08f91a48638ce178ae13939f5990fa20dd5",
+      "bytes": 33714,
+      "sha256": "135bad30402ce12c677a62929e5a00408b16d4e0ae1173b66f3301ec39b56fac",
       "page": "inventory",
       "theme": "light"
     },
     {
       "file": "inventory-light.txt",
-      "bytes": 1057,
-      "sha256": "10bbe48913a3d752ba8b62510c83b51cc30afec3724a77e6773425e182d8ab07",
+      "bytes": 1457,
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d",
       "page": "inventory",
       "theme": "light"
     },
     {
       "file": "profit-light.png",
-      "bytes": 98737,
-      "sha256": "7d0d6f1e2d3d310e27965fe18bcded62ff6c3459dcdc89c3beb733079c1d75c7",
+      "bytes": 98816,
+      "sha256": "8afc8dc27ce9a3910048f89de40f125f293c6a4adc54d4e1616eb7efdd99f737",
       "page": "profit",
       "theme": "light"
     },
     {
       "file": "profit-light.dom.json",
-      "bytes": 27152,
-      "sha256": "5abfd42c2bc1ab34795e65bce4d215be4a16cce9c675871cfbe23a0db4d2a2c7",
+      "bytes": 27154,
+      "sha256": "fb69a45a0b012f7e13b4dcf8fcb62eb69a4c3508add457d15d83f1367b6cf9c6",
       "page": "profit",
       "theme": "light"
     },
     {
       "file": "profit-light.txt",
       "bytes": 1065,
-      "sha256": "d540bab26452c9c1d43bb60be422641230d6943c0f0b73bf73ebdf33e142f44f",
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2",
       "page": "profit",
       "theme": "light"
     },
     {
       "file": "prices-light.png",
-      "bytes": 126408,
-      "sha256": "40e2b47cc55b853d894826dd44fedca6af2d691cd15565bddfb23d4ead368c9c",
+      "bytes": 130279,
+      "sha256": "232e18d9738b23322e134277172d08ce92e82a10cdee5392b869d343e940de2f",
       "page": "prices",
       "theme": "light"
     },
     {
       "file": "prices-light.dom.json",
-      "bytes": 54319,
-      "sha256": "a000497085d09cdb6918e6010ed625a7d0e9bc8ad815977a0de96b5068ef2cd4",
+      "bytes": 54629,
+      "sha256": "8b7e324a672ba83f01f1665f1c4e71c28b58aa33b4c7d5948607adb600531a64",
       "page": "prices",
       "theme": "light"
     },
     {
       "file": "prices-light.txt",
-      "bytes": 1503,
-      "sha256": "25b59d8f56eab31e20b429c0d09acec14941290d57b40210b017472a41329635",
+      "bytes": 1542,
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f",
       "page": "prices",
       "theme": "light"
     },
     {
       "file": "history-light.png",
-      "bytes": 92338,
-      "sha256": "06d3373d1e4a6c9320bc44b3648c50f8ac482b43d8449fa3326e3117fbd30d94",
+      "bytes": 92409,
+      "sha256": "8eda1b1516f760eb0cf2555d4db098ae3e8c599b0842fe7a8478b97e0f5c98f2",
       "page": "history",
       "theme": "light"
     },
     {
       "file": "history-light.dom.json",
-      "bytes": 28533,
-      "sha256": "6f7f1661fec707a3962e84f3c9a484e7b06f492a967d0a7f79308adbdd4faa54",
+      "bytes": 28535,
+      "sha256": "9495753b200c5337f390760173462607ede9a3e6fae42e3b67d5a804d31bc6ba",
       "page": "history",
       "theme": "light"
     },
     {
       "file": "history-light.txt",
       "bytes": 1115,
-      "sha256": "725032222b5bcbf04e9bc54484a712e5b41f1dc91a3b55c83a88b4f11cd9bff9",
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef",
       "page": "history",
       "theme": "light"
     },
     {
       "file": "settings-light.png",
-      "bytes": 140493,
-      "sha256": "a25910d5f1f8aa01acb3387a96b7b44525ebdc83a120d35090ded3e559ae9d5c",
+      "bytes": 140554,
+      "sha256": "9a69daa9118c48f23b814e55c8a33c36e00865b1114094a136cf4558eca3585f",
       "page": "settings",
       "theme": "light"
     },
     {
       "file": "settings-light.dom.json",
-      "bytes": 33763,
-      "sha256": "ade2f564f0fc405f1d7e4b5665942673f92aadd2390080e818c02568d6f204f8",
+      "bytes": 33765,
+      "sha256": "3f13bef22d4f14cf257b5fb0b7780eeed412c3f44219b9cb67aaf659baeaa110",
       "page": "settings",
       "theme": "light"
     },
     {
       "file": "settings-light.txt",
       "bytes": 2417,
-      "sha256": "c1604874636c5b40a71a663c6c3219d7271a945e75f72fc6f78d06fd3f3a630a",
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9",
       "page": "settings",
       "theme": "light"
     },
     {
       "file": "import-1-light.png",
-      "bytes": 118534,
-      "sha256": "68ed06ce3765bcdb7eb5bc5c656a042993490c981a4f18e6c4535c0428104d1e",
+      "bytes": 118608,
+      "sha256": "e2ab2b533ef1494620808357ce1875f0d3c77f3f3144dca53ae8ebf2262fafab",
       "page": "import-1",
       "theme": "light"
     },
     {
       "file": "import-1-light.dom.json",
-      "bytes": 29654,
-      "sha256": "fe64d6d30810578e4317aa8b6a98d351503bea4347acb4475a66b6939e48b093",
+      "bytes": 29656,
+      "sha256": "a2d71dc3dfd1927f61b4e26cb27f86bec6f220f5d189ca63ede014af74b4c9bf",
       "page": "import-1",
       "theme": "light"
     },
     {
       "file": "import-1-light.txt",
       "bytes": 1371,
-      "sha256": "0837303995c7cd331b402c1ea2e32d0f1a231d861a2a1946587aae6975a98f40",
+      "sha256": "04c1b71287d7fb3187777302c72f100524fddb3e0bbed9390c7b86781c680a8a",
       "page": "import-1",
       "theme": "light"
     },
     {
       "file": "import-2-light.png",
-      "bytes": 135028,
-      "sha256": "eb4ca57ab09451f22d732157b98afa27dd3bb0b860288718cc77786bad29ee13",
+      "bytes": 135088,
+      "sha256": "70b6128fb7ce983ed8e59f381b596443dc32ff1fc5407aac4f6ef0338992a91d",
       "page": "import-2",
       "theme": "light"
     },
     {
       "file": "import-2-light.dom.json",
-      "bytes": 39815,
-      "sha256": "1aee8a43e3d4f2b7db99f1e70b1a02ebf6dc4833c92f4e1d258ad4a1c3c9b5cd",
+      "bytes": 39817,
+      "sha256": "7a9b95cb1ecea2a4156f03433647497fbc16316f2576eb480a35efdfe459abd7",
       "page": "import-2",
       "theme": "light"
     },
     {
       "file": "import-2-light.txt",
       "bytes": 3606,
-      "sha256": "6f0d8633de69ded9dd0409f6bd91a2a24e7c7c2a61e3e0166121e1bdc1564bee",
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0",
       "page": "import-2",
       "theme": "light"
     },
     {
       "file": "import-3-light.png",
-      "bytes": 139555,
-      "sha256": "6b1c1b0f3e56f64bdea4f838e5ea8913190d363ac8dda882e574164875c578d8",
+      "bytes": 139619,
+      "sha256": "74b29f4c2580d14a02bf7576ab3727a628aef21f3ce6782f15e4a4716fb4189b",
       "page": "import-3",
       "theme": "light"
     },
     {
       "file": "import-3-light.dom.json",
-      "bytes": 125325,
-      "sha256": "2ec462131c810cd0163d4d0c056a515b55a6ac0d476d912c4c0084accba7bacd",
+      "bytes": 125327,
+      "sha256": "a1f333b8a1be8411783a7daf3ccff9b13b45af554b5eee28fd1c15c2b2cc5d59",
       "page": "import-3",
       "theme": "light"
     },
     {
       "file": "import-3-light.txt",
       "bytes": 2832,
-      "sha256": "ea186619f8f23df08d850d7db2dcd513a41dd163b90d82e441e0b5564dfe210a",
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b",
       "page": "import-3",
       "theme": "light"
     },
     {
       "file": "import-4-light.png",
-      "bytes": 136799,
-      "sha256": "0f0f937e48e687e98bd8009dfe7527e94f703c15869e765c3b71eed7b0e2859f",
+      "bytes": 136856,
+      "sha256": "669c94935c3ebd7a5453d3d0ee190f641c8c47a60e02be6b90d9ee8f6837f19d",
       "page": "import-4",
       "theme": "light"
     },
     {
       "file": "import-4-light.dom.json",
-      "bytes": 131820,
-      "sha256": "61817e8055e27042bc7f225d50bd4b4568ad72f3253ca5ff901a0c62db60d0ca",
+      "bytes": 131822,
+      "sha256": "27c9c548fcef5f7677f4786679693f84c96583c21db01db00fc6df0f86e1b2d2",
       "page": "import-4",
       "theme": "light"
     },
     {
       "file": "import-4-light.txt",
       "bytes": 2908,
-      "sha256": "f39107ea56e6d83b658df7254801c59f4829aa06df08188ea9a2298a78253be3",
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20",
       "page": "import-4",
       "theme": "light"
     },
     {
       "file": "dashboard-dark.png",
-      "bytes": 202920,
-      "sha256": "eaaa431a158ebf41fa11be8d868cf6f3b8aeb2ae532878c7753f013aa64b3c56",
+      "bytes": 203686,
+      "sha256": "6c7c5a35cf61a14ab0833dfdcc7d7b1f17d676df5c7fc6fb5664636e130bf3ee",
       "page": "dashboard",
       "theme": "dark"
     },
     {
       "file": "dashboard-dark.dom.json",
-      "bytes": 27319,
-      "sha256": "17afe992a36417052cc04aecdbdc343ddae44f590fda4435e502911673c4429b",
+      "bytes": 29915,
+      "sha256": "b6acd506b283ef085b1e58b6f609fb4a4f4338da809a916b5bd3a6b13a86e3d8",
       "page": "dashboard",
       "theme": "dark"
     },
     {
       "file": "dashboard-dark.txt",
-      "bytes": 1941,
-      "sha256": "a350291412463d923d0b910cab08f29ae7b09ec7559c391b6977467b117bd955",
+      "bytes": 2310,
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963",
       "page": "dashboard",
       "theme": "dark"
     },
     {
       "file": "inventory-dark.png",
-      "bytes": 102346,
-      "sha256": "e47009abd52f2646f3954c6fe64135af162961bfe7a7f173b8571e59357ac14c",
+      "bytes": 114980,
+      "sha256": "1f2db7e48965409af08d047443636b4278343a4e3b44dcf81b893298d325a57a",
       "page": "inventory",
       "theme": "dark"
     },
     {
       "file": "inventory-dark.dom.json",
-      "bytes": 31078,
-      "sha256": "f9c9c6b2d5e9d3d5e3286acab44df66b4191dee53ba3efa88c7c5148bf386f00",
+      "bytes": 33722,
+      "sha256": "c7ed6eb8401ac079085a8f735f4aeef03b0357e4d8edb1c2e6185db542ef2ee1",
       "page": "inventory",
       "theme": "dark"
     },
     {
       "file": "inventory-dark.txt",
-      "bytes": 1057,
-      "sha256": "10bbe48913a3d752ba8b62510c83b51cc30afec3724a77e6773425e182d8ab07",
+      "bytes": 1457,
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d",
       "page": "inventory",
       "theme": "dark"
     },
     {
       "file": "profit-dark.png",
-      "bytes": 99300,
-      "sha256": "d28d51b21632ec2530212496d6351806a200c8a249ac8867d7ca2d483d7af666",
+      "bytes": 99357,
+      "sha256": "fc592640da63abb6f2e4a31ff422c1b26460c3ad823fdbbe94454e72354b5b92",
       "page": "profit",
       "theme": "dark"
     },
     {
       "file": "profit-dark.dom.json",
-      "bytes": 27171,
-      "sha256": "2d21c3f37d26ddadd3e75cb1e4521bd1f1a5da85fd189336df0575f54a102cb7",
+      "bytes": 27173,
+      "sha256": "fad7f2d1af7a1056022ed81c79f49d18f010d7a7f1c382d292e3b467711b8e2a",
       "page": "profit",
       "theme": "dark"
     },
     {
       "file": "profit-dark.txt",
       "bytes": 1065,
-      "sha256": "d540bab26452c9c1d43bb60be422641230d6943c0f0b73bf73ebdf33e142f44f",
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2",
       "page": "profit",
       "theme": "dark"
     },
     {
       "file": "prices-dark.png",
-      "bytes": 126974,
-      "sha256": "77977bf5ae6196319ee9b43c9fda4a08a871b90baf4eb8787c51af09690a33e0",
+      "bytes": 130719,
+      "sha256": "033aba781a4f1d39cada345a1ad74299ed582db92849e9995c46e3e1028c9d9e",
       "page": "prices",
       "theme": "dark"
     },
     {
       "file": "prices-dark.dom.json",
-      "bytes": 54361,
-      "sha256": "9cb3fc8399d3b1c7d5be3b40510cc42f95aa50f599516156d5acc35c227cfb6c",
+      "bytes": 54671,
+      "sha256": "37b3ea780a86e4f690784b80cea4bf407dba645068607654d3e9cc8aa43e807f",
       "page": "prices",
       "theme": "dark"
     },
     {
       "file": "prices-dark.txt",
-      "bytes": 1503,
-      "sha256": "25b59d8f56eab31e20b429c0d09acec14941290d57b40210b017472a41329635",
+      "bytes": 1542,
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f",
       "page": "prices",
       "theme": "dark"
     },
     {
       "file": "history-dark.png",
-      "bytes": 92566,
-      "sha256": "ae13cb311aa25754ab43ad9618c9c956f8e0df1c92bbb54457987387be1d466a",
+      "bytes": 92621,
+      "sha256": "f6437dc7ee7423b4e19bc713cc7adcdc11941bcd9b6ae0296dd7892f4feb0be5",
       "page": "history",
       "theme": "dark"
     },
     {
       "file": "history-dark.dom.json",
-      "bytes": 28569,
-      "sha256": "8d8d95fa462e07c472c87059ff7d9e88553f1cd3b57f42945d6a69f631c1dc2f",
+      "bytes": 28571,
+      "sha256": "c533ab1c6269e670dd23a40e9d97baae4dbe4b4133575c20453f1a7efb05f215",
       "page": "history",
       "theme": "dark"
     },
     {
       "file": "history-dark.txt",
       "bytes": 1115,
-      "sha256": "725032222b5bcbf04e9bc54484a712e5b41f1dc91a3b55c83a88b4f11cd9bff9",
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef",
       "page": "history",
       "theme": "dark"
     },
     {
       "file": "settings-dark.png",
-      "bytes": 140775,
-      "sha256": "afdac57c76926b322eda9759b672abf51b4fae68858a7622688fc28f5f280a45",
+      "bytes": 140862,
+      "sha256": "4bc6ff82635c2e485af7f73487888f0044a06829a58cefc1cafd974a637764ee",
       "page": "settings",
       "theme": "dark"
     },
     {
       "file": "settings-dark.dom.json",
-      "bytes": 33797,
-      "sha256": "8d00bc01b17bc46b6a0d38ff976f1c18bdf9d7e182549f2c7eef1d85403b2eb2",
+      "bytes": 33799,
+      "sha256": "535a6b17f81a459d442ec5ae84f0482120f7e2c3a40d09159a7e91d02a4aa9a3",
       "page": "settings",
       "theme": "dark"
     },
     {
       "file": "settings-dark.txt",
       "bytes": 2417,
-      "sha256": "c1604874636c5b40a71a663c6c3219d7271a945e75f72fc6f78d06fd3f3a630a",
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9",
       "page": "settings",
       "theme": "dark"
     },
     {
       "file": "import-1-dark.png",
-      "bytes": 119420,
-      "sha256": "701ade043ad970fe96dc8033702ce5b46d884f92e12635f39a94d55b3f5acdbf",
+      "bytes": 119470,
+      "sha256": "8bf52785a787256e546271db737c7beb14a6185bd4dc8347a1c6bef249bc2d1b",
       "page": "import-1",
       "theme": "dark"
     },
     {
       "file": "import-1-dark.dom.json",
-      "bytes": 29688,
-      "sha256": "0d274cf5ced664505d9792eb2354957c5808fac868e05c9d99ed446923b35631",
+      "bytes": 29690,
+      "sha256": "283ecc9d507cfa026af84a7810d3f0c6e319ec9f73129d680f1b1936eac36455",
       "page": "import-1",
       "theme": "dark"
     },
     {
       "file": "import-1-dark.txt",
       "bytes": 1371,
-      "sha256": "0837303995c7cd331b402c1ea2e32d0f1a231d861a2a1946587aae6975a98f40",
+      "sha256": "04c1b71287d7fb3187777302c72f100524fddb3e0bbed9390c7b86781c680a8a",
       "page": "import-1",
       "theme": "dark"
     },
     {
       "file": "import-2-dark.png",
-      "bytes": 135329,
-      "sha256": "f1f7f44689188ced4f19bd470f3db473450f6d6a16c5aaddb03205a8a44f9f49",
+      "bytes": 135407,
+      "sha256": "170331b07366149ccc00fc99ef7c49a8f84e105f494665e18bc5c0d63a2a32f9",
       "page": "import-2",
       "theme": "dark"
     },
     {
       "file": "import-2-dark.dom.json",
-      "bytes": 39850,
-      "sha256": "bfe200acaf80aaa8601b02620622eeb6add25eded78a0b8cfaf5a2c3f0b0ede0",
+      "bytes": 39852,
+      "sha256": "3339abd5c56411da8bd51e05d6926aebc1a772520c6932c9209d67c934fe831f",
       "page": "import-2",
       "theme": "dark"
     },
     {
       "file": "import-2-dark.txt",
       "bytes": 3606,
-      "sha256": "6f0d8633de69ded9dd0409f6bd91a2a24e7c7c2a61e3e0166121e1bdc1564bee",
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0",
       "page": "import-2",
       "theme": "dark"
     },
     {
       "file": "import-3-dark.png",
-      "bytes": 139492,
-      "sha256": "3b5f65863297e5077c1ea23f285db9ca9652f462bf0fa5dd15d9fbb94b0ba50b",
+      "bytes": 139544,
+      "sha256": "277c8c9c9fc736580a5a971d20d7a207ff97dbec518fb68cba05449d36dd3117",
       "page": "import-3",
       "theme": "dark"
     },
     {
       "file": "import-3-dark.dom.json",
-      "bytes": 125361,
-      "sha256": "350742b0c352d1425f27142c96b819027ba1ad92738c789a6f9d55ed6de69fea",
+      "bytes": 125363,
+      "sha256": "4467bac1d45d870248c79983c83b386c63584fb49d507ca6e0ffead7af999625",
       "page": "import-3",
       "theme": "dark"
     },
     {
       "file": "import-3-dark.txt",
       "bytes": 2832,
-      "sha256": "ea186619f8f23df08d850d7db2dcd513a41dd163b90d82e441e0b5564dfe210a",
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b",
       "page": "import-3",
       "theme": "dark"
     },
     {
       "file": "import-4-dark.png",
-      "bytes": 127060,
-      "sha256": "5fc18a05dc8ac1c28c7c389a6824b49acf4a581f33d48fba31efb24ef7be1b9c",
+      "bytes": 127134,
+      "sha256": "7282793bd06e214cd39c324846e3a5c91b52b0923a7c37ec34985db9f563400f",
       "page": "import-4",
       "theme": "dark"
     },
     {
       "file": "import-4-dark.dom.json",
-      "bytes": 131871,
-      "sha256": "2040e7048e41d6e69e207e1c0a0305c09e506a910c493f58e2dbdef6e1d497a6",
+      "bytes": 131873,
+      "sha256": "cff7e7d8fdef3f41d8956a9573fe24447b0200853911e85a5ca91a0edab56bfc",
       "page": "import-4",
       "theme": "dark"
     },
     {
       "file": "import-4-dark.txt",
       "bytes": 2908,
-      "sha256": "f39107ea56e6d83b658df7254801c59f4829aa06df08188ea9a2298a78253be3",
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20",
       "page": "import-4",
       "theme": "dark"
     }

@@ -8,6 +8,12 @@
 .inv-kpi span{display:block;color:var(--muted);font-size:12px}
 .inv-kpi strong{display:block;font-size:22px;margin-top:4px}
 .inv-kpi.bad strong{color:var(--red)}.inv-kpi.warn strong{color:var(--amber)}.inv-kpi.info strong{color:var(--purple)}
+.inv-kpi{appearance:none;-webkit-appearance:none;text-align:left;font-family:inherit;color:inherit;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:2px;transition:border-color .15s,transform .15s}
+.inv-kpi:hover{border-color:var(--purple);transform:translateY(-1px)}
+.inv-kpi:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.inv-kpi small{display:block;font-size:10px;color:var(--muted);line-height:1.45;margin-top:auto}
+.inv-kpi em{font-style:normal;font-size:10.5px;color:var(--purple);font-weight:600;opacity:0;transition:opacity .15s}
+.inv-kpi:hover em,.inv-kpi:focus-visible em{opacity:1}
 .inv-toolbar{display:flex;gap:8px;align-items:center;margin:10px 0 8px;flex-wrap:wrap}
 .inv-toolbar select{height:34px;border:1px solid var(--line,#e3e9e8);border-radius:8px;padding:0 10px;background:var(--paper);color:inherit}
 .inv-section{font-size:15px;margin:20px 0 8px}

@@ -48,11 +48,15 @@
 
   function summaryCards(data) {
     const s = data.summary || {};
+    const asOf = data.asOf || '—';
     return '<div class="inv-kpis">' + [
-      ['会断货', s.stockout || 0, 'bad'], ['库存偏低', s.lowStock || 0, 'warn'],
-      ['库存积压', s.overstock || 0, 'info'], ['在途超期', s.transitOverdue || 0, 'warn'],
-      ['缺期初', s.missingOpening || 0, 'mute'], ['资料不足', s.uncomputable || 0, 'mute'],
-    ].map(([label, value, tone]) => '<article class="inv-kpi ' + tone + '"><span>' + label + '</span><strong>' + value + '</strong></article>').join('') + '</div>';
+      ['会断货', s.stockout || 0, 'bad', 'stockout', '可售 < 5 天'],
+      ['库存偏低', s.lowStock || 0, 'warn', 'low_stock', '低于安全线'],
+      ['库存积压', s.overstock || 0, 'info', 'overstock', '可售 > 60 天'],
+      ['在途超期', s.transitOverdue || 0, 'warn', 'transit_overdue', '在途超过 5 天'],
+      ['缺期初', s.missingOpening || 0, 'mute', 'abnormal', '缺期初，周转未计算'],
+      ['资料不足', s.uncomputable || 0, 'mute', 'abnormal', '缺箱规/价格/销量'],
+    ].map(([label, value, tone, risk, rule]) => '<button type="button" class="inv-kpi ' + tone + '" data-inv-kpi-risk="' + risk + '"><span>' + label + '</span><strong>' + value + '</strong><small>口径：' + rule + ' · 截至 ' + esc(asOf) + '</small><em>查看明细 →</em></button>').join('') + '</div>';
   }
 
   function caliberNote(items) {
@@ -223,6 +227,12 @@
 
   function bind(root) {
     root.addEventListener('click', event => {
+      const kpi = event.target.closest('[data-inv-kpi-risk]');
+      if (kpi) {
+        state.risk = kpi.dataset.invKpiRisk;
+        window.RetailLinkWorkspace?.activate('inventory-detail');
+        return;
+      }
       const button = event.target.closest('[data-inv]');
       if (button) {
         const act = button.dataset.inv;

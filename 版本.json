@@ -1,13 +1,13 @@
 {
   "name": "零售通",
-  "version": "0.2.23",
+  "version": "0.2.25",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.24",
-  "buildStatus": "macos-dev-build-price-cancel-fast",
-  "releaseDate": "2026-12-01",
+  "pairedWindowsVersion": "0.2.26",
+  "buildStatus": "macos-dev-build-command-metrics-trend",
+  "releaseDate": "2026-12-03",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "比价：取消可在间隔/限速等待中立即生效；缩短单页等待；刷新进度显示当前商品与耗时提示；Windows 0.2.24 待同步",
-  "lastVerifiedMacVersion": "0.2.23",
+  "candidatePurpose": "UI：⌘K 命令面板、指标卡契约、趋势范围/时点/摘要、行动区合并；修复暂停/结束任务点取消后永久卡在 cancelling；Windows 0.2.26 待同步",
+  "lastVerifiedMacVersion": "0.2.25",
   "platform": "mac"
 }

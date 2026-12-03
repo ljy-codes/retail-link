@@ -148,8 +148,10 @@ class PriceAPI:
             job = self.store.get_job(match.group(1))
             return send(job) if job else send({"error": "任务不存在。"}, 404)
         if match and method == "POST" and path.endswith("/cancel"):
-            self.runner.cancel(match.group(1))
-            return send({"cancelling": True})
+            job = self.runner.cancel(match.group(1))
+            if not job:
+                return send({"error": "任务不存在。"}, 404)
+            return send(job)
 
         return False
 

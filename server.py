@@ -45,7 +45,7 @@ def platform_name():
 
 def application_metadata():
     """The packaged app supplies its own platform release metadata."""
-    metadata = {"version": "0.2.1", "platform": platform_name(), "featureLevel": "desktop-4"}
+    metadata = {"version": "0.2.1", "platform": platform_name(), "featureLevel": "desktop-4", "edition": "旗舰版"}
     source = APP_DIR / "版本.json"
     if source.is_file():
         saved = json.loads(source.read_text(encoding="utf-8"))
@@ -542,6 +542,7 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/health":
                 return self.send_json({"app": "零售通", "version": VERSION,
                                        "desktop": DESKTOP_MODE, "platform": PLATFORM, "featureLevel": FEATURE_LEVEL,
+                                       "edition": APP_METADATA.get("edition", ""),
                                        "sampleAvailable": SAMPLE.is_file(),
                                        "defaultDirectory": str(ORIGINAL_DIR),
                                        "defaultExportDirectory": str(export_directory()),

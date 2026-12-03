@@ -9,5 +9,6 @@
   "lastVerifiedWindowsTag": "v0.2.6-windows",
   "candidatePurpose": "UI：⌘K 命令面板、指标卡契约、趋势范围/时点/摘要、行动区合并；修复暂停/结束任务点取消后永久卡在 cancelling；Windows 0.2.26 待同步",
   "lastVerifiedMacVersion": "0.2.25",
-  "platform": "mac"
+  "platform": "mac",
+  "edition": "旗舰版"
 }

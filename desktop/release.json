@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.23",
-  "windowsVersion": "0.2.24",
+  "macVersion": "0.2.25",
+  "windowsVersion": "0.2.26",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -77,9 +77,14 @@
     "cockpit_primary_layout",
     "legacy_dashboard_collapsed",
     "price_cancel_fast",
-    "price_job_progress_hint"
+    "price_job_progress_hint",
+    "command_palette",
+    "metric_card_contract",
+    "trend_explorer",
+    "unified_today_actions"
   ],
-  "pairedMacVersion": "0.2.23",
+  "pairedMacVersion": "0.2.25",
   "lastBuiltWindowsVersion": "0.2.8",
-  "windowsStatus": "reserved-awaiting-windows-adaptation"
+  "windowsStatus": "reserved-awaiting-windows-adaptation",
+  "edition": "旗舰版"
 }

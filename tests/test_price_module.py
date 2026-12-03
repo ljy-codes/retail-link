@@ -173,6 +173,33 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(finished["state"], "cancelled")
         self.assertLess(time.time() - started, 2.0)
 
+    def test_cancel_paused_job_finishes_immediately(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: {"status": "blocked", "message": "占位"}, interval=0)
+        pid = add(self.api.store, "https://x/paused-cancel", "PC")
+        job = self.api.runner.start("manual", [pid])
+        for _ in range(400):
+            current = self.api.store.get_job(job["id"])
+            if str(current["state"]).startswith("paused"):
+                break
+            time.sleep(0.02)
+        self.assertTrue(str(self.api.store.get_job(job["id"])["state"]).startswith("paused"))
+        result = self.api.runner.cancel(job["id"])
+        self.assertEqual(result["state"], "cancelled")
+        self.assertIsNone(self.api.store.active_job())
+
+    def test_cancel_finished_job_keeps_terminal_state(self):
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(2.0), interval=0)
+        pid = add(self.api.store, "https://x/done-cancel", "DC")
+        job = self.api.runner.start("manual", [pid])
+        for _ in range(400):
+            current = self.api.store.get_job(job["id"])
+            if current["state"] == "done":
+                break
+            time.sleep(0.02)
+        self.assertEqual(self.api.store.get_job(job["id"])["state"], "done")
+        result = self.api.runner.cancel(job["id"])
+        self.assertEqual(result["state"], "done")
+
     def test_job_applies_statuses_and_pauses_on_environment_issue(self):
         script = [success(7.7), {"status": "login_required", "message": "需要登录"}, success(1.1)]
         calls = {"n": 0}

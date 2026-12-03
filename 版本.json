@@ -1,12 +1,13 @@
 {
   "name": "零售通",
-  "version": "0.2.23",
+  "version": "0.2.25",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.24",
-  "buildStatus": "shared-source-price-cancel-fast-macos-verified",
-  "releaseDate": "2026-12-01",
+  "pairedWindowsVersion": "0.2.26",
+  "buildStatus": "shared-source-v0.2.25-flagship-macos-verified",
+  "releaseDate": "2026-12-03",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "共享源码：驾驶舱/看板收敛+比价刷新取消与耗时优化；Mac已构建安装验证，Windows 0.2.24 待同步；未推送远端",
-  "lastVerifiedMacVersion": "0.2.23"
+  "candidatePurpose": "共享源码：v0.2.25 旗舰版（UI 检索/指标/趋势、取消失败修复、Windows 交接黄金基线）；Mac 已构建安装验证，Windows 0.2.26 待同步",
+  "lastVerifiedMacVersion": "0.2.25",
+  "edition": "旗舰版"
 }

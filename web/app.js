@@ -37,6 +37,7 @@ window.RetailLinkActions = Object.freeze({
   config: () => openConfig(),
   importWorkbook: () => openImport(),
   showTab: (tab) => { state.wbMoreOpen = true; state.activeTab = tab; render(); },
+  openProduct: (id) => openProduct(id),
 });
 async function api(url, body, method) {
   const options={method:method||(body===undefined?'GET':'POST')};
@@ -641,7 +642,7 @@ render();
 bootWorkspace();
 api('/api/health').then(async data=>{
  state.sampleAvailable=data.sampleAvailable!==false;state.defaultDirectory=data.defaultDirectory||'';state.defaultExportDirectory=data.defaultExportDirectory||'';
- const versionLabel=document.querySelector('#app-version');if(versionLabel)versionLabel.textContent='v'+data.version;
+ const versionLabel=document.querySelector('#app-version');if(versionLabel)versionLabel.textContent='v'+data.version+(data.edition?' · '+data.edition:'');
  if(data.desktop){const stored=await api('/api/preferences');applyImportedPreferences(stored.preferences);desktopPreferencesReady=true;}
  if(!state.result)render();
  window.webkit?.messageHandlers?.retailLinkDesktop?.postMessage({action:'frontendReady'});

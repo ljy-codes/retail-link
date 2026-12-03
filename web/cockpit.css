@@ -130,3 +130,41 @@ i.red{background:var(--ck-red)} i.amber{background:var(--ck-amber)} i.teal{backg
   .ck-score{grid-column:auto}
   .ck-next-card small{white-space:normal}
 }
+
+/* v0.2.25：指标卡契约、趋势探索、统一行动区 */
+.ck-grid{grid-template-columns:1.05fr repeat(3,minmax(0,1fr))}
+.ck-metric{appearance:none;-webkit-appearance:none;text-align:left;font-family:inherit;color:inherit;cursor:pointer;position:relative;transition:border-color .15s,transform .15s}
+.ck-metric:hover{border-color:var(--ck-teal);transform:translateY(-1px)}
+.ck-metric:focus-visible{outline:2px solid var(--ck-teal);outline-offset:2px}
+.ck-kpi-foot{display:block;font-size:10px;color:var(--ck-muted);line-height:1.45;margin-top:auto;padding-top:6px}
+.ck-kpi-go{display:block;font-size:10.5px;color:var(--ck-teal-2);font-weight:600;margin-top:2px;opacity:0;transition:opacity .15s}
+.ck-metric:hover .ck-kpi-go,.ck-metric:focus-visible .ck-kpi-go{opacity:1}
+.ck-trend-tools{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.ck-range{display:flex;gap:2px;background:var(--ck-soft);border:1px solid var(--ck-line);border-radius:7px;padding:2px}
+.ck-range-btn{border:0;background:transparent;color:var(--ck-muted);font-size:10.5px;padding:3px 8px;border-radius:5px;cursor:pointer;font-family:inherit}
+.ck-range-btn:hover:not(:disabled){color:var(--ck-ink)}
+.ck-range-btn.active{background:var(--ck-teal);color:#06241f;font-weight:600}
+.ck-range-btn:disabled{opacity:.4;cursor:not-allowed}
+.ck-trend-wrap{position:relative}
+.ck-guide{stroke:var(--ck-teal);stroke-width:1;stroke-dasharray:3 3;opacity:.55}
+.ck-point{fill:var(--ck-teal);stroke:var(--ck-paper);stroke-width:1.5;pointer-events:none}
+.ck-point.on{fill:var(--ck-teal-2);stroke:var(--ck-paper);stroke-width:2}
+.ck-hit{fill:transparent;cursor:crosshair}
+.ck-trend-foot{display:flex;justify-content:space-between;gap:12px;font-size:10.5px;color:var(--ck-muted);margin-top:4px;flex-wrap:wrap}
+.ck-trend-detail{color:var(--ck-ink);font-weight:600}
+.ck-trend-note{font-size:10px;color:var(--ck-muted);margin-top:4px}
+.ck-tasks{display:grid;gap:12px;background:linear-gradient(120deg,var(--ck-next-bg1),var(--ck-next-bg2));border:1px solid var(--ck-line);border-radius:14px;padding:16px 18px}
+.ck-tasks-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.ck-tasks-head h4{color:var(--ck-score-text);font-size:16px;margin:2px 0 0}
+.ck-tasks-head p{color:var(--ck-score-muted);font-size:11px;margin:3px 0 0}
+.ck-tasks-head .ck-eyebrow{color:var(--ck-score-muted)}
+.ck-tasks-head .ck-link{color:var(--ck-teal-2)}
+.ck-task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ck-task-card{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:11px 13px;color:var(--ck-score-text);text-align:left;cursor:pointer;font-family:inherit}
+.ck-task-card:hover{background:rgba(255,255,255,.12)}
+.ck-task-card>div{flex:1;min-width:0}
+.ck-task-card strong{display:block;font-size:12.5px;font-weight:600;color:var(--ck-score-text)}
+.ck-task-card small{display:block;font-size:10.5px;color:var(--ck-score-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-task-card>span{font-size:11px;color:var(--ck-teal-2);font-weight:600;white-space:nowrap}
+@media(max-width:1200px){.ck-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ck-score{grid-column:span 2}.ck-task-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.ck-grid{grid-template-columns:1fr}.ck-score{grid-column:auto}.ck-trend-tools{align-items:flex-start}.ck-task-card small{white-space:normal}}

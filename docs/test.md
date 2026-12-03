@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-- Python 全量：**397 项，384 通过、13 跳过、0 失败**。
+- Python 全量：**411 项，398 通过、13 跳过、0 失败**。
 - 价格模块：17 项存储/任务/API + 14 项解析通过。
 - 库存模块：5 项排期/导出通过。
 - 利润模块：5 项公式/导出通过。
@@ -89,6 +89,16 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | 单页等待 | 无头浏览器就绪超时 15→10s、429 宽限 2.0→1.2s、稳定等待 1.2→0.8s；虚拟时间预算 12→9s | 通过（价格模块 27 项测试） |
 | 进度提示 | 任务条显示当前商品与"每款约 3–15 秒；主站每轮最多 3 条、间隔 12 秒"；取消时提示"当前页面读取结束后停止" | 通过 |
 
+## 2026-12-03 v0.2.25 UI：检索、指标与趋势
+
+| 项 | 内容 | 结果 |
+| --- | --- | --- |
+| ⌘K 命令面板 | ⌘K/Ctrl+K 打开；页面/动作/当前快照商品；↑↓/Enter/Esc；最近使用；只跳转/打开，不直接执行副作用动作 | 通过（页面跳转、商品 001 打开抽屉、Esc 关闭） |
+| 指标卡契约 | 驾驶舱 4 卡 + 库存 6 卡：值+比较基准+微趋势+口径/截至+查看明细；库存卡点击带入风险筛选 | 通过（库存“会断货”→明细 risk=stockout） |
+| 趋势探索 | 7/30/60 天（数据不足禁用）、时点选中、键盘左右、峰值/低点/变化摘要、缺失断点 | 通过（点击时点详情更新；19 天数据下 30/60 禁用） |
+| 行动区合并 | 删除重复“下一步动作”，统一为“今天先做这几件” | 通过（驾驶舱仅一处行动区） |
+| 取消失败修复 | 暂停/结束任务点取消不再写回 cancelling；暂停任务立即置为 cancelled，结束任务保持原状态；客户端不再乐观改状态、不重复 notice | 通过（新增 2 项后端测试；411 项全量） |
+
 ## 本轮功能验证
 
 | 模块 | 验证内容 | 结果 |
@@ -104,10 +114,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.23-mac-Intel.dmg`，16,110,184 字节，SHA-256 `d2ce70a71298bedb7c40132dc55cee4c411ffbeff895511e7c6d32c0db6f0a86`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.25-mac-Intel.dmg`（旗舰版），16,122,215 字节，SHA-256 `564fd1a5a7b742558f4eb22f01d11973ed65985cb076d155420d4ed120dac8b8`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.23；旧版备份 `/Applications/零售通-升级前-20261201-2109.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动成功：page_loaded 1.41s、frontend_ready 1.56s；`desktop-install.json` 记录 0.2.23 |
+| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.25 旗舰版；旧版备份 `/Applications/零售通-升级前-20261204-0757.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动成功：page_loaded 1.40s、frontend_ready 1.56s；`/api/health` 返回 version=0.2.25、edition=旗舰版 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

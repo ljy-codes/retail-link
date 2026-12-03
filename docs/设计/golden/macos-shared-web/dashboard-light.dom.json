@@ -111,9 +111,9 @@
       "height": 11
     },
     {
-      "x": 166.34375,
+      "x": 131.1875,
       "y": 861.5,
-      "width": 32.65625,
+      "width": 67.8125,
       "height": 11
     },
     {
@@ -255,322 +255,346 @@
       "height": 13
     },
     {
-      "x": 359.984375,
+      "x": 394.015625,
       "y": 375.25,
       "width": 44.390625,
       "height": 40
     },
     {
-      "x": 369.3125,
+      "x": 403.34375,
       "y": 415.25,
       "width": 25.734375,
       "height": 13
     },
     {
-      "x": 297.5625,
+      "x": 300.09375,
       "y": 479.5,
-      "width": 169.25,
+      "width": 232.25,
       "height": 12
     },
     {
-      "x": 313.9375,
+      "x": 379.46875,
       "y": 494.71875,
-      "width": 136.5,
+      "width": 73.5,
       "height": 12
     },
     {
-      "x": 515.390625,
+      "x": 294,
+      "y": 523.9375,
+      "width": 189.0625,
+      "height": 12
+    },
+    {
+      "x": 583.4375,
       "y": 311.25,
       "width": 59.859375,
       "height": 13
     },
     {
-      "x": 515.390625,
+      "x": 583.4375,
       "y": 329.5,
       "width": 50.703125,
       "height": 32
     },
     {
-      "x": 515.390625,
+      "x": 583.4375,
       "y": 366.546875,
       "width": 74.84375,
       "height": 13
     },
     {
-      "x": 727.765625,
+      "x": 583.4375,
+      "y": 500.1875,
+      "width": 209.0625,
+      "height": 12
+    },
+    {
+      "x": 583.4375,
+      "y": 520.6875,
+      "width": 54.75,
+      "height": 12
+    },
+    {
+      "x": 860.625,
       "y": 311.25,
       "width": 46.46875,
       "height": 13
     },
     {
-      "x": 727.765625,
+      "x": 860.625,
       "y": 329.5,
       "width": 86.03125,
       "height": 32
     },
     {
-      "x": 727.765625,
+      "x": 860.625,
       "y": 366.546875,
       "width": 79.03125,
       "height": 13
     },
     {
-      "x": 940.140625,
+      "x": 860.625,
+      "y": 500.1875,
+      "width": 191.34375,
+      "height": 12
+    },
+    {
+      "x": 860.625,
+      "y": 520.6875,
+      "width": 54.75,
+      "height": 12
+    },
+    {
+      "x": 1137.8125,
       "y": 311.25,
       "width": 80.015625,
       "height": 13
     },
     {
-      "x": 940.140625,
+      "x": 1137.8125,
       "y": 329.5,
       "width": 80.6875,
       "height": 32
     },
     {
-      "x": 940.140625,
+      "x": 1137.8125,
       "y": 366.546875,
       "width": 79.03125,
       "height": 13
     },
     {
-      "x": 1152.515625,
-      "y": 311.25,
-      "width": 114.890625,
-      "height": 13
+      "x": 1137.8125,
+      "y": 500.1875,
+      "width": 179.0625,
+      "height": 12
     },
     {
-      "x": 1169.515625,
-      "y": 337.5,
-      "width": 94.90625,
-      "height": 15
-    },
-    {
-      "x": 1169.515625,
-      "y": 363.5,
-      "width": 70.625,
-      "height": 15
-    },
-    {
-      "x": 1169.515625,
-      "y": 389.5,
-      "width": 82.625,
-      "height": 15
-    },
-    {
-      "x": 1152.515625,
-      "y": 489.6875,
-      "width": 59.828125,
-      "height": 13
+      "x": 1137.8125,
+      "y": 520.6875,
+      "width": 54.75,
+      "height": 12
     },
     {
       "x": 294,
-      "y": 552.9375,
+      "y": 581.4375,
       "width": 112.109375,
       "height": 12
     },
     {
       "x": 294,
-      "y": 571.9375,
-      "width": 144,
+      "y": 600.4375,
+      "width": 145.015625,
       "height": 18
     },
     {
       "x": 294,
-      "y": 595.9375,
+      "y": 624.4375,
       "width": 237.5,
       "height": 15
     },
     {
+      "x": 806.734375,
+      "y": 587.4375,
+      "width": 19.703125,
+      "height": 12
+    },
+    {
+      "x": 844.4375,
+      "y": 587.4375,
+      "width": 26.9375,
+      "height": 12
+    },
+    {
+      "x": 889.375,
+      "y": 587.4375,
+      "width": 27.03125,
+      "height": 12
+    },
+    {
       "x": 826.90625,
-      "y": 552.9375,
+      "y": 616.1875,
       "width": 33,
       "height": 13
     },
     {
       "x": 884.90625,
-      "y": 552.9375,
+      "y": 616.1875,
       "width": 42.5,
       "height": 13
     },
     {
-      "x": 321.4503479003906,
-      "y": 804.0213623046875,
-      "width": 22.515625,
-      "height": 10
-    },
-    {
-      "x": 612.95068359375,
-      "y": 804.0213623046875,
+      "x": 320.8800354003906,
+      "y": 832.5213623046875,
       "width": 23.65625,
       "height": 10
     },
     {
+      "x": 613.20849609375,
+      "y": 832.5213623046875,
+      "width": 23.140625,
+      "height": 10
+    },
+    {
       "x": 904.9119873046875,
-      "y": 804.0213623046875,
+      "y": 832.5213623046875,
       "width": 23.875,
       "height": 10
     },
     {
+      "x": 294,
+      "y": 865.1875,
+      "width": 192.734375,
+      "height": 12
+    },
+    {
+      "x": 655.75,
+      "y": 865.1875,
+      "width": 271.65625,
+      "height": 12
+    },
+    {
+      "x": 294,
+      "y": 884.9375,
+      "width": 248.8125,
+      "height": 12
+    },
+    {
       "x": 973.40625,
-      "y": 552.9375,
+      "y": 581.4375,
       "width": 140.1875,
       "height": 12
     },
     {
       "x": 973.40625,
-      "y": 571.9375,
+      "y": 600.4375,
       "width": 146.078125,
       "height": 18
     },
     {
       "x": 973.40625,
-      "y": 595.9375,
+      "y": 624.4375,
       "width": 200,
       "height": 15
     },
     {
       "x": 1106.046875,
-      "y": 622.6875,
+      "y": 651.1875,
       "width": 50,
       "height": 12
     },
     {
       "x": 1267.34375,
-      "y": 622.6875,
+      "y": 651.1875,
       "width": 50,
       "height": 12
     },
     {
       "x": 973.40625,
-      "y": 648.4375,
+      "y": 676.9375,
       "width": 80.34375,
       "height": 13
     },
     {
       "x": 973.40625,
-      "y": 648.4375,
+      "y": 676.9375,
       "width": 58.34375,
       "height": 13
     },
     {
       "x": 1123.890625,
-      "y": 648.4375,
+      "y": 676.9375,
       "width": 14.328125,
       "height": 13
     },
     {
       "x": 1285.3125,
-      "y": 648.4375,
+      "y": 676.9375,
       "width": 14.0625,
       "height": 13
     },
     {
       "x": 973.40625,
-      "y": 680.4375,
+      "y": 708.9375,
       "width": 80.34375,
       "height": 13
     },
     {
       "x": 973.40625,
-      "y": 680.4375,
+      "y": 708.9375,
       "width": 58.34375,
       "height": 13
     },
     {
       "x": 1120.328125,
-      "y": 680.4375,
+      "y": 708.9375,
       "width": 21.453125,
       "height": 13
     },
     {
       "x": 1282.421875,
-      "y": 680.4375,
+      "y": 708.9375,
       "width": 19.84375,
       "height": 13
     },
     {
       "x": 973.40625,
-      "y": 712.4375,
+      "y": 740.9375,
       "width": 69.34375,
       "height": 13
     },
     {
       "x": 1124.734375,
-      "y": 712.4375,
+      "y": 740.9375,
       "width": 12.625,
       "height": 13
     },
     {
       "x": 1286.03125,
-      "y": 712.4375,
+      "y": 740.9375,
       "width": 12.625,
       "height": 13
     },
     {
       "x": 973.40625,
-      "y": 744.4375,
+      "y": 772.9375,
       "width": 69.34375,
       "height": 13
     },
     {
       "x": 1121.453125,
-      "y": 744.4375,
+      "y": 772.9375,
       "width": 19.203125,
       "height": 13
     },
     {
       "x": 1282.0625,
-      "y": 744.4375,
+      "y": 772.9375,
       "width": 20.5625,
       "height": 13
     },
     {
       "x": 984.40625,
-      "y": 773.6875,
+      "y": 802.1875,
       "width": 25.65625,
       "height": 12
     },
     {
       "x": 1033.0625,
-      "y": 773.6875,
+      "y": 802.1875,
       "width": 30.65625,
       "height": 12
     },
     {
       "x": 1086.71875,
-      "y": 773.6875,
+      "y": 802.1875,
       "width": 43.09375,
       "height": 12
     },
     {
       "x": 1152.8125,
-      "y": 773.6875,
+      "y": 802.1875,
       "width": 32.25,
       "height": 12
-    },
-    {
-      "x": 296,
-      "y": 889.4375,
-      "width": 96.140625,
-      "height": 10.5625
-    },
-    {
-      "x": 545,
-      "y": 891.6875,
-      "width": 75,
-      "height": 8.3125
-    },
-    {
-      "x": 835.65625,
-      "y": 891.6875,
-      "width": 137.5,
-      "height": 8.3125
-    },
-    {
-      "x": 1126.328125,
-      "y": 891.6875,
-      "width": 100,
-      "height": 8.3125
     }
   ],
   "viewport": {
@@ -579,7 +603,7 @@
     "deviceScaleFactor": 1
   },
   "route": "dashboard",
-  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n利润\n›\n比价\n›\n数据\n›\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.23\n工作台 /生意看板\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nRETAIL LINK / 今日经营驾驶舱\n2026年12月2日星期三\n全部仓库\n最新快照 · 11-30\n历史\n导出看盘表\n配置\n● 数据健康 39\nOPERATING PULSE\n今天先处理这 7 件事\n\n把“看数据”直接连到“做动作”，每个数字都带时间、来源和可信度。\n\n＋ 导入新文件\n经营健康分\n39\n/ 100\n估算 · 已计入 4 类（数据完整、目标达成、库存健康、利润质量）\n近 7 日销量\n788\n较上周 +20.1%\n现货可售\n18.3 天\n低于安全线 2 款\n毛利率 / 已核算\n32.2%\n待确认口径 2 项\n今日行动 · 优先级队列\n3 款商品预计断货\n2 款库存偏低\n2 项数据待核对\n查看全部 →\nBUSINESS TREND\n销量走势与近期均线\n\n同一时间轴看经营节奏；缺失日期保留断点\n\n日销量\n7 日均线\n11-18\n11-24\n11-30\nINVENTORY HEATMAP\n仓库 × 商品可售天数\n\n颜色代表压力，点格子进入补货排期\n\n南京示例仓\n芜湖示例仓\n虚构·青柠气泡水\n3d\n2d\n虚构·原味燕麦饮\n24d\n13d\n虚构·低糖豆乳\n1d\n1d\n虚构·坚果礼盒\n71d\n37d\n<5 天\n<14 天\n14–60 天\n>60 天\nNEXT ACTIONS\n建议今天完成\n生成补货排期\n库存 → 断货前到货 · 3 款商品预计断货\n立即处理 →\n核对来源文件与数据问题\n看板 → 数据校验 · 2 类待核对\n去核对 →\n导出今日经营简报\n包含口径、来源、风险和待处理项\n导出 →\n详细看盘与数据明细\n商品表 · 数据校验 · 来源 · 目标考核 · 数据健康\n零售通 · 生意看板\n用同一套口径，看清每一天",
+  "text": "零售通\nRETAIL LINK\n零售通工作台\n本机版\n生意看板\n库存\n›\n利润\n›\n比价\n›\n数据\n›\n＋\n\n从看盘开始\n逐步接入日常运营工具\n\n本机工作空间\n数据在本机处理\nv0.2.25 · 旗舰版\n工作台 /生意看板\n外观\n快照\n黄金样例-虚构经营.xlsx · 2026-11-30\n仓库\n全部仓库\n南京示例仓、芜湖示例仓\n在新窗口打开 ↗\n帮助\n 本地运行\n运\nRETAIL LINK / 今日经营驾驶舱\n2026年12月2日星期三\n全部仓库\n最新快照 · 11-30\n历史\n导出看盘表\n配置\n● 数据健康 39\nOPERATING PULSE\n今天先处理这 7 件事\n\n把“看数据”直接连到“做动作”，每个数字都带时间、来源和可信度。\n\n＋ 导入新文件\n经营健康分\n39\n/ 100\n估算 · 已计入 4 类（数据完整、目标达成、库存健康、利润质量）\n口径：按可用指标加权 · 截至 2026-11-30\n近 7 日销量\n788\n较上周 +20.1%\n口径：映射销量（小单位） · 截至 2026-11-30\n查看明细 →\n现货可售\n18.3 天\n低于安全线 2 款\n口径：现货 ÷ 日均销量 · 截至 2026-11-30\n查看明细 →\n毛利率 / 已核算\n32.2%\n待确认口径 2 项\n口径：最近一次核算 · 截至 2026-11-30\n查看明细 →\nBUSINESS TREND\n销量走势与 7 日均线\n\n同一时间轴看经营节奏；缺失日期保留断点\n\n7 天\n30 天\n60 天\n日销量\n7 日均线\n11-24\n11-27\n11-30\n选中 2026-11-30：100 小单位（最新）\n峰值 124（11-25） · 低点 100（11-26） · 较首日 -13.8%\n当前数据仅覆盖 13 天；30/60 天在有更多数据后可用。\nINVENTORY HEATMAP\n仓库 × 商品可售天数\n\n颜色代表压力，点格子进入补货排期\n\n南京示例仓\n芜湖示例仓\n虚构·青柠气泡水\n3d\n2d\n虚构·原味燕麦饮\n24d\n13d\n虚构·低糖豆乳\n1d\n1d\n虚构·坚果礼盒\n71d\n37d\n<5 天\n<14 天\n14–60 天\n>60 天\nTODAY’S PLAN\n今天先做这几件\n\n按风险优先级排序；点击直达处理页\n\n查看全部 →\n3 款商品预计断货\n库存 → 断货前到货\n去处理 →\n2 款库存偏低\n库存 → 查看预警\n去处理 →\n导出今日经营简报\n包含口径、来源、风险和待处理项\n导出 →\n详细看盘与数据明细\n商品表 · 数据校验 · 来源 · 目标考核 · 数据健康\n零售通 · 生意看板\n用同一套口径，看清每一天",
   "elements": [
     {
       "selector": "body>aside:nth-child(2)>nav:nth-child(3)>button:nth-child(1)",
@@ -950,41 +974,18 @@
       }
     },
     {
-      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(3)>article:nth-child(5)>button:nth-child(5)",
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(3)>button:nth-child(2)",
       "tag": "button",
-      "text": "查看全部 →",
+      "text": "近 7 日销量 788 较上周 +20.1% 口径：映射销量（小单位） · 截至 2026-11-30 查看明细 →",
       "role": null,
       "disabled": false,
       "checked": null,
       "value": null,
       "box": {
-        "x": 1152.52,
-        "y": 485.69,
-        "width": 59.83,
-        "height": 21.25
-      },
-      "style": {
-        "color": "rgb(14, 156, 141)",
-        "backgroundColor": "rgba(0, 0, 0, 0)",
-        "fontSize": "11.5px",
-        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
-        "fontWeight": "600",
-        "lineHeight": "17.25px"
-      }
-    },
-    {
-      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(4)>article:nth-child(1)",
-      "tag": "article",
-      "text": "BUSINESS TREND 销量走势与近期均线 同一时间轴看经营节奏；缺失日期保留断点 日销量 7 日均线 11-18 11-24 11-30",
-      "role": null,
-      "disabled": false,
-      "checked": null,
-      "value": null,
-      "box": {
-        "x": 277,
-        "y": 535.94,
-        "width": 667.41,
-        "height": 311.75
+        "x": 567.44,
+        "y": 294.25,
+        "width": 265.19,
+        "height": 256.19
       },
       "style": {
         "color": "rgb(11, 31, 51)",
@@ -993,6 +994,144 @@
         "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
         "fontWeight": "400",
         "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(3)>button:nth-child(3)",
+      "tag": "button",
+      "text": "现货可售 18.3 天 低于安全线 2 款 口径：现货 ÷ 日均销量 · 截至 2026-11-30 查看明细 →",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 844.63,
+        "y": 294.25,
+        "width": 265.19,
+        "height": 256.19
+      },
+      "style": {
+        "color": "rgb(11, 31, 51)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(3)>button:nth-child(4)",
+      "tag": "button",
+      "text": "毛利率 / 已核算 32.2% 待确认口径 2 项 口径：最近一次核算 · 截至 2026-11-30 查看明细 →",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 1121.81,
+        "y": 294.25,
+        "width": 265.17,
+        "height": 256.19
+      },
+      "style": {
+        "color": "rgb(11, 31, 51)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(4)>article:nth-child(1)",
+      "tag": "article",
+      "text": "BUSINESS TREND 销量走势与 7 日均线 同一时间轴看经营节奏；缺失日期保留断点 7 天 30 天 60 天 日销量 7 日均线 11-24 11-27 11-30 选中 2026-11-30：100 小单位（最新） 峰值 124（11-25） · 低点 100（11-26） · 较首日 -13.8% 当前数据仅覆盖 13 天；30/60 天在有更多数据后可用。",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 277,
+        "y": 564.44,
+        "width": 667.41,
+        "height": 350.5
+      },
+      "style": {
+        "color": "rgb(11, 31, 51)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "fontSize": "13px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "19.5px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(4)>article:nth-child(1)>div:nth-child(1)>div:nth-child(2)>div:nth-child(1)>button:nth-child(1)",
+      "tag": "button",
+      "text": "7 天",
+      "role": null,
+      "disabled": false,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 798.73,
+        "y": 583.44,
+        "width": 35.7,
+        "height": 21.75
+      },
+      "style": {
+        "color": "rgb(6, 36, 31)",
+        "backgroundColor": "rgb(18, 184, 166)",
+        "fontSize": "10.5px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "600",
+        "lineHeight": "15.75px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(4)>article:nth-child(1)>div:nth-child(1)>div:nth-child(2)>div:nth-child(1)>button:nth-child(2)",
+      "tag": "button",
+      "text": "30 天",
+      "role": null,
+      "disabled": true,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 836.44,
+        "y": 583.44,
+        "width": 42.94,
+        "height": 21.75
+      },
+      "style": {
+        "color": "rgb(109, 124, 140)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "10.5px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15.75px"
+      }
+    },
+    {
+      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(4)>article:nth-child(1)>div:nth-child(1)>div:nth-child(2)>div:nth-child(1)>button:nth-child(3)",
+      "tag": "button",
+      "text": "60 天",
+      "role": null,
+      "disabled": true,
+      "checked": null,
+      "value": null,
+      "box": {
+        "x": 881.38,
+        "y": 583.44,
+        "width": 43.03,
+        "height": 21.75
+      },
+      "style": {
+        "color": "rgb(109, 124, 140)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "10.5px",
+        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+        "fontWeight": "400",
+        "lineHeight": "15.75px"
       }
     },
     {
@@ -1005,82 +1144,13 @@
       "value": null,
       "box": {
         "x": 956.41,
-        "y": 535.94,
+        "y": 564.44,
         "width": 430.59,
-        "height": 311.75
+        "height": 350.5
       },
       "style": {
         "color": "rgb(11, 31, 51)",
         "backgroundColor": "rgb(255, 255, 255)",
-        "fontSize": "13px",
-        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
-        "fontWeight": "400",
-        "lineHeight": "19.5px"
-      }
-    },
-    {
-      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(5)>button:nth-child(2)",
-      "tag": "button",
-      "text": "生成补货排期 库存 → 断货前到货 · 3 款商品预计断货 立即处理 →",
-      "role": null,
-      "disabled": false,
-      "checked": null,
-      "value": null,
-      "box": {
-        "x": 510,
-        "y": 878.69,
-        "width": 276.66,
-        "height": 60.5
-      },
-      "style": {
-        "color": "rgb(234, 244, 242)",
-        "backgroundColor": "rgba(255, 255, 255, 0.06)",
-        "fontSize": "13px",
-        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
-        "fontWeight": "400",
-        "lineHeight": "19.5px"
-      }
-    },
-    {
-      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(5)>button:nth-child(3)",
-      "tag": "button",
-      "text": "核对来源文件与数据问题 看板 → 数据校验 · 2 类待核对 去核对 →",
-      "role": null,
-      "disabled": false,
-      "checked": null,
-      "value": null,
-      "box": {
-        "x": 800.66,
-        "y": 878.69,
-        "width": 276.67,
-        "height": 60.5
-      },
-      "style": {
-        "color": "rgb(234, 244, 242)",
-        "backgroundColor": "rgba(255, 255, 255, 0.06)",
-        "fontSize": "13px",
-        "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
-        "fontWeight": "400",
-        "lineHeight": "19.5px"
-      }
-    },
-    {
-      "selector": "body>div:nth-child(3)>main:nth-child(3)>div:nth-child(1)>section:nth-child(1)>div:nth-child(5)>button:nth-child(4)",
-      "tag": "button",
-      "text": "导出今日经营简报 包含口径、来源、风险和待处理项 导出 →",
-      "role": null,
-      "disabled": false,
-      "checked": null,
-      "value": null,
-      "box": {
-        "x": 1091.33,
-        "y": 878.69,
-        "width": 276.66,
-        "height": 60.5
-      },
-      "style": {
-        "color": "rgb(234, 244, 242)",
-        "backgroundColor": "rgba(255, 255, 255, 0.06)",
         "fontSize": "13px",
         "fontFamily": "-apple-system, \"system-ui\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
         "fontWeight": "400",

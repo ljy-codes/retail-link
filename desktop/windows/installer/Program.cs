@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -78,22 +79,17 @@ internal static class Program
         var payloadBytes = EstimatePayloadBytes(payload);
         var installDirectory = ValidateInstallDirectory(options.InstallDirectory, payloadBytes);
         var registered = ExistingInstallDirectory();
-        if (!string.IsNullOrWhiteSpace(registered)
-            && Directory.Exists(registered)
-            && !SamePath(registered, installDirectory))
+        if (!string.IsNullOrWhiteSpace(registered) && Directory.Exists(registered))
         {
             throw new InvalidOperationException(
-                $"零售通已安装在：{registered}\n\n为避免产生第二个无提示安装，请选择该目录继续升级，或先从原目录卸载后再迁移。");
+                $"零售通已安装在：{registered}\n\n本期只支持全新安装。请先在 Windows 设置中卸载旧应用，再重新安装。");
         }
 
         EnsureApplicationStopped();
-        InstallDirectoryGuard.VerifyExistingDirectoryCanBeReplaced(installDirectory);
         payload.Position = 0;
         var parent = Path.GetDirectoryName(installDirectory)
             ?? throw new InvalidOperationException("安装目录无效。");
         var staging = Path.Combine(parent, $".零售通-安装-{Guid.NewGuid():N}");
-        var backup = Path.Combine(parent, $".零售通-旧版-{Guid.NewGuid():N}");
-        var hadPrevious = Directory.Exists(installDirectory);
         try
         {
             Directory.CreateDirectory(staging);
@@ -106,47 +102,20 @@ internal static class Program
                 return new InstallResult(installDirectory, metadata.GetValueOrDefault("version", ""));
             }
 
-            if (hadPrevious)
+            if (Directory.Exists(installDirectory))
             {
-                try
-                {
-                    Directory.Move(installDirectory, backup);
-                }
-                catch (Exception error)
+                if (Directory.EnumerateFileSystemEntries(installDirectory).Any())
                 {
                     throw new InvalidOperationException(
-                        $"安装位置不可替换：{installDirectory}\n\n" +
-                        "失败阶段：安装前目录占用/权限检查。\n" +
-                        $"原因：{error.Message}\n\n" +
-                        "请关闭占用该目录的程序，或选择其他目录。",
-                        error);
+                        $"安装位置非空，本期只支持全新安装：{installDirectory}\n\n请选择空目录，或先卸载该目录中的零售通。");
                 }
+                Directory.Delete(installDirectory);
             }
-            try
-            {
-                Directory.Move(staging, installDirectory);
-            }
-            catch (Exception error)
-            {
-                if (Directory.Exists(backup) && !Directory.Exists(installDirectory))
-                {
-                    Directory.Move(backup, installDirectory);
-                }
-                throw new InvalidOperationException(
-                    $"新版文件无法落位：{installDirectory}\n\n" +
-                    $"原因：{error.Message}\n\n" +
-                    "旧版已尝试恢复；请关闭占用该目录的程序后重试，或选择其他目录。",
-                    error);
-            }
-
+            Directory.Move(staging, installDirectory);
             ApplyShortcutChoices(installDirectory, options);
             if (!options.NoRegistry)
             {
                 RegisterUninstall(installDirectory, metadata);
-            }
-            if (Directory.Exists(backup))
-            {
-                Directory.Delete(backup, recursive: true);
             }
             return new InstallResult(installDirectory, metadata.GetValueOrDefault("version", ""));
         }
@@ -155,10 +124,6 @@ internal static class Program
             if (Directory.Exists(staging))
             {
                 Directory.Delete(staging, recursive: true);
-            }
-            if (Directory.Exists(backup) && !Directory.Exists(installDirectory))
-            {
-                Directory.Move(backup, installDirectory);
             }
             throw;
         }
@@ -407,7 +372,7 @@ internal static class Program
                      Path.Combine("app", "web", "index.html"),
                      Path.Combine("app", "使用说明.html"),
                      Path.Combine("app", "版本.json"),
-                     "uninstall.ps1",
+                     Path.Combine("uninstall", "uninstall.ps1"),
                  })
         {
             if (!File.Exists(Path.Combine(directory, relative)))
@@ -440,7 +405,12 @@ internal static class Program
     private static void RegisterUninstall(string installDirectory, Dictionary<string, string> metadata)
     {
         var executable = Path.Combine(installDirectory, ApplicationExecutable);
-        var script = Path.Combine(installDirectory, "uninstall.ps1");
+        var script = Path.Combine(installDirectory, "uninstall", "uninstall.ps1");
+        if (!File.Exists(script))
+        {
+            throw new InvalidOperationException("卸载脚本缺失，安装已中止。");
+        }
+        var manifest = WriteInstallManifest(installDirectory, metadata);
         var uninstall = $"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{script}\"";
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey, writable: true)
             ?? throw new InvalidOperationException("无法写入当前用户卸载信息。");
@@ -449,11 +419,57 @@ internal static class Program
         key.SetValue("Publisher", Publisher, RegistryValueKind.String);
         key.SetValue("DisplayIcon", $"\"{executable}\",0", RegistryValueKind.String);
         key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
+        key.SetValue("InstallManifest", manifest, RegistryValueKind.String);
         key.SetValue("UninstallString", uninstall, RegistryValueKind.String);
         key.SetValue("QuietUninstallString", uninstall + " -Mode Normal -Yes", RegistryValueKind.String);
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         key.SetValue("EstimatedSize", DirectorySizeKb(installDirectory), RegistryValueKind.DWord);
+    }
+
+    private static string WriteInstallManifest(string installDirectory, Dictionary<string, string> metadata)
+    {
+        var root = Path.GetFullPath(installDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var files = new List<object>();
+        foreach (var path in Directory.EnumerateFiles(installDirectory, "*", SearchOption.AllDirectories)
+                     .OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
+        {
+            var relative = Path.GetRelativePath(installDirectory, path).Replace('\\', '/');
+            if (string.Equals(relative, "install-manifest.json", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (IsLink(path))
+            {
+                throw new InvalidOperationException($"安装目录包含链接文件，已中止：{relative}");
+            }
+            var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+            files.Add(new { path = relative, bytes = new FileInfo(path).Length, sha256 = hash });
+        }
+        var manifest = new
+        {
+            schemaVersion = 1,
+            name = DisplayName,
+            version = metadata.GetValueOrDefault("version", ""),
+            installLocation = installDirectory,
+            files,
+        };
+        var target = Path.Combine(installDirectory, "install-manifest.json");
+        File.WriteAllText(target, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }),
+            new UTF8Encoding(false));
+        return target;
+    }
+
+    private static bool IsLink(string path)
+    {
+        try
+        {
+            return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        }
+        catch
+        {
+            return true;
+        }
     }
 
     private static int DirectorySizeKb(string directory)

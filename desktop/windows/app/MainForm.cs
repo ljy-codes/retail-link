@@ -143,6 +143,18 @@ internal sealed class MainForm : Form
         _quit.Visible = false;
         _startupWatch.Restart();
         _startupRunId = Guid.NewGuid().ToString("N")[..8];
+        // Data 身份守卫：必须先于启动 Python、创建 WebView2 用户目录和写日志。
+        try
+        {
+            DataIdentity.EnsureOwned(RuntimeLocations.Create().Data, _version);
+        }
+        catch (Exception guardError)
+        {
+            ShowLoading("本地数据目录不可用", guardError.Message, failed: true);
+            _retry.Enabled = true;
+            _startupRunning = false;
+            return;
+        }
         _navigationCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _frontendReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         // 记录启动阶段、实际耗时、失败原因和运行标识，供菜单“显示启动诊断”读取。
@@ -559,10 +571,18 @@ internal sealed class MainForm : Form
     {
         try
         {
-            var script = Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+            var script = Path.Combine(AppContext.BaseDirectory, "uninstall", "uninstall.ps1");
             if (!File.Exists(script))
             {
-                throw new FileNotFoundException("未找到卸载脚本。");
+                var legacy = Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
+                if (File.Exists(legacy))
+                {
+                    script = legacy;
+                }
+                else
+                {
+                    throw new FileNotFoundException("未找到卸载脚本。");
+                }
             }
             var start = new ProcessStartInfo("powershell.exe")
             {

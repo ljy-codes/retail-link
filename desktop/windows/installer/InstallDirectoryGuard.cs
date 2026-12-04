@@ -38,21 +38,10 @@ internal static class InstallDirectoryGuard
             return;
         }
 
-        if (!IsRetailLinkInstallDirectory(directory))
-        {
-            var parent = Path.GetDirectoryName(directory);
-            var suggested = string.IsNullOrWhiteSpace(parent)
-                ? directory
-                : Path.Combine(parent, DisplayName);
-            throw new InvalidOperationException(
-                $"安装位置不可用：{directory}\n\n" +
-                "该目录已经存在且包含其他文件，或者不是零售通安装目录。\n" +
-                "为避免覆盖、搬移或删除已有文件，安装器不会继续。\n\n" +
-                "请点击“浏览…”选择一个新的空文件夹，或直接输入一个尚不存在的目录，例如：\n" +
-                suggested);
-        }
-
-        VerifyDirectoryWritable(directory);
+        throw new InvalidOperationException(
+            $"安装位置非空：{directory}\n\n" +
+            "本期只支持全新安装，不能覆盖、搬移或删除已有文件。\n\n" +
+            "请选择一个新的空文件夹，或直接输入一个尚不存在的目录。");
     }
 
     internal static void VerifyExistingDirectoryCanBeReplaced(string directory)

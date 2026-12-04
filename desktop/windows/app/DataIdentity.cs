@@ -1,0 +1,136 @@
+using System.Text.Json;
+
+namespace RetailLink.Windows;
+
+/// <summary>
+/// 启动前的 Data 身份守卫：只接管不存在、为空或已关联到当前安装目录的 Data 目录。
+/// 任何未知的非空 Data 都只报告冲突位置，不扫描、不迁移、不修改。
+/// </summary>
+internal static class DataIdentity
+{
+    private const string FileName = "desktop-install.json";
+    private const string IdentityName = "零售通";
+    private const string IdentityPlatform = "windows";
+
+    internal static void EnsureOwned(string dataDirectory, string version)
+    {
+        var data = Path.GetFullPath(dataDirectory);
+        RejectReparsePoints(data);
+
+        if (!Directory.Exists(data))
+        {
+            CreateIdentity(data, version);
+            return;
+        }
+
+        bool empty;
+        try
+        {
+            empty = !Directory.EnumerateFileSystemEntries(data).Any();
+        }
+        catch (Exception error)
+        {
+            throw Conflict(data, $"无法检查目录内容：{error.Message}");
+        }
+
+        if (empty)
+        {
+            CreateIdentity(data, version);
+            return;
+        }
+
+        var identityPath = Path.Combine(data, FileName);
+        if (!File.Exists(identityPath))
+        {
+            throw Conflict(data, $"目录中没有安装关联文件 {FileName}。");
+        }
+
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(File.ReadAllText(identityPath, System.Text.Encoding.UTF8));
+        }
+        catch (Exception error)
+        {
+            throw Conflict(data, $"安装关联文件无效：{error.Message}");
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("name", out var name)
+                || name.ValueKind != JsonValueKind.String
+                || name.GetString() != IdentityName
+                || !root.TryGetProperty("platform", out var platform)
+                || platform.ValueKind != JsonValueKind.String
+                || !string.Equals(platform.GetString(), IdentityPlatform, StringComparison.OrdinalIgnoreCase))
+            {
+                throw Conflict(data, "安装关联文件不属于零售通 Windows 版。");
+            }
+
+            if (!root.TryGetProperty("installLocation", out var location)
+                || location.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(location.GetString()))
+            {
+                throw Conflict(data, "安装关联文件缺少安装位置记录。");
+            }
+
+            var recorded = Normalize(location.GetString()!);
+            var current = Normalize(AppContext.BaseDirectory);
+            if (!string.Equals(recorded, current, StringComparison.OrdinalIgnoreCase))
+            {
+                throw Conflict(data, $"该目录关联的安装位置是：{recorded}\n当前运行位置是：{current}");
+            }
+        }
+
+        WriteIdentity(identityPath, version);
+    }
+
+    private static void CreateIdentity(string data, string version)
+    {
+        Directory.CreateDirectory(data);
+        WriteIdentity(Path.Combine(data, FileName), version);
+    }
+
+    private static void WriteIdentity(string path, string version)
+    {
+        var value = new
+        {
+            name = IdentityName,
+            platform = IdentityPlatform,
+            version,
+            installLocation = Normalize(AppContext.BaseDirectory),
+            updatedAt = DateTimeOffset.Now.ToString("O"),
+        };
+        var json = JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true });
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, json, new System.Text.UTF8Encoding(false));
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    private static void RejectReparsePoints(string data)
+    {
+        string? current = data;
+        while (!string.IsNullOrEmpty(current))
+        {
+            if (Directory.Exists(current)
+                && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new InvalidOperationException(
+                    $"本地数据目录路径包含链接或重解析点：{current}\n\n" +
+                    "为防止越界写入，零售通不会启动。请改用普通本地目录。");
+            }
+            current = Path.GetDirectoryName(current);
+        }
+    }
+
+    private static string Normalize(string path) =>
+        Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+    private static InvalidOperationException Conflict(string data, string reason) =>
+        new($"本地数据目录已存在，但不属于当前安装，零售通不会启动。\n\n" +
+            $"冲突位置：{data}\n{reason}\n\n" +
+            "为避免误改或误删其他程序的数据，零售通不会扫描、迁移或修改该目录。\n" +
+            "请先备份并移走该目录，然后点击“重新启动”。");
+}

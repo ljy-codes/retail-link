@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$InstallDir = '',
     [ValidateSet('Prompt', 'Normal', 'Complete')]
     [string]$Mode = 'Prompt',
@@ -83,6 +83,73 @@ function Get-RegisteredInstallDirectory {
         return [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables([string]$registered))
     }
     return $null
+}
+
+function Get-InstallManifest {
+    param([string]$InstallDirectory)
+    $manifestPath = $null
+    try {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($registryUninstallPath, $false)
+        if ($null -ne $key) {
+            $manifestPath = $key.GetValue('InstallManifest', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            $key.Close()
+        }
+    } catch {}
+    if ([string]::IsNullOrWhiteSpace([string]$manifestPath)) {
+        $manifestPath = Join-Path $InstallDirectory 'install-manifest.json'
+    }
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { return $null }
+    try {
+        $data = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    } catch { return $null }
+    if ($null -eq $data -or [string]$data.name -ne $applicationName -or [string]::IsNullOrWhiteSpace([string]$data.installLocation)) { return $null }
+    $declared = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables([string]$data.installLocation)).TrimEnd('\')
+    $actual = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
+    if (-not [string]::Equals($declared, $actual, [System.StringComparison]::OrdinalIgnoreCase)) { return $null }
+    return $data
+}
+
+function Remove-ManifestFiles {
+    param([string]$InstallDirectory, $Manifest)
+    $root = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\') + '\'
+    foreach ($entry in @($Manifest.files)) {
+        $relative = [string]$entry.path
+        if ([string]::IsNullOrWhiteSpace($relative) -or [IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)') {
+            Add-Result 'Failed' "清单包含不安全路径：$relative"
+            continue
+        }
+        $full = [IO.Path]::GetFullPath((Join-Path $InstallDirectory ($relative -replace '/', '\')))
+        if (-not $full.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+            Add-Result 'Failed' "清单路径越界：$relative"
+            continue
+        }
+        if (Test-Path -LiteralPath $full) {
+            Move-ToRecoverableLocation -Path $full -Label "程序文件：$relative"
+        }
+    }
+    $manifestPath = Join-Path $InstallDirectory 'install-manifest.json'
+    if (Test-Path -LiteralPath $manifestPath) {
+        Move-ToRecoverableLocation -Path $manifestPath -Label '安装清单'
+    }
+    Get-ChildItem -LiteralPath $InstallDirectory -Directory -Recurse -Force -ErrorAction SilentlyContinue |
+        Sort-Object { $_.FullName.Length } -Descending |
+        ForEach-Object {
+            try {
+                if (@(Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+                    Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+                }
+            } catch {}
+        }
+    try {
+        if (@(Get-ChildItem -LiteralPath $InstallDirectory -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+            Remove-Item -LiteralPath $InstallDirectory -Force -ErrorAction SilentlyContinue
+            Add-Result 'Deleted' '空的程序目录'
+        } else {
+            Add-Result 'Retained' '程序目录中的未知文件（未在安装清单内）'
+        }
+    } catch {
+        Add-Result 'Failed' "清理空程序目录：$($_.Exception.Message)"
+    }
 }
 
 function Move-ToRecoverableLocation {
@@ -398,6 +465,14 @@ if (-not (Test-Path -LiteralPath $resolvedInstall -PathType Container)) {
     Add-Result 'Failed' "安装目录不存在：$resolvedInstall"
 }
 
+$installManifest = Get-InstallManifest -InstallDirectory $resolvedInstall
+if ($null -eq $installManifest) {
+    [System.Windows.Forms.MessageBox]::Show(
+        "安装清单缺失或与本机安装不一致，已停止卸载。`n`n不会根据目录内容猜测删除。请从 Windows 设置重新安装后再卸载。",
+        '卸载未开始', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+    exit 1
+}
+
 if ($Mode -eq 'Prompt' -and -not $Yes) {
     $selected = Show-ScopeForm -ResolvedInstall $resolvedInstall
     if ($null -eq $selected) { exit 0 }
@@ -434,26 +509,23 @@ if (Test-Path -LiteralPath $uninstallKey) {
 if ($script:selectedMode -eq 'Complete' -and (Test-Path -LiteralPath $applicationData -PathType Container)) {
     # Exact allowlist. Never select the operations/writeback parent directories.
     $completeTargets = @(
-        'preferences.json',
         'history',
         'history_deleted',
-        'import_sessions',
         'daily.sqlite3',
         'daily.sqlite3-wal',
         'daily.sqlite3-shm',
+        'preferences.json',
         'import_templates.json',
-        'operation.sqlite3',
-        'operation.sqlite3-wal',
-        'operation.sqlite3-shm',
-        '操作日志.jsonl',
-        'templates.json',
-        'WebView2',
-        '缓存',
-        '日志',
+        'import_sessions',
+        'dataset_templates.json',
+        'format_baselines.json',
+        'desktop_onboarding.json',
+        'desktop-install.json',
         'logs',
         'operations\state.json',
         'writeback\settings.json',
-        'writeback\templates.json'
+        'writeback\templates.json',
+        'WebView2'
     )
     foreach ($relative in $completeTargets) {
         $target = Join-Path $applicationData $relative
@@ -473,7 +545,7 @@ if ($script:selectedMode -eq 'Complete' -and (Test-Path -LiteralPath $applicatio
 }
 
 if (Test-Path -LiteralPath $resolvedInstall -PathType Container) {
-    Move-ToRecoverableLocation -Path $resolvedInstall -Label '程序目录' -Directory
+    Remove-ManifestFiles -InstallDirectory $resolvedInstall -Manifest $installManifest
 }
 
 foreach ($item in $script:retained) { Write-UninstallRecord "已保留：$item" }

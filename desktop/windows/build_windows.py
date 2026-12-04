@@ -237,7 +237,8 @@ def build_payload(version, app_publish, runtime_zip, site_packages):
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     prepare_runtime(runtime_zip, site_packages, payload / "runtime")
     uninstaller_source = WINDOWS / "uninstall" / "uninstall.ps1"
-    uninstaller_target = payload / "uninstall.ps1"
+    uninstaller_target = payload / "uninstall" / "uninstall.ps1"
+    uninstaller_target.parent.mkdir(parents=True, exist_ok=True)
     uninstaller_target.write_bytes(powershell_script_bytes(uninstaller_source))
     shutil.copystat(uninstaller_source, uninstaller_target)
     shared.validate_payload(payload)
@@ -402,67 +403,28 @@ def publish(delivery, installer):
     return destination
 
 
-def write_icon(path):
+def verify_icon(path):
     shared.check_destination(path)
-    size = 256
-    pixels = bytearray([0, 0, 0, 0] * size * size)
-
-    def set_pixel(x, y, color):
-        if 0 <= x < size and 0 <= y < size:
-            index = (y * size + x) * 4
-            pixels[index:index + 4] = bytes(color)
-
-    def rectangle(x0, y0, x1, y1, radius, color):
-        for y in range(max(0, y0), min(size, y1 + 1)):
-            for x in range(max(0, x0), min(size, x1 + 1)):
-                cx = min(max(x, x0 + radius), x1 - radius)
-                cy = min(max(y, y0 + radius), y1 - radius)
-                if (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2:
-                    set_pixel(x, y, color)
-
-    # A light rounded tile with a strong red rising line remains legible at the
-    # 16 px sizes used by Explorer, the taskbar and the Start menu.
-    rectangle(13, 18, 243, 247, 50, (45, 12, 18, 48))
-    rectangle(12, 12, 243, 241, 50, (218, 38, 57, 255))
-    rectangle(23, 23, 232, 230, 40, (255, 248, 245, 255))
-
-    for x0, x1, top, color in (
-        (48, 69, 158, (248, 205, 211, 255)),
-        (84, 105, 133, (244, 179, 188, 255)),
-        (120, 141, 146, (239, 151, 164, 255)),
-        (156, 177, 104, (230, 112, 129, 255)),
-        (192, 213, 78, (218, 38, 57, 255)),
-    ):
-        rectangle(x0, top, x1, 203, 8, color)
-
-    points = ((48, 184), (82, 151), (128, 128), (170, 84), (210, 58))
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        steps = max(abs(x1 - x0), abs(y1 - y0))
-        for step in range(steps + 1):
-            x = round(x0 + (x1 - x0) * step / steps)
-            y = round(y0 + (y1 - y0) * step / steps)
-            rectangle(x - 7, y - 7, x + 7, y + 7, 7, (210, 35, 54, 255))
-    for x, y in points:
-        rectangle(x - 10, y - 10, x + 10, y + 10, 10, (255, 248, 245, 255))
-        rectangle(x - 6, y - 6, x + 6, y + 6, 6, (210, 35, 54, 255))
-
-    raw = bytearray()
-    for row in range(size):
-        raw.append(0)
-        raw.extend(pixels[row * size * 4:(row + 1) * size * 4])
-
-    def chunk(kind, data):
-        return (struct.pack(">I", len(data)) + kind + data
-                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
-
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-           + chunk(b"IEND", b""))
-    ico = (struct.pack("<HHH", 0, 1, 1)
-           + struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 22)
-           + png)
-    path.write_bytes(ico)
+    data = path.read_bytes()
+    expected = "8ec24664d2f69f78d3a860eea68a5ab2c37b6355f53c5fe7ae803db97ecdb314"
+    digest = __import__("hashlib").sha256(data).hexdigest()
+    if digest != expected:
+        raise ValueError(f"RetailLink.ico 哈希不符：{digest}")
+    if len(data) < 6:
+        raise ValueError("RetailLink.ico 头部无效。")
+    reserved, kind, count = struct.unpack_from("<HHH", data, 0)
+    if (reserved, kind, count) != (0, 1, 7):
+        raise ValueError("RetailLink.ico 必须包含 7 帧。")
+    sizes = set()
+    for index in range(count):
+        offset = 6 + index * 16
+        width = data[offset] or 256
+        height = data[offset + 1] or 256
+        if width != height:
+            raise ValueError("RetailLink.ico 帧必须为正方形。")
+        sizes.add(width)
+    if sizes != {16, 24, 32, 48, 64, 128, 256}:
+        raise ValueError(f"RetailLink.ico 尺寸帧不符：{sorted(sizes)}")
 
 
 def clean_build():
@@ -478,11 +440,8 @@ def main():
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--delivery-dir", type=Path, default=shared.default_delivery_dir(ROOT, "Windows"))
     parser.add_argument("--keep-build", action="store_true")
-    parser.add_argument("--write-icon-only", action="store_true")
     args = parser.parse_args()
-    write_icon(WINDOWS / "RetailLink.ico")
-    if args.write_icon_only:
-        return
+    verify_icon(WINDOWS / "RetailLink.ico")
 
     shared.check_destination(BUILD)
     BUILD.mkdir(parents=True, exist_ok=True)

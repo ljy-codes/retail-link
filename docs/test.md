@@ -173,3 +173,25 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | 文档/脚本检查 | Markdown 代码围栏成对、相对文件链接存在；两脚本语法检查通过；ICO 示例改用 .NET 二进制读取，无新增 PowerShell 7 依赖 |
 | 未执行 | Windows 构建、PowerShell 原生执行、安装/卸载、WebView2 与 DPI 实机；本轮结果不代表这些项目通过 |
 | 待确认 | 上级规格尚未定义静默安装的开始菜单快捷方式默认值/参数，手册要求登记差异，未擅自设定默认行为；图形安装的两项独立选择按既定要求执行 |
+
+## 2026-12-04 Windows 第一批实机验收（图标/全新安装/清单卸载/Data 守卫）
+
+本轮在 Windows 11（192.168.1.103）实机完成第一批代码的构建、安装、卸载与启动验收，并补上 Data 身份守卫与两处缺陷修复。图形界面用计划任务在登录用户会话（session 1）运行，截图取证；SSH 为 session 0，不能直接截屏或稳定运行 WebView2。
+
+| 项目 | 结果 |
+| --- | --- |
+| 源码同步 | Mac `tar/scp` → Windows `robocopy /MIR`；6 个改动文件 SHA-256 与 Mac 一致 |
+| 编译 | `dotnet build` app 0 错误（1 个既有 WebView2/WPF 警告）；installer 0 错误 |
+| 安装包 | `零售通-v0.2.26-windows-x64-setup.exe`，107,535,253 字节，SHA-256 `9d68624c0d84f541eaa58077c67baa22a0775f521b4aa416eb3e959551be2f92` |
+| 全新安装（中文+空格路径） | `/silent /install-dir "D:\...\_install-test\零售 通 测试"` exit 0；清单 317 文件；HKCU 版本/路径/清单正确；开始菜单快捷方式存在；桌面快捷方式按默认不建 |
+| 非空目录拒绝 | 目标放 `keep.txt` 后 exit 1；sentinel 保留，未写 exe/清单；注册表未新增（既有项为另一安装，测试后核对确认） |
+| 普通卸载 | exit 0；目标目录只剩未知 `unknown-sentinel.bin`；`install-manifest.json` 已删除（本批修复生效）；开始菜单/桌面快捷方式与 HKCU 登记清除；Data 未创建 |
+| 彻底卸载 | 白名单 `history\sentinel`、`logs\sentinel`、`preferences.json` 删除；`原始资料\sentinel`、`exports\sentinel`、`writeback\backups\sentinel`、`unknown.bin` 保留；程序目录整体删除 |
+| 启动（session 1） | Data 守卫写入 `desktop-install.json`（name/platform/version/installLocation）；后端 ready `http://127.0.0.1:19601/`；1.15 秒到“页面已可操作”；截图显示生意看板 |
+| Data 冲突守卫 | 未知非空 Data（仅 `unknown.bin`）启动被拒：无 python 子进程、无 `WebView2` 目录、无启动日志、unknown 文件保留；界面显示冲突位置 |
+| 单实例 | 第二次启动自行退出，进程数保持 1；主窗口标题 `零售通`、响应正常 |
+| 退出回收 | 退出后 python 子进程消失（0 残留）；临时 ready 目录被清理 |
+| 图形安装/卸载 | 安装程序与卸载窗口在 session 1 正常渲染中文文案与选项，截图留存 |
+| 本轮代码修复 | 新增 `desktop/windows/app/DataIdentity.cs` 并在 `MainForm` 启动最前调用；菜单“卸载零售通…”改用 `uninstall\uninstall.ps1`（兼容旧根路径）；致命错误日志不再创建未知 Data |
+| 环境注意 | `产品交付\Windows` 目录 ACL 仅 SYSTEM/Administrators，交互用户无法直接从该处运行安装包，GUI 取证需先复制到用户目录 |
+| 未执行 | 消息桥负向注入、ready 文件篡改负向用例、DPI 矩阵、盘符重定向与 junction 全链路；帮助菜单（规格 §7）未实现；客户人工复验 |

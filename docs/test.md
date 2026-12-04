@@ -275,7 +275,7 @@ Mac/Windows的 **26个同步源码文件逐文件SHA256相同**。A14阶段 `4bd
 
 新setup的实际隔离E2E已完成并确认：Complete后原有效marker哈希保持；同版本安装回同一位置；真实WebView2启动、ready/PID/HTTP与原生可见性通过；正常退出；5类受保护文件内容不变；App启动未重写原marker。**最后的普通卸载与夹具清理已完成，整组E2E为58项通过、0失败、exit0**。这是A15新语义的实际总数，历史39项不作为当前计数。
 
-A15生产卸载专项84项已通过。最新 `uninstall-Scope` / `uninstall-Confirm` PNG和JSON已用实际GUI函数在200%桌面重新取证；确认页能查看归属标记的完整条件，初始二次确认未勾选、确认卸载按钮禁用。它们是函数隔离展示；`uninstall-Result` / `uninstall-Failure`仍为旧结果样例，不能当作新版归属处理结果截图。
+A15生产卸载专项84项已通过。最新 `uninstall-Scope` / `uninstall-Confirm` PNG和JSON已用实际GUI函数在200%桌面重新取证；确认页能查看归属标记的完整条件，初始二次确认未勾选、确认卸载按钮禁用。它们是函数隔离展示；`历史-合成样例-uninstall-Result` / `历史-合成样例-uninstall-Failure`仍为旧结果样例，不能当作新版归属处理结果截图。
 
 总状态仍为 **Windows11候选：本轮所测范围通过，其他矩阵未全部验收，未发布**。100%/125%/150% DPI矩阵、Windows10、黄金差异和完整业务/性能未全部验收；这些项目不计通过。
 

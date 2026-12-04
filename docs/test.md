@@ -195,3 +195,97 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | 本轮代码修复 | 新增 `desktop/windows/app/DataIdentity.cs` 并在 `MainForm` 启动最前调用；菜单“卸载零售通…”改用 `uninstall\uninstall.ps1`（兼容旧根路径）；致命错误日志不再创建未知 Data |
 | 环境注意 | `产品交付\Windows` 目录 ACL 仅 SYSTEM/Administrators，交互用户无法直接从该处运行安装包，GUI 取证需先复制到用户目录 |
 | 未执行 | 消息桥负向注入、ready 文件篡改负向用例、DPI 矩阵、盘符重定向与 junction 全链路；帮助菜单（规格 §7）未实现；客户人工复验 |
+
+
+## 2026-12-04 Windows 严格复查（候选修复，最终验收未完成）
+
+本节覆盖第一批实机记录之后的安全及界面修复。此前 `d1ec1be1…`、`9d68624c…` 安装包均已过期，不能作为本轮交付；最终setup/HTML的大小、SHA256和E2E结果正在另行补齐。未发布、未创建Windows标签。本节不将生产函数测试、合成ZIP和合成界面样例计作最终包全流程通过。
+
+| 范围 | 已确认结果 | 证据与实际边界 |
+| --- | --- | --- |
+| 共享适用集 | Python **355＝354通过＋1跳过，0失败/错误**；JS17项语法、5模块76断言通过 | `scripts/run_windows_acceptance.py --report /tmp/retail-windows-shared-20261204.json`；macOS上执行。跳过为大小写不敏感文件系统不能构造两个并存大小写路径。完整JSON已复制至项目外 `概览/证据/Windows严格验收-20261204/`。 |
+| 打包输入保护 | **7/7通过** | `python3 -B desktop/windows/tests/test_build_security.py -v`；拒绝非官方运行时、保留原缓存、错误下载不发布、中断传输清理；版本模板随配置生成、缺字段/未知占位符拒交付。Python3.12.10官方ZIP固定SHA256与Windows既有文件一致；实际运行时自检断言Python3.12.10/openpyxl3.1.5。 |
+| App安全 | **63通过，0失败，0跳过**；完整app编译0警告、0错误 | `desktop/windows/tests/AppSecurityChecks.csproj` 直接链接生产校验函数；真实junction和隔离Data，覆盖原始origin、ready/PID/版本/重复键、桥请求id/参数、Data身份复制/版本、保存覆盖/保护目录/ADS/设备名。实际WebView2消息注入、导航与下载另验，未提前计入。 |
+| 卸载安全 | **59通过** | `tests/windows_uninstall_security.ps1` 从生产AST提取函数；假登记＋真实隔离文件/junction/锁/COM快捷方式，正常清理移至夹具holding，锁失败调用真实回收/恢复函数。验证清单摘要/条目全量预检、文件哈希、冻结白名单、未知/已修改文件与外部快捷方式保留；未运行产品顶层卸载入口。JSON为 `uninstall-security.json`。 |
+| 安装安全/布局 | **39通过，0失败** | `desktop/windows/tests/InstallerChecks.csproj` 使用合成载荷；检查预检不写目录、保护路径/祖先junction、无登记仍生成清单、发布后失败回收及未知文件保留、字段错误和标签布局。已在交互桌面补父目录仅追加一次、输入宽度、返回保留选择与成功页。 |
+| PowerShell5.1图标门禁 | `A02 icon OK` | 移除不兼容的 `Get-Content -AsByteStream`，改用大小检查后.NET ReadAllBytes；A02哈希与七帧通过。 |
+| 桌面界面 | 当前登录桌面实际**200%**；卸载选择/二次确认/成功/失败4状态有PNG和控件JSON | `tests/windows_uninstall_ui.ps1` 调用生产界面函数，路径/结果为合成样例；不代表真的执行删除。API的DeviceDpi96受虚拟化影响，不能算100%实测。 |
+| 未执行/未完成 | **100%/125%/150%矩阵未执行**；跨origin frame消息传输、手动保存/下载中断、系统重定向、全部键盘可达性、黄金PNG/DOM/文案、F01–F17完整业务及客户验收未全部完成 | 未测或仍执行中的条目不计通过。详细发现与逐项边界见 `docs/Windows严格验收-20261204.md`；最终包哈希必须与新证据绑定。 |
+
+本轮修复浏览父目录未追加产品名导致反复非空报错、安装失败回收、路径祖先链接、无登记缺清单、ready/桥/Data身份、卸载清单信任/修改文件保护，以及安装卸载层级和DPI布局。共享冻结业务源和现有排除项未为通过测试而改动。
+
+
+同一最终候选app（SHA256 `bc6e70a89581ccbead3cfbbe371b5d263049757fd79a394e36f8b7131d87db0b`）已在200%真实桌面验证：2880×1800外框位于2880×1824工作区内，menuBottom=webTop=118；A02图标、原生帮助菜单、第二实例exit0、正常退出后本次Python/WebView2无残留。实际WebView2正向桥→11类错误消息拒绝→正向仍通，data恶意顶层导航net::ERR_ABORTED，无系统对话框；不包括跨origin frame传输、手动保存/下载中断与并发junction置换。证据为 `app-final-payload.png`、`app-final-help.png`、`final-ready.json`、`exit-checks.json`、`app-live-cdp.json`。最终setup选择页200%实际截图后取消，未安装；说明HTML修复后重新打包和E2E另记。
+
+追加发现：旧HTML标题/安装包名0.2.8、配对Mac0.2.1，并错误承诺覆盖升级回滚、导出覆盖和开始菜单卸载入口。已逐段修正；`build_windows.py` 的包内/外置HTML均由 `{{WINDOWS_VERSION}}`、`{{PAIRED_MAC_VERSION}}`、`{{FEATURE_LEVEL}}` 从发布配置生成，缺字段/未替换字段拒绝交付，旧HTML不能作为验收依据。
+
+
+### A14 早轮真实桌面结论更正
+
+逐张审图发现：被宿主拒绝的data导航仍产生NavigationCompleted(OperationCanceled)，原逻辑误将健康工作空间隐藏为加载失败；早轮app-final-help.png因此不能作为帮助视觉通过证据。helpMenuInvoked=true只说明命令发出，桥回复/location不变也不证明页面可见。此前关于该早轮App（bc6e70a8…）的“帮助可用/导航后页面健康”结论撤回；历史桥参数、单实例等独立结果保留其实际覆盖范围。
+
+MainForm已按宿主取消的NavigationId忽略完成事件，about:blank不计业务导航。新App SHA256为 `eb140b4efba5f9ce2cf42122b9902824749614aaccb4a1e43ab579ffa105f3c2`；“拒绝后页面仍可见、DOM可操作、真实帮助对话框可见”最终实际回归通过；A15最终setup和HTML及58项E2E见末段，不沿用旧setup哈希。
+
+
+## 最终候选产物固定与A14回归结果（2026-12-04）
+
+本节覆盖前文“最终构建/帮助可见性待回归”的中间状态；判定仍限定为 **Windows 11候选，最终验收未全部完成，未发布**。
+
+| 产物 | 字节数 | SHA256 |
+| --- | ---: | --- |
+| `零售通-v0.2.26-windows-x64-setup.exe` | 107509653 | `4bd7c9ea84c20a8e8d0e5d6f40cdda8e9a6e9af77fb871b34c64e03cf08cbcc3` |
+| `零售通-v0.2.26-使用说明.html` | 10472 | `a8d378f6c8095d50493aaff248aba8af534f3d00b5c25b431e950c67721ce94a` |
+| 包内最终 `零售通.exe` | — | `eb140b4efba5f9ce2cf42122b9902824749614aaccb4a1e43ab579ffa105f3c2` |
+
+安装包和HTML位于外层 `产品交付/Windows/`。Mac/Windows同步的22个源码文件逐文件摘要比对一致。旧setup哈希（含d1ec1be1…、9d68624c…、097e9621…）与旧App bc6e70a8…均不是本节候选；历史 `new-package.json` 等中间报告不得代替上述最终摘要。
+
+**A14最终实际回归通过**：对该最终App拒绝data恶意导航后，原生UIA检查 `visibleWebPanes=1`、`visibleLoadingErrors=0`；DOM点击能打开并关闭外观设置；原生帮助菜单打开后实际截图完整显示“零售通帮助”面板。root与执行者均已逐张目视核对最终截图。正常关窗后本次Python/WebView2无残留；夹具、任务、9224调试监听与SSH回环转发均已清理。证据为 `app-regression-ready.json`、`app-regression-ui.json`、`app-regression-exit.json`、`app-regression-cleanup.json`、`workspace-after-blocked-navigation.png` 和 `app-help-after-blocked-navigation.png`；`app-live-cdp.json`现记录6组通过（含11类坏消息）。
+
+最终 `app-final-payload.png`、`app-final-help.png` 已替换为该App通过图。旧导航误报失败图以 `app-before-navigation-fix-error.png` 保留，不能再将前后两轮混为同一证据。
+
+A14阶段普通/彻底卸载39项E2E为历史记录；A15最终setup完整生命周期已58项通过，另有安装专项39项，三者范围不同，最终证据见文末。100%/125%/150% DPI矩阵、Windows10、黄金PNG/DOM/文案差异均未通过验收；跨origin frame实际传输、手动保存/下载中断及完整业务/性能矩阵未全部完成，不能以本节局部结果宣称全平台或完整安全验收通过。
+
+
+## A15用户确认后的最新规则与验证状态（2026-12-04）
+
+用户明确选择 **“保留归属标记，支持同版原位置重装（推荐）”**。此前“Complete保留业务内容却清除身份、造成再装拒绝”的P1缺口已有授权处理规则：
+
+- Complete处理成功后，只要Data除身份外仍有任意文件或子目录（包括空子目录），就原字节保留原有效 `desktop-install.json`，不重写、不重新关联、不迁移。
+- 仅Data除身份外为空时，才将身份移至可恢复位置，再以非递归方式删除空Data根。不能删除保留内容来制造空Data，也不能给未知Data补写身份。
+- 同一版本安装回原规范化安装路径，仍完整核验 `name/platform/version/installLocation/dataLocation`；版本、安装/数据路径不匹配、无效身份或未知非空Data继续拒绝。安装程序目标仍须为空或不存在，不引入覆盖升级或跨版本能力。
+
+Windows规格§5.1/§8/§10.3、执行手册和版本化HTML已同步此条件。生产卸载专项从历史59项更新为 **84项通过**（生产函数/隔离夹具性质不变）；**A15最终setup完整生命周期58项E2E已全部通过，exit0**。原A14阶段39项为历史结果，不沿用作A15总数；重装App独立辅助报告10项通过，不能与58简单相加。无误删、身份原字节保护和重装可用分别验收。
+
+A15改变卸载脚本与HTML载荷，故此前 `4bd7c9ea…` setup及10472字节/`a8d378f6…` HTML为A14阶段历史候选，已过期；A15最终setup大小/SHA256已在本节末固定。A15 HTML已稳定：**11034字节**，SHA256 **`599b7f58ae89b9821a56566159adfe96b34d657d75071ac4f91817c6cc67bce9`**。App仍为A14修复后的 `eb140b4e…`，其已执行的消息/可见性/帮助/退出证据保留相应覆盖范围，不替代本轮重装测试。
+
+A15的Scope/Confirm已重新取证；Result/Failure仍为UI结构/200%桌面旧样例，身份清理旧结果文案不代表A15实际结果。新语义以本轮E2E报告为准。Windows11候选、未最终验收/未发布的总状态不变；100%/125%/150%、Windows10、黄金差异和完整业务矩阵仍未完成。
+
+
+### A15最终候选固定；完整生命周期58项通过
+
+本段替代前文A15“setup待重构”的中间状态。最终新候选位于外层 `产品交付/Windows/`：
+
+| 产物 | 字节数 | SHA256 |
+| --- | ---: | --- |
+| `零售通-v0.2.26-windows-x64-setup.exe` | 107510165 | `cbdafb1f6ec108db324c5f387ecd72a35eb96c53d3524d189bcbfe5fde6f38ba` |
+| `零售通-v0.2.26-使用说明.html` | 11034 | `599b7f58ae89b9821a56566159adfe96b34d657d75071ac4f91817c6cc67bce9` |
+| 包内最终 `零售通.exe` | — | `eb140b4efba5f9ce2cf42122b9902824749614aaccb4a1e43ab579ffa105f3c2` |
+
+Mac/Windows的 **26个同步源码文件逐文件SHA256相同**。A14阶段 `4bd7c9ea…` setup与 `a8d378f6…` HTML已经过期，不能作为当前交付。A14的App导航/可见性/帮助等验证仍适用于上述相同App，但不替代A15重装流程。
+
+新setup的实际隔离E2E已完成并确认：Complete后原有效marker哈希保持；同版本安装回同一位置；真实WebView2启动、ready/PID/HTTP与原生可见性通过；正常退出；5类受保护文件内容不变；App启动未重写原marker。**最后的普通卸载与夹具清理已完成，整组E2E为58项通过、0失败、exit0**。这是A15新语义的实际总数，历史39项不作为当前计数。
+
+A15生产卸载专项84项已通过。最新 `uninstall-Scope` / `uninstall-Confirm` PNG和JSON已用实际GUI函数在200%桌面重新取证；确认页能查看归属标记的完整条件，初始二次确认未勾选、确认卸载按钮禁用。它们是函数隔离展示；`uninstall-Result` / `uninstall-Failure`仍为旧结果样例，不能当作新版归属处理结果截图。
+
+总状态仍为 **Windows11候选：本轮所测范围通过，其他矩阵未全部验收，未发布**。100%/125%/150% DPI矩阵、Windows10、黄金差异和完整业务/性能未全部验收；这些项目不计通过。
+
+
+### A15最终E2E完成与验收结论
+
+最终候选setup（107510165字节，SHA256 `cbdafb1f6ec108db324c5f387ecd72a35eb96c53d3524d189bcbfe5fde6f38ba`）的真实隔离生命周期已经全部完成：**RESULT 58 passed，0失败，退出码0**。三轮安装依次覆盖普通卸载、彻底卸载、同版本同位置重装实际启动后普通卸载；检查实际登记/清单/文件摘要/快捷方式、受保护内容和有效身份保留。测试源码为 `desktop/windows/tests/PackageAcceptance.ps1`，结果证据为 `概览/证据/Windows严格验收-20261204/package-acceptance.json`。
+
+重装App辅助脚本 `desktop/windows/tests/CheckReinstalledApp.ps1` 的独立结果为 **10项passed**（属于同一重装链路的补充证据，不与58简单相加）：ready/PID/HTTP与原生页面可见通过，到可见就绪 **3.723秒**；正常关闭后本次Python/WebView2无残留、ready文件删除、原marker SHA256保持不变。证据为 `reinstalled-app-result.json`。此单次耗时不作为冷/热启动性能矩阵或p95结论。
+
+最终普通卸载和测试夹具清理已完成：合成Data、安装target、测试登记、开始菜单/桌面快捷方式均移除。A15“归属标记保留支持同版原位置重装”的用户选择已实现并实际验证闭环，**不再是未定或未解决的归属P1**。
+
+最终总判定为 **Windows11候选，本轮所测范围通过，未发布**。100%/125%/150% DPI矩阵、Windows10、黄金PNG/DOM/文案和完整业务/性能矩阵未全部验收；跨origin frame、手动保存/下载中断及并发junction置换等未覆盖项继续明确保留，不能宣称全平台、全安全场景或全部业务验收通过。

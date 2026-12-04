@@ -49,6 +49,10 @@ internal sealed class BackendManager : IAsyncDisposable
         }
 
         var locations = RuntimeLocations.Create();
+        if (!string.Equals(DataIdentity.ValidatedDirectory, PathSafety.Normalize(locations.Data), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("本地数据目录尚未通过身份校验。");
+        foreach (var path in new[] { locations.Data, locations.Original, locations.Export, locations.Temporary })
+            PathSafety.RejectLinks(path);
         Directory.CreateDirectory(locations.Data);
         Directory.CreateDirectory(locations.Original);
         Directory.CreateDirectory(locations.Export);
@@ -124,38 +128,47 @@ internal sealed class BackendManager : IAsyncDisposable
             throw;
         }
 
-        var deadline = DateTime.UtcNow.AddSeconds(40);
-        while (DateTime.UtcNow < deadline)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (process.HasExited)
+            var deadline = DateTime.UtcNow.AddSeconds(40);
+            while (DateTime.UtcNow < deadline)
             {
-                var detail = Output.Trim();
-                throw new InvalidOperationException(detail.Length == 0
-                    ? $"本地服务已退出（状态 {process.ExitCode}）。"
-                    : $"本地服务已退出（状态 {process.ExitCode}）。\n\n{detail}");
-            }
-            if (TryReadReady(readyFile, process.Id, expectedVersion, out var uri, out var problem))
-            {
-                BackendUri = uri!;
-                if (!ReferenceEquals(_process, process) || process.HasExited)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (process.HasExited)
                 {
-                    BackendUri = null;
-                    throw new InvalidOperationException("本地服务已停止，请重新启动。");
+                    var detail = Output.Trim();
+                    throw new InvalidOperationException(detail.Length == 0
+                        ? $"本地服务已退出（状态 {process.ExitCode}）。"
+                        : $"本地服务已退出（状态 {process.ExitCode}）。\n\n{detail}");
                 }
-                return uri!;
+                if (TryReadReady(readyFile, process.Id, expectedVersion, out var uri, out var problem))
+                {
+                    BackendUri = uri!;
+                    if (!ReferenceEquals(_process, process) || process.HasExited)
+                    {
+                        BackendUri = null;
+                        throw new InvalidOperationException("本地服务已停止，请重新启动。");
+                    }
+                    return uri!;
+                }
+                if (problem is not null && DateTime.UtcNow > deadline.AddSeconds(-30))
+                {
+                    throw new InvalidOperationException(problem);
+                }
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
             }
-            if (problem is not null && DateTime.UtcNow > deadline.AddSeconds(-30))
-            {
-                throw new InvalidOperationException(problem);
-            }
-            await Task.Delay(100, cancellationToken).ConfigureAwait(false);
-        }
 
-        var output = Output.Trim();
-        throw new InvalidOperationException(output.Length == 0
-            ? "本地服务启动超时，请重试。"
-            : $"本地服务启动超时，请重试。\n\n{output}");
+            var output = Output.Trim();
+            throw new InvalidOperationException(output.Length == 0
+                ? "本地服务启动超时，请重试。"
+                : $"本地服务启动超时，请重试。\n\n{output}");
+        }
+        catch (Exception error)
+        {
+            StartupException = error;
+            await StopAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     public async Task StopAsync()
@@ -215,7 +228,7 @@ internal sealed class BackendManager : IAsyncDisposable
         _intentionalStop = false;
     }
 
-    private bool TryReadReady(
+    internal static bool TryReadReady(
         string readyFile,
         int processId,
         string expectedVersion,
@@ -230,6 +243,12 @@ internal sealed class BackendManager : IAsyncDisposable
             {
                 return false;
             }
+            PathSafety.RejectLinks(readyFile);
+            if (new FileInfo(readyFile).Length > 16384)
+            {
+                problem = "本地服务就绪信息过大。";
+                return false;
+            }
             using var document = JsonDocument.Parse(File.ReadAllText(readyFile, Encoding.UTF8));
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object
@@ -240,8 +259,17 @@ internal sealed class BackendManager : IAsyncDisposable
                 problem = "本地服务返回的就绪信息无效。";
                 return false;
             }
+            if (root.EnumerateObject().Select(item => item.Name).Distinct(StringComparer.Ordinal).Count() != root.EnumerateObject().Count())
+            {
+                problem = "本地服务就绪信息包含重复字段。";
+                return false;
+            }
+            var rawUrl = urlNode.GetString()!;
+            var authority = $"http://127.0.0.1:{endpoint.Port}";
             var path = endpoint.AbsolutePath;
-            if (endpoint.Scheme != Uri.UriSchemeHttp
+            if ((rawUrl != authority && rawUrl != authority + "/")
+                || !PathSafety.TrustedOrigin(rawUrl, endpoint.Port)
+                || endpoint.Scheme != Uri.UriSchemeHttp
                 || endpoint.Host != "127.0.0.1"
                 || endpoint.Port is < 1 or > 65535
                 || !string.IsNullOrEmpty(endpoint.UserInfo)
@@ -253,6 +281,7 @@ internal sealed class BackendManager : IAsyncDisposable
                 return false;
             }
             if (!root.TryGetProperty("pid", out var pidNode)
+                || pidNode.ValueKind != JsonValueKind.Number
                 || !pidNode.TryGetInt32(out var pid)
                 || pid != processId)
             {
@@ -275,6 +304,12 @@ internal sealed class BackendManager : IAsyncDisposable
         }
         catch (JsonException)
         {
+            problem = "本地服务就绪信息不是有效 JSON。";
+            return false;
+        }
+        catch (Exception error) when (error is UnauthorizedAccessException or InvalidOperationException)
+        {
+            problem = "本地服务就绪信息校验失败。";
             return false;
         }
     }

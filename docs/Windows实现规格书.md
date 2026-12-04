@@ -1,6 +1,6 @@
 # Windows 实现规格书（实现与验收依据）
 
-> 维护在 `main`。更新：2026-12-02。配对 Mac 0.2.25，Windows 目标 0.2.26。
+> 维护在 `main`。更新：2026-12-04（用户确认A15：保留有效归属，支持同版原位置重装）。配对 Mac 0.2.25，Windows 目标 0.2.26。
 > 用户已确认：Windows 按全新产品重写；不考虑旧版本、旧数据兼容、跨版本迁移、覆盖升级或降级计划。当前版本产生的历史快照、修订、导出和同版 ZIP 迁移仍按功能契约实现。
 
 ## 0. 文档优先级与执行方式
@@ -103,6 +103,7 @@ desktop/windows/
    - Temporary：系统临时目录下 `零售通`。
    - WebView2 用户数据：Data 下 `WebView2`。
 3. **先执行 Data 身份守卫，再启动任何会写入 Data 的组件。**只允许创建不存在/空的 Data，或打开已与本版安装登记关联且身份/规范化路径一致的 Data。非空且没有本版有效关联的目录，在调用 Python、创建 WebView2 用户配置或向该目录写日志之前拒绝启动；界面报告冲突位置，不扫描业务内容、不迁移、不删改，也不尝试用共享后台的自动 schema 逻辑接管它。首次在空 Data 初始化时记录本版安装关联，后续启动据此校验。
+   - 用户已确认同版原位置重装规则：卸载后仅允许同一版本安装回原规范化路径，并继续核验原有有效 `desktop-install.json` 的完整 `name/platform/version/installLocation/dataLocation`；数据路径也必须一致。身份标记原字节保留，不重写、不重新关联、不迁移。不同版本、不同安装/数据路径及未知非空 Data 仍拒绝；不存在或空 Data 仍按首次初始化处理。
 4. 使用 `ProcessStartInfo.ArgumentList` 启动内置 Python；逻辑命令如下（路径作为独立参数传入，不拼接 shell）：
 
 ```text
@@ -147,7 +148,8 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0 --data-dir
 - 卸载前验证本版应用身份、实际安装目录、清单和登记一致；拒绝盘根、用户目录、Documents、Data 根及非本应用目录。不得根据任意传入路径整体搬走未知目录。
 - 普通卸载只移走本版清单内程序文件、快捷方式与登记，保留运行数据；安装目录含未知文件时保留它们，不递归删除目录。
 - 彻底卸载同 Mac：二次确认并预览具体路径，只移走精确白名单中的当前应用数据。业务原件、导入文件、导出、`exports` 备份、`writeback/backups`、`writeback/operations`、Documents 用户文件和未知文件始终保留。
-- 应用数据白名单以 Mac `LifecycleFiles.removableData` 的冻结内容为准：`history`、`history_deleted`、`daily.sqlite3` 及其 `-wal/-shm`、`preferences.json`、`import_templates.json`、`import_sessions`、`dataset_templates.json`、`format_baselines.json`、`desktop_onboarding.json`、`desktop-install.json`、`logs`、`operations/state.json`、`writeback/settings.json`、`writeback/templates.json`。Windows 另可清理本版独占 WebView2 缓存；不得按 `*.sqlite3`、Data 整目录或其它通配符扩大范围。
+- 应用数据白名单以 Mac `LifecycleFiles.removableData` 的冻结内容为准：`history`、`history_deleted`、`daily.sqlite3` 及其 `-wal/-shm`、`preferences.json`、`import_templates.json`、`import_sessions`、`dataset_templates.json`、`format_baselines.json`、`desktop_onboarding.json`、`logs`、`operations/state.json`、`writeback/settings.json`、`writeback/templates.json`；`desktop-install.json` 按下一条条件处理。Windows另可清理本版独占WebView2缓存；不得按 `*.sqlite3`、Data整目录或其它通配符扩大范围。
+- **A15用户确认：Complete保留有效归属，支持同版原位置重装。**清理后Data仍有任意保留文件或子目录（包括空子目录）时，原有效 `desktop-install.json` 必须逐字节保留，不重写、不迁移。仅当Data除该身份文件外为空，且所选范围处理均成功时，才将身份文件移至可恢复位置，再以非递归方式删除空Data根；不得为达到“空目录”而删除受保护或未知内容。未知/无效身份不能因重装目的补写或接管。普通卸载继续保留全部Data及身份文件。
 - 使用回收站或明确可恢复位置，生成卸载结果；不支持的路径、被占用或回收失败须显示失败项，不改成永久删除。
 - 安装包：`零售通-v0.2.26-windows-x64-setup.exe` + 对应使用说明 HTML。
 
@@ -188,6 +190,7 @@ python scripts/run_windows_acceptance.py --shared --report "C:\验收\shared-res
 - 全新安装、冷/热启动、空闲内存/CPU 采样；1000 行表格滚动、8 份虚构工作簿导入、导出重读。
 - 当前功能 F-01…F-17 对照表；浅/深主题、空/错误/缺失/长文本状态；当前版历史、修订、导出、写回、同版 ZIP 迁移。
 - 安全负向场景：非空且未登记为本版的 Data（启动 Python/WebView2 前拒绝，未写业务库/日志）、Data 登记身份或路径不匹配、普通用户目录误当卸载目录、未知文件、链接路径、错误 PID/端口、恶意消息、已有导出同名文件。
+- A15专项与真实流程：Complete后有受保护/未知内容或仅空子目录时身份原字节保持，同版原位置重装可启动；不同版本/路径和未知Data仍拒绝。只有身份或空Data时才移除身份/空根；取消、失败、占用不得提前丢失有效归属。文件保护测试与重装可用测试分别记录，不能互相替代。
 - 交付：安装包与 HTML、源码/构建脚本、逐文件哈希、功能对照表、视觉报告和 Windows 独立测试记录。
 - 旧版本数据、跨版本升级/降级与兼容测试不属于本轮范围；不为它们增加计划、工期或交付条件。
 

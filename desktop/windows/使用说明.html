@@ -2,35 +2,35 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>零售通 Windows 版 v0.2.8 使用说明</title>
+<title>零售通 Windows 版 v{{WINDOWS_VERSION}} 使用说明</title>
 <style>
 :root{color-scheme:light dark;--bg:#f4f6f8;--paper:#fff;--ink:#25191c;--muted:#695b60;--line:#e7dde0;--accent:#d22637;--soft:#fff1f2}@media(prefers-color-scheme:dark){:root{--bg:#171315;--paper:#211b1e;--ink:#fff3f5;--muted:#cfbdc2;--line:#49383e;--accent:#ff6a78;--soft:#321e23}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Microsoft YaHei UI","Segoe UI",sans-serif}main{max-width:900px;margin:36px auto;padding:42px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(52,22,29,.08)}h1{font-size:34px;letter-spacing:-1px;margin:0}h2{margin:30px 0 10px;font-size:20px}p,li{color:var(--muted)}.badge{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.08em}.lead{font-size:17px;color:var(--ink)}ol,ul{padding-left:24px}li{margin:7px 0}strong{color:var(--ink)}code{font:13px/1.6 Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere;background:var(--soft);padding:2px 6px;border-radius:5px}.note{padding:14px 18px;border-left:4px solid var(--accent);background:var(--soft);border-radius:6px}footer{border-top:1px solid var(--line);margin-top:32px;padding-top:18px;font-size:13px;color:var(--muted)}@media(max-width:650px){main{margin:10px;padding:24px}h1{font-size:28px}}@media print{main{border:0;margin:0;padding:0;box-shadow:none}body{background:white}}
 </style>
 <main>
-  <div class="badge">Windows 试用版 · v0.2.8</div>
+  <div class="badge">Windows 试用版 · v{{WINDOWS_VERSION}}</div>
   <h1>零售通使用说明</h1>
   <p class="lead">适用：Windows 10/11 x64。安装包内置运行环境，使用时不需要另装 Python，也不需要打开终端。业务数据在本机处理；当前试用包未做代码签名，Windows SmartScreen 可能要求先核对来源和 SHA-256。</p>
 
-  <p class="note">本包为本地维护验收候选，由用户亲自安装验收；本次整理未执行安装。Mac 版需要在 Mac 上另行构建与复验。</p>
+  <p class="note">本包为 Windows 验收候选，尚未完成全部平台、缩放和业务验收，未正式发布。请核对交付记录中的最终安装包 SHA-256；历史包与旧测试结论不能代替当前候选结果。</p>
 
   <h2>产品用途</h2>
   <p>零售通把日常经营 Excel 中的商品、库存、销量、计划、发货、售后、货损与经营核对数据整理成一个本地工作空间。它帮助减少手工跨表查找，并把缺失、冲突和待人工确认的项目明确标出，不把未知数据自动当作 0。</p>
 
   <h2>安装</h2>
   <ol>
-    <li>打开 <strong>零售通-v0.2.8-windows-x64-setup.exe</strong>，在安装页核对产品名称和版本。</li>
-    <li>默认安装到当前用户的应用目录，也可以点击“浏览…”选择其他可写目录；路径可以包含中文和空格。系统会在复制文件前检查目录、可写权限、占用状态和磁盘空间。</li>
-    <li>如果所选目录已有其他文件而不是零售通安装目录，安装器会直接拒绝并保留原目录，不会搬移、覆盖或删除已有文件。请选择空目录或尚不存在的目录。</li>
-    <li>按需要勾选“立即启动零售通”“创建桌面快捷方式”“创建开始菜单快捷方式”。三个选项都会按实际选择执行。</li>
-    <li>完成页会显示品牌、版本、实际安装目录、首次使用步骤、本地数据和联网说明，并可打开安装目录。安装器不再用简单弹窗代替完成流程。</li>
+    <li>打开 <strong>零售通-v{{WINDOWS_VERSION}}-windows-x64-setup.exe</strong>，在安装页核对产品名称和版本。</li>
+    <li>默认安装到 <code>%LOCALAPPDATA%\Programs\零售通</code>。点击“选择文件夹…”时选择父文件夹，安装器会追加一次“零售通”：例如选择 <code>D:\Program File</code>，实际位置显示为 <code>D:\Program File\零售通</code>；已选“零售通”文件夹时不重复追加。也可直接输入空文件夹或尚不存在文件夹的完整路径，手动输入不会自动追加。</li>
+    <li>只支持全新安装：所有非空目标目录均拒绝，包括已有零售通程序的目录；已有有效安装登记时，请先从 Windows 设置卸载。不会覆盖、搬移或删除目标中的已有文件。复制前检查路径安全、可写权限、占用和空间；字段冲突会留在选择页供修改。</li>
+    <li>按需选择“添加到开始菜单”“创建桌面快捷方式”和“完成后启动零售通”。开始菜单默认勾选，桌面快捷方式默认不勾选；安装不会直接关闭正在运行的应用，请先保存工作并自行退出。</li>
+    <li>点击“开始安装”，查看实际执行阶段；成功后核对版本和实际位置，可点击“打开安装目录”。勾选启动时，须在完成页点击“启动零售通”才启动；未勾选时点击“完成”关闭安装器。</li>
   </ol>
-  <p>覆盖安装时会沿用已登记的安装位置。旧版先进入可恢复暂存区，只有新版完整校验并落位后才清理旧版；失败时恢复旧版，不留下半安装。</p>
+  <p>本版不支持覆盖升级、旧数据接管或跨版本迁移。卸载后同一版本安装回原位置时，可继续使用仍有完整有效归属标记的本版 Data；版本、安装位置或数据位置不匹配、未知非空 Data 仍拒绝启动，不会自动重新关联或迁移。程序安装目标仍须为空或尚不存在。安装执行失败会按本次清单尝试收回内容匹配的程序文件；未知或已修改文件保留。若仍有占用或回收失败，按界面和诊断日志处理，不能把部分完成当作成功。</p>
 
   <h2>首次启动</h2>
   <ol>
     <li>启动页依次显示“运行环境”“后端就绪”“页面加载”“可操作”四个阶段及耗时。正常启动完成后才允许操作页面。</li>
     <li>如果超过启动保护时间、WebView2 缺失或本地服务退出，页面会显示原因，并提供“重新启动”“退出”和“显示启动诊断”。</li>
-    <li>菜单“应用 → 显示启动诊断”可打开本地启动日志、数据目录和错误日志位置。日志只保存在本机，不上传。</li>
+    <li>菜单“应用 → 显示启动诊断”可查看本地启动日志位置。“显示本地数据位置”提供数据目录入口。未知非空 Data、身份或版本不符时拒绝启动，不会扫描、迁移或改写其中的业务资料；日志只保存在本机。</li>
   </ol>
 
   <h2>开始看盘</h2>
@@ -39,7 +39,7 @@
     <li>核对工作表用途、字段、仓库、单位与业务日期，不需要的表选择“忽略”。</li>
     <li>点击“预览导入范围”。格式变化、日期、重复计划或商品标识冲突需要先处理或明确确认。</li>
     <li>生成后查看商品看盘、数据问题与来源；缺失数据保持为空，不当作 0。</li>
-    <li>导出看盘表时选择目录和文件名，预览后保存。同名覆盖会保留备份，可恢复。</li>
+    <li>导出看盘表时选择安全可写目录和新文件名，预览后保存。已有同名文件不会覆盖，请另选名称；应用安装目录、受保护数据目录和链接路径不可作为保存目标。</li>
   </ol>
 
   <h2>桌面-4 经营能力</h2>
@@ -56,23 +56,24 @@
   <h2>数据位置与安全</h2>
   <ul>
     <li>应用数据默认位于 <code>%LOCALAPPDATA%\零售通\</code>。</li>
-    <li>默认生成文件位于 <code>%USERPROFILE%\Documents\零售通\生成文件\</code>，也可选择其他目录。</li>
-    <li>原始资料、导入副本、生成文件和写回备份属于不可替代内容，升级、普通卸载和彻底卸载均不会整体删除。</li>
-    <li>本地服务只监听 <code>127.0.0.1</code>，不自动上传业务工作簿，也不定时抓取线上数据。主动点击外部链接时使用系统浏览器。</li>
+    <li>默认生成文件位于 Windows 系统“文档”目录下的 <code>零售通\生成文件\</code>，跟随系统的 Documents/OneDrive 重定向，也可选择其他安全可写目录。</li>
+    <li>原始资料、导入文件、生成文件和写回备份始终保留；普通卸载和彻底卸载均不整体删除业务目录。</li>
+    <li>本地服务只监听 <code>127.0.0.1</code>，不自动上传业务工作簿。比价登录、刷新或用户启用的定时任务会按对应设置访问网站；主动点击外部链接时使用系统浏览器。</li>
   </ul>
 
   <h2>卸载</h2>
   <ol>
-    <li>从 Windows“设置 → 应用 → 已安装的应用”选择零售通，或使用开始菜单中的卸载入口。</li>
-    <li>卸载程序从 HKCU 的实际 <code>InstallLocation</code> 解析路径，因此默认目录、自定义目录、中文路径和空格路径都可卸载。</li>
-    <li>明确选择“普通卸载”或“彻底卸载”，默认普通；彻底卸载会再次确认。确认页列出本次清理范围与保留范围。</li>
-    <li>完成后显示“卸载结果”：成功或部分失败、已删除内容、已保留内容、失败项、恢复位置和日志位置。失败时返回非零状态，不会把部分完成冒充成功。</li>
+    <li>先保存工作并退出零售通，再从 Windows“设置 → 应用 → 已安装的应用”选择零售通；应用运行时也可从“应用 → 卸载零售通…”进入卸载流程。开始菜单中的零售通快捷方式用于启动应用。</li>
+    <li>卸载前核验 HKCU 登记、实际 <code>InstallLocation</code>、版本和安装清单摘要；拒绝危险目录、链接路径、身份不符或篡改清单。</li>
+    <li>默认“普通卸载”：只移除本版清单内且大小与 SHA-256 仍匹配的程序文件、指向本版程序的快捷方式和登记；历史、设置、日志及全部业务资料保留。未知或已修改程序文件也保留，安装文件夹因此可能仍存在。</li>
+    <li>选择“彻底卸载”后，确认页列出精确数据路径，须勾选二次确认才开始清理。Data 仍有保留文件或子目录（包括空子目录）时，原有效 <code>desktop-install.json</code> 归属标记会原样保留，支持同版安装回原位置；不会重写标记或迁移数据。仅当 Data 除该标记外为空且所选处理成功时，才移除标记与空 Data 根。失败项会明确显示，安装清单和登记保留供处理后重试。</li>
+    <li>完成页显示已移除、已保留、失败项、日志与恢复位置。移除采用回收站或 Documents 中的明确可恢复位置；回收和恢复均失败时保留原项并报告，不改用永久删除。</li>
   </ol>
-  <p class="note">普通卸载保留历史、设置、日志和用户数据。彻底卸载清理应用配置、历史、日记录库、导入格式模板、派生导入会话、日志和缓存，但始终保留《原始资料》、导入文件、生成文件、Documents 下用户文件、写回原件备份与恢复记录。卸载程序尽量移入回收站；无法进入回收站时会移动到可恢复暂存位置。</p>
+  <p class="note">彻底卸载只处理本版 Data 的白名单：<code>history</code>、<code>history_deleted</code>、<code>daily.sqlite3</code> 及其 <code>-wal/-shm</code>、<code>preferences.json</code>、<code>import_templates.json</code>、<code>import_sessions</code>、<code>dataset_templates.json</code>、<code>format_baselines.json</code>、<code>desktop_onboarding.json</code>、<code>logs</code>、<code>operations/state.json</code>、<code>writeback/settings.json</code>、<code>writeback/templates.json</code>、本版独占的 <code>WebView2</code> 缓存；<code>desktop-install.json</code> 仅在没有其他保留内容时清理。始终保留原始资料、导入/生成文件、<code>exports</code>、<code>writeback/backups</code>、<code>writeback/operations</code>、Documents 用户文件和未知文件；不按数据库通配符扩大清理。</p>
 
   <h2>性能与诊断</h2>
   <p>启动日志记录进程启动、宿主窗口、后端就绪、页面载入、前端可操作和错误阶段。资源测试将统计应用主进程、内置 Python 与可归属的 WebView2 辅助进程，区分首次启动、冷启动、热启动、空闲和长时间静置。单看某一个进程的内存截图不能代表整体占用。</p>
 
-  <footer>零售通 Windows v0.2.8 与 Mac v0.2.1 使用同一 desktop-4 功能基线。业务算法来自共享源码，Windows 只维护桌面容器、文件桥、进程管理、安装卸载和发布适配。本版为 x64 试用包，未提供 arm64 原生包。</footer>
+  <footer>零售通 Windows v{{WINDOWS_VERSION}} 配对 Mac v{{PAIRED_MAC_VERSION}}，共享功能基线为 {{FEATURE_LEVEL}}。业务算法来自冻结共享源码；Windows 桌面、安装卸载、界面与业务的实际验收状态以当前候选记录为准。本版为 x64 验收候选，未提供 arm64 原生包。</footer>
 </main>
 </html>

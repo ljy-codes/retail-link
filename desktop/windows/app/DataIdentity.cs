@@ -12,14 +12,18 @@ internal static class DataIdentity
     private const string IdentityName = "零售通";
     private const string IdentityPlatform = "windows";
 
+    internal static string? ValidatedDirectory { get; private set; }
+
     internal static void EnsureOwned(string dataDirectory, string version)
     {
-        var data = Path.GetFullPath(dataDirectory);
-        RejectReparsePoints(data);
+        ValidatedDirectory = null;
+        var data = PathSafety.RejectLinks(dataDirectory);
+        PathSafety.RejectLinks(AppContext.BaseDirectory);
 
         if (!Directory.Exists(data))
         {
             CreateIdentity(data, version);
+            ValidatedDirectory = data;
             return;
         }
 
@@ -36,10 +40,11 @@ internal static class DataIdentity
         if (empty)
         {
             CreateIdentity(data, version);
+            ValidatedDirectory = data;
             return;
         }
 
-        var identityPath = Path.Combine(data, FileName);
+        var identityPath = PathSafety.RejectLinks(Path.Combine(data, FileName));
         if (!File.Exists(identityPath))
         {
             throw Conflict(data, $"目录中没有安装关联文件 {FileName}。");
@@ -48,6 +53,8 @@ internal static class DataIdentity
         JsonDocument document;
         try
         {
+            if (new FileInfo(identityPath).Length > 16384)
+                throw new InvalidOperationException("安装关联文件过大。");
             document = JsonDocument.Parse(File.ReadAllText(identityPath, System.Text.Encoding.UTF8));
         }
         catch (Exception error)
@@ -59,6 +66,7 @@ internal static class DataIdentity
         {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object
+                || root.EnumerateObject().Select(item => item.Name).Distinct(StringComparer.Ordinal).Count() != root.EnumerateObject().Count()
                 || !root.TryGetProperty("name", out var name)
                 || name.ValueKind != JsonValueKind.String
                 || name.GetString() != IdentityName
@@ -69,12 +77,21 @@ internal static class DataIdentity
                 throw Conflict(data, "安装关联文件不属于零售通 Windows 版。");
             }
 
+            if (!root.TryGetProperty("version", out var savedVersion)
+                || savedVersion.ValueKind != JsonValueKind.String || savedVersion.GetString() != version)
+                throw Conflict(data, "安装关联文件版本与当前应用不一致。");
+
             if (!root.TryGetProperty("installLocation", out var location)
                 || location.ValueKind != JsonValueKind.String
                 || string.IsNullOrWhiteSpace(location.GetString()))
             {
                 throw Conflict(data, "安装关联文件缺少安装位置记录。");
             }
+
+            if (!root.TryGetProperty("dataLocation", out var dataLocation)
+                || dataLocation.ValueKind != JsonValueKind.String
+                || !string.Equals(Normalize(dataLocation.GetString()!), data, StringComparison.OrdinalIgnoreCase))
+                throw Conflict(data, "安装关联文件中的数据路径与当前目录不一致。");
 
             var recorded = Normalize(location.GetString()!);
             var current = Normalize(AppContext.BaseDirectory);
@@ -84,16 +101,18 @@ internal static class DataIdentity
             }
         }
 
-        WriteIdentity(identityPath, version);
+        // Inspect metadata only after ownership is established, before any component can write.
+        PathSafety.RejectLinkedTree(data);
+        ValidatedDirectory = data;
     }
 
     private static void CreateIdentity(string data, string version)
     {
         Directory.CreateDirectory(data);
-        WriteIdentity(Path.Combine(data, FileName), version);
+        WriteIdentity(Path.Combine(data, FileName), data, version);
     }
 
-    private static void WriteIdentity(string path, string version)
+    private static void WriteIdentity(string path, string data, string version)
     {
         var value = new
         {
@@ -101,32 +120,27 @@ internal static class DataIdentity
             platform = IdentityPlatform,
             version,
             installLocation = Normalize(AppContext.BaseDirectory),
+            dataLocation = data,
             updatedAt = DateTimeOffset.Now.ToString("O"),
         };
         var json = JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true });
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, json, new System.Text.UTF8Encoding(false));
-        File.Move(temporary, path, overwrite: true);
-    }
-
-    private static void RejectReparsePoints(string data)
-    {
-        string? current = data;
-        while (!string.IsNullOrEmpty(current))
+        var temporary = path + $".{Guid.NewGuid():N}.tmp";
+        try
         {
-            if (Directory.Exists(current)
-                && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-            {
-                throw new InvalidOperationException(
-                    $"本地数据目录路径包含链接或重解析点：{current}\n\n" +
-                    "为防止越界写入，零售通不会启动。请改用普通本地目录。");
-            }
-            current = Path.GetDirectoryName(current);
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false)))
+                writer.Write(json);
+            PathSafety.RejectLinks(path);
+            File.Move(temporary, path, overwrite: false);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
         }
     }
 
     private static string Normalize(string path) =>
-        Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        PathSafety.Normalize(path);
 
     private static InvalidOperationException Conflict(string data, string reason) =>
         new($"本地数据目录已存在，但不属于当前安装，零售通不会启动。\n\n" +

@@ -26,13 +26,18 @@ internal sealed class MainForm : Form
     private bool _startupRunning;
     private bool _closing;
     private bool _allowClose;
+    private bool _sizingReady;
+    private readonly HashSet<ulong> _blockedNavigations = new();
 
     public MainForm()
     {
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Text = "零售通";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(900, 640);
-        ClientSize = new Size(1280, 850);
+        MinimumSize = new Size(1100, 720);
+        Size = new Size(1440, 900);
         BackColor = Color.FromArgb(247, 248, 250);
         Font = new Font("Microsoft YaHei UI", 9F);
         _version = ReadVersion();
@@ -40,9 +45,40 @@ internal sealed class MainForm : Form
         BuildLoadingView();
         Controls.Add(_loading);
         Controls.Add(_webView);
+        // Dock the menu first so the fill controls receive the remaining client area.
+        Controls.SetChildIndex(MainMenuStrip!, Controls.Count - 1);
         _loading.BringToFront();
         _backend.Exited += OnBackendExited;
         Shown += async (_, _) => await StartWorkspaceAsync();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        _sizingReady = true;
+        FitWorkingArea(initial: true);
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        if (_sizingReady) FitWorkingArea(initial: false);
+    }
+
+    private void FitWorkingArea(bool initial)
+    {
+        var area = Screen.FromControl(this).WorkingArea;
+        var scale = DeviceDpi / 96F;
+        MinimumSize = new Size(Math.Min(area.Width, (int)Math.Round(1100 * scale)),
+            Math.Min(area.Height, (int)Math.Round(720 * scale)));
+        var desired = initial
+            ? new Size((int)Math.Round(1440 * scale), (int)Math.Round(900 * scale))
+            : Size;
+        Size = new Size(Math.Min(area.Width, desired.Width), Math.Min(area.Height, desired.Height));
+        Location = initial
+            ? new Point(area.Left + (area.Width - Width) / 2, area.Top + (area.Height - Height) / 2)
+            : new Point(Math.Clamp(Left, area.Left, area.Right - Width),
+                Math.Clamp(Top, area.Top, area.Bottom - Height));
     }
 
     private void BuildMenu()
@@ -57,6 +93,10 @@ internal sealed class MainForm : Form
         application.DropDownItems.Add(new ToolStripSeparator());
         application.DropDownItems.Add("退出", null, (_, _) => Close());
         menu.Items.Add(application);
+        var help = new ToolStripMenuItem("帮助");
+        help.DropDownItems.Add("零售通帮助", null, (_, _) => ShowHelpPage(false));
+        help.DropDownItems.Add("本页说明", null, (_, _) => ShowHelpPage(true));
+        menu.Items.Add(help);
         MainMenuStrip = menu;
         Controls.Add(menu);
     }
@@ -224,7 +264,7 @@ internal sealed class MainForm : Form
             return;
         }
         var locations = RuntimeLocations.Create();
-        var userData = Path.Combine(locations.Data, "WebView2");
+        var userData = PathSafety.RejectLinks(Path.Combine(locations.Data, "WebView2"));
         Directory.CreateDirectory(userData);
         var environment = await CoreWebView2Environment.CreateAsync(null, userData);
         await _webView.EnsureCoreWebView2Async(environment);
@@ -293,16 +333,20 @@ internal sealed class MainForm : Form
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs args)
     {
-        if (IsLocal(args.Uri) || args.Uri == "about:blank")
+        if (IsLocal(args.Uri) || (args.Uri == "about:blank" && _backend.BackendUri is null))
         {
             return;
         }
         args.Cancel = true;
+        _blockedNavigations.Add(args.NavigationId);
         OpenExternal(args.Uri);
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs args)
     {
+        // A navigation rejected by this host must not hide a healthy workspace.
+        if (_blockedNavigations.Remove(args.NavigationId) || !IsLocal(_webView.Source?.AbsoluteUri))
+            return;
         if (args.IsSuccess)
         {
             RecordStartupStage("页面加载", $"导航完成，耗时 {_startupWatch.Elapsed.TotalSeconds:0.00} 秒");
@@ -337,6 +381,7 @@ internal sealed class MainForm : Form
         }
 
         var export = RuntimeLocations.Create().Export;
+        PathSafety.RejectLinks(export);
         Directory.CreateDirectory(export);
         var name = SafeDownloadName(Path.GetFileName(args.ResultFilePath));
         using var dialog = new SaveFileDialog
@@ -355,12 +400,12 @@ internal sealed class MainForm : Form
             return;
         }
 
-        var destination = Path.GetFullPath(dialog.FileName);
-        if (File.Exists(destination))
+        string destination;
+        try { destination = PathSafety.ValidateSaveTarget(dialog.FileName); }
+        catch (Exception error)
         {
             args.Cancel = true;
-            MessageBox.Show(this, "目标文件已存在。原文件保持不变，请重新下载并选择新文件名。",
-                "下载未完成", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, error.Message, "下载未完成", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         var staging = Path.Combine(Path.GetDirectoryName(destination)!,
@@ -373,6 +418,8 @@ internal sealed class MainForm : Form
             {
                 try
                 {
+                    PathSafety.ValidateSaveTarget(destination);
+                    PathSafety.RejectLinks(staging);
                     File.Move(staging, destination, overwrite: false);
                 }
                 catch (Exception error)
@@ -392,15 +439,7 @@ internal sealed class MainForm : Form
         };
     }
 
-    private bool IsLocal(string? value)
-    {
-        var backend = _backend.BackendUri;
-        return backend is not null
-            && Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            && uri.Scheme == Uri.UriSchemeHttp
-            && uri.Host == "127.0.0.1"
-            && uri.Port == backend.Port;
-    }
+    private bool IsLocal(string? value) => PathSafety.TrustedOrigin(value, _backend.BackendUri?.Port);
 
     private bool IsLocalDownload(string? value)
     {
@@ -479,14 +518,15 @@ internal sealed class MainForm : Form
     private string StartupLogPath()
     {
         var data = RuntimeLocations.Create().Data;
-        return Path.Combine(data, "日志", "启动诊断.log");
+        return Path.Combine(data, "logs", "startup.jsonl");
     }
 
     private void RecordStartupStage(string stage, string detail)
     {
         try
         {
-            var path = StartupLogPath();
+            if (DataIdentity.ValidatedDirectory is null) return;
+            var path = PathSafety.RejectLinks(StartupLogPath());
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var item = new
             {
@@ -511,7 +551,9 @@ internal sealed class MainForm : Form
     {
         try
         {
-            var path = StartupLogPath();
+            if (DataIdentity.ValidatedDirectory is null)
+                throw new InvalidOperationException("数据目录未通过身份校验，未创建诊断文件。请先解决启动页报告的目录冲突。");
+            var path = PathSafety.RejectLinks(StartupLogPath());
             if (!File.Exists(path))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -554,8 +596,29 @@ internal sealed class MainForm : Form
     private void ShowDataDirectory()
     {
         var data = RuntimeLocations.Create().Data;
-        Directory.CreateDirectory(data);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{data}\"") { UseShellExecute = true });
+        try
+        {
+            PathSafety.RejectLinks(data);
+            if (!Directory.Exists(data))
+                throw new DirectoryNotFoundException("本地数据目录尚未创建。");
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{data}\"") { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            MessageBox.Show(this, error.Message, "本地数据位置", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+    }
+
+    private async void ShowHelpPage(bool currentPage)
+    {
+        if (_webView.CoreWebView2 is null || !IsLocal(_webView.Source?.AbsoluteUri))
+        {
+            OpenManual();
+            return;
+        }
+        await _webView.CoreWebView2.ExecuteScriptAsync(currentPage
+            ? "window.RetailLinkHelp && window.RetailLinkHelp.openPage()"
+            : "window.RetailLinkHelp && window.RetailLinkHelp.openGlobal()");
     }
 
     private void OpenManual()
@@ -572,18 +635,8 @@ internal sealed class MainForm : Form
         try
         {
             var script = Path.Combine(AppContext.BaseDirectory, "uninstall", "uninstall.ps1");
-            if (!File.Exists(script))
-            {
-                var legacy = Path.Combine(AppContext.BaseDirectory, "uninstall.ps1");
-                if (File.Exists(legacy))
-                {
-                    script = legacy;
-                }
-                else
-                {
-                    throw new FileNotFoundException("未找到卸载脚本。");
-                }
-            }
+            if (!File.Exists(script)) throw new FileNotFoundException("未找到卸载脚本。");
+            PathSafety.RejectLinks(script);
             var start = new ProcessStartInfo("powershell.exe")
             {
                 UseShellExecute = true,

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "method": "Two independent final runs; no screenshot masks; core loading-card viewport bounds asserted; fresh temporary data directory, real Python backend and browser contexts each run; byte-for-byte comparison.",
   "fixtureSha256": "9904ad225b141aea561b57ab8dfa35618a6fdd047b41dd8e978f2ce37da42fa4",
-  "sourceWebSha256": "83da5f573fc23cf7edeb223bff7e08d8498625da3e8137c08e6b3cf84aec7d16",
+  "sourceWebSha256": "701631f309d67203954f5eaee628a39dcdb67f2f297d74af3673936513200a0b",
   "engine": "Chromium",
   "browserVersion": "158.0.8127.89",
   "counts": {
@@ -42,302 +42,302 @@
     {
       "file": "dashboard-light.png",
       "identical": true,
-      "sha256": "2aa0cac77d17ec3c28d5db5d9a14245a150e08c7b3cf469f775ac62f21226c75"
+      "sha256": "955934aaa0621c2bb2ffe1ff58d1ec90a03f79c25172e33bc7fb0671bc337428"
     },
     {
       "file": "dashboard-light.dom.json",
       "identical": true,
-      "sha256": "7a1d59de56b96b5731b641eb884607bc6b62649734bdcd7e77c89d9494977ed8"
+      "sha256": "a1f1f43d689c71d05fc1901767682e5e8847958cc1b275c723c5dbef275904cf"
     },
     {
       "file": "dashboard-light.txt",
       "identical": true,
-      "sha256": "44b8207db8c1937957fec1467b01f0b871e23b25b4d21d98b470950e05d1751f"
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963"
     },
     {
       "file": "inventory-light.png",
       "identical": true,
-      "sha256": "838ce48760f61141a5efc767a4b3a68ea6fda4a215197e60b4296aaa797afc89"
+      "sha256": "3985696b299aece688174538a71c5ecf40fc624f2d2676bdbeed7fe58c99e72c"
     },
     {
       "file": "inventory-light.dom.json",
       "identical": true,
-      "sha256": "e49e68b5375831272af4b3211b2f5aa3a6ea3b4fdb868ead4eac8163ab4db985"
+      "sha256": "135bad30402ce12c677a62929e5a00408b16d4e0ae1173b66f3301ec39b56fac"
     },
     {
       "file": "inventory-light.txt",
       "identical": true,
-      "sha256": "be8737f392f527c928304597b2f53c7154c4f0c268b8a21332ab7c87919980f6"
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d"
     },
     {
       "file": "profit-light.png",
       "identical": true,
-      "sha256": "2b7e5184b1577bf84636eb88fcd72e83a419dc42c53b12eff08f3508a2299d50"
+      "sha256": "8afc8dc27ce9a3910048f89de40f125f293c6a4adc54d4e1616eb7efdd99f737"
     },
     {
       "file": "profit-light.dom.json",
       "identical": true,
-      "sha256": "6a8104d387a3313af0851304c09da5f49df24dcef65f922e402ccd761f153995"
+      "sha256": "fb69a45a0b012f7e13b4dcf8fcb62eb69a4c3508add457d15d83f1367b6cf9c6"
     },
     {
       "file": "profit-light.txt",
       "identical": true,
-      "sha256": "a7480119267a838a4e7f893c4ea9542c1681143371066df3b822e9fa2322f7bf"
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2"
     },
     {
       "file": "prices-light.png",
       "identical": true,
-      "sha256": "c36a63cde7f4364a791f3f322678a2a0dc29c1bed7d2b6d97cb2ff6586ceb170"
+      "sha256": "232e18d9738b23322e134277172d08ce92e82a10cdee5392b869d343e940de2f"
     },
     {
       "file": "prices-light.dom.json",
       "identical": true,
-      "sha256": "0a993fbd220a5387d5298910172e55a68484d627274cf055c7296e05da8ba974"
+      "sha256": "8b7e324a672ba83f01f1665f1c4e71c28b58aa33b4c7d5948607adb600531a64"
     },
     {
       "file": "prices-light.txt",
       "identical": true,
-      "sha256": "28b655e7ecd9303c776d28e054cd428f0ea8a0afd7fe1c6714979efad02e4fba"
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f"
     },
     {
       "file": "history-light.png",
       "identical": true,
-      "sha256": "0148d7cf4cf0f55ea832e03516dc9ac30d8af4a1bdf7ed9d73b61ddabf2cf3f9"
+      "sha256": "8eda1b1516f760eb0cf2555d4db098ae3e8c599b0842fe7a8478b97e0f5c98f2"
     },
     {
       "file": "history-light.dom.json",
       "identical": true,
-      "sha256": "941e0167cc6f4d9e73ad55def4b225b8e798511e06e042faf03161d04d48119b"
+      "sha256": "9495753b200c5337f390760173462607ede9a3e6fae42e3b67d5a804d31bc6ba"
     },
     {
       "file": "history-light.txt",
       "identical": true,
-      "sha256": "eee2c9990e63381cec84be9b7bfd05b52c2203c5f63cc5bdcdd8f12f25505eea"
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef"
     },
     {
       "file": "settings-light.png",
       "identical": true,
-      "sha256": "af7d10c5f33d9d771749f42069cada8bbe48e7c04597424c32cf177d3ce84c25"
+      "sha256": "9a69daa9118c48f23b814e55c8a33c36e00865b1114094a136cf4558eca3585f"
     },
     {
       "file": "settings-light.dom.json",
       "identical": true,
-      "sha256": "aa55e3e785b9f23f8dd5ed425fc741961add1496c4afe9f1ac23a8ed2452c64a"
+      "sha256": "3f13bef22d4f14cf257b5fb0b7780eeed412c3f44219b9cb67aaf659baeaa110"
     },
     {
       "file": "settings-light.txt",
       "identical": true,
-      "sha256": "cbd4eefc4e22052bbe7f97c2b95f28e654c5b995d03a03cc9cf9d5a98ae3b4ce"
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9"
     },
     {
       "file": "import-1-light.png",
       "identical": true,
-      "sha256": "d17bc333e2f5bdbe1b985c5bbf2221848753aba4e9b8830717e78b36556261c9"
+      "sha256": "e2ab2b533ef1494620808357ce1875f0d3c77f3f3144dca53ae8ebf2262fafab"
     },
     {
       "file": "import-1-light.dom.json",
       "identical": true,
-      "sha256": "dc4ac9f10b233fc6a521736e07c5bca2f5dd09d57437de841317860bfb110317"
+      "sha256": "a2d71dc3dfd1927f61b4e26cb27f86bec6f220f5d189ca63ede014af74b4c9bf"
     },
     {
       "file": "import-1-light.txt",
       "identical": true,
-      "sha256": "595a510835583601ee77de108909427e9625ac9d04c9e2e715cb4b6c408ed705"
+      "sha256": "04c1b71287d7fb3187777302c72f100524fddb3e0bbed9390c7b86781c680a8a"
     },
     {
       "file": "import-2-light.png",
       "identical": true,
-      "sha256": "102c6037ba1538867c78c2ec28bc97e302e8d7175d9ea44d66a3618fb0473169"
+      "sha256": "70b6128fb7ce983ed8e59f381b596443dc32ff1fc5407aac4f6ef0338992a91d"
     },
     {
       "file": "import-2-light.dom.json",
       "identical": true,
-      "sha256": "43c44574615fd8ee390cb56b4dcd805052af2cc7e20122e542a4a137a9681086"
+      "sha256": "7a9b95cb1ecea2a4156f03433647497fbc16316f2576eb480a35efdfe459abd7"
     },
     {
       "file": "import-2-light.txt",
       "identical": true,
-      "sha256": "e28173dc1a455ddcd5002b39333f84cdbfb104dfbe59261372420fe293a0a98a"
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0"
     },
     {
       "file": "import-3-light.png",
       "identical": true,
-      "sha256": "bc6346f9ce1d1ad4851dfcf3cca32bee30566e15f2f94a754baae8412f68500e"
+      "sha256": "74b29f4c2580d14a02bf7576ab3727a628aef21f3ce6782f15e4a4716fb4189b"
     },
     {
       "file": "import-3-light.dom.json",
       "identical": true,
-      "sha256": "7f5b18b88be0e900f77b4af00df84cdc44cded5c34d2bc215d667d67720598b4"
+      "sha256": "a1f333b8a1be8411783a7daf3ccff9b13b45af554b5eee28fd1c15c2b2cc5d59"
     },
     {
       "file": "import-3-light.txt",
       "identical": true,
-      "sha256": "7ce25ca78da2b3967ff0768490aefbe5590034c3d543c012902ba029ce6497e6"
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b"
     },
     {
       "file": "import-4-light.png",
       "identical": true,
-      "sha256": "346f6dd45edde0d3731429363605bfea21853ec8bc1916a3077ec878fb05ed32"
+      "sha256": "669c94935c3ebd7a5453d3d0ee190f641c8c47a60e02be6b90d9ee8f6837f19d"
     },
     {
       "file": "import-4-light.dom.json",
       "identical": true,
-      "sha256": "a8b254cdbe0e709882d30c648bcb50e9359e4ca27d2b74e133b1a545fd787e96"
+      "sha256": "27c9c548fcef5f7677f4786679693f84c96583c21db01db00fc6df0f86e1b2d2"
     },
     {
       "file": "import-4-light.txt",
       "identical": true,
-      "sha256": "60ebd95bb40b4407b2588bf1f78d46789ca10b717cf1385504d06fca5c22b4bd"
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20"
     },
     {
       "file": "dashboard-dark.png",
       "identical": true,
-      "sha256": "d15d782e75a1c29104da4c062fe3f3f589e91cf6658abfc3139903e8505333dc"
+      "sha256": "6c7c5a35cf61a14ab0833dfdcc7d7b1f17d676df5c7fc6fb5664636e130bf3ee"
     },
     {
       "file": "dashboard-dark.dom.json",
       "identical": true,
-      "sha256": "f03c660ee7ae63c877be142bd6f773b0a13189585e95636935e22d663414abd2"
+      "sha256": "b6acd506b283ef085b1e58b6f609fb4a4f4338da809a916b5bd3a6b13a86e3d8"
     },
     {
       "file": "dashboard-dark.txt",
       "identical": true,
-      "sha256": "44b8207db8c1937957fec1467b01f0b871e23b25b4d21d98b470950e05d1751f"
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963"
     },
     {
       "file": "inventory-dark.png",
       "identical": true,
-      "sha256": "1b2f306a3d7ede44147ee8b50c748fc6d1f7a178ed66665d0905cf70dc2b2f4a"
+      "sha256": "1f2db7e48965409af08d047443636b4278343a4e3b44dcf81b893298d325a57a"
     },
     {
       "file": "inventory-dark.dom.json",
       "identical": true,
-      "sha256": "d20565395951bbb79896a524b3dae954941375f1d5020ecc68e74c4f3a4fa85e"
+      "sha256": "c7ed6eb8401ac079085a8f735f4aeef03b0357e4d8edb1c2e6185db542ef2ee1"
     },
     {
       "file": "inventory-dark.txt",
       "identical": true,
-      "sha256": "be8737f392f527c928304597b2f53c7154c4f0c268b8a21332ab7c87919980f6"
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d"
     },
     {
       "file": "profit-dark.png",
       "identical": true,
-      "sha256": "9058673092a1c1ae6515c08db03fc4f9fc43a8e7f78ae4faa17aa1ef6f2cddf7"
+      "sha256": "fc592640da63abb6f2e4a31ff422c1b26460c3ad823fdbbe94454e72354b5b92"
     },
     {
       "file": "profit-dark.dom.json",
       "identical": true,
-      "sha256": "b19bd6eb046b10409e0a61aa0e533685209d7a86e946a15355d467b2b2b495a8"
+      "sha256": "fad7f2d1af7a1056022ed81c79f49d18f010d7a7f1c382d292e3b467711b8e2a"
     },
     {
       "file": "profit-dark.txt",
       "identical": true,
-      "sha256": "a7480119267a838a4e7f893c4ea9542c1681143371066df3b822e9fa2322f7bf"
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2"
     },
     {
       "file": "prices-dark.png",
       "identical": true,
-      "sha256": "1bf9ee885323244ab0005e86f62f94318606be87d921fb84ef020278e12b0838"
+      "sha256": "033aba781a4f1d39cada345a1ad74299ed582db92849e9995c46e3e1028c9d9e"
     },
     {
       "file": "prices-dark.dom.json",
       "identical": true,
-      "sha256": "38647615933b1e31fbf380b0bef5bd0983fecb17e7d61bf43a439e1fae45c10f"
+      "sha256": "37b3ea780a86e4f690784b80cea4bf407dba645068607654d3e9cc8aa43e807f"
     },
     {
       "file": "prices-dark.txt",
       "identical": true,
-      "sha256": "28b655e7ecd9303c776d28e054cd428f0ea8a0afd7fe1c6714979efad02e4fba"
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f"
     },
     {
       "file": "history-dark.png",
       "identical": true,
-      "sha256": "b44a024e1f9782741ec52ec630ed39df44e10583d4f2ea918f649a56d8b1b312"
+      "sha256": "f6437dc7ee7423b4e19bc713cc7adcdc11941bcd9b6ae0296dd7892f4feb0be5"
     },
     {
       "file": "history-dark.dom.json",
       "identical": true,
-      "sha256": "a2081d973c3c1de27d0eda49249777fcee65420db15b288c5d282c60b356a153"
+      "sha256": "c533ab1c6269e670dd23a40e9d97baae4dbe4b4133575c20453f1a7efb05f215"
     },
     {
       "file": "history-dark.txt",
       "identical": true,
-      "sha256": "eee2c9990e63381cec84be9b7bfd05b52c2203c5f63cc5bdcdd8f12f25505eea"
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef"
     },
     {
       "file": "settings-dark.png",
       "identical": true,
-      "sha256": "3d811832a8f5f7ad10123bf09a859d52f9b5397401089c1facfcc4ac638fce1f"
+      "sha256": "4bc6ff82635c2e485af7f73487888f0044a06829a58cefc1cafd974a637764ee"
     },
     {
       "file": "settings-dark.dom.json",
       "identical": true,
-      "sha256": "5a29f8781da82f75071af73a629febc066875e384aa10ad1dc60382fbdf3d4ae"
+      "sha256": "535a6b17f81a459d442ec5ae84f0482120f7e2c3a40d09159a7e91d02a4aa9a3"
     },
     {
       "file": "settings-dark.txt",
       "identical": true,
-      "sha256": "cbd4eefc4e22052bbe7f97c2b95f28e654c5b995d03a03cc9cf9d5a98ae3b4ce"
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9"
     },
     {
       "file": "import-1-dark.png",
       "identical": true,
-      "sha256": "eb8978394dfe253eb8935b8239d5a6f219ea3254e52810543b6e63981a27b90c"
+      "sha256": "8bf52785a787256e546271db737c7beb14a6185bd4dc8347a1c6bef249bc2d1b"
     },
     {
       "file": "import-1-dark.dom.json",
       "identical": true,
-      "sha256": "cdf4457e38ddc430bca0d54204a15e624ed78fdf4d155a116ff1c887ce349c33"
+      "sha256": "283ecc9d507cfa026af84a7810d3f0c6e319ec9f73129d680f1b1936eac36455"
     },
     {
       "file": "import-1-dark.txt",
       "identical": true,
-      "sha256": "595a510835583601ee77de108909427e9625ac9d04c9e2e715cb4b6c408ed705"
+      "sha256": "04c1b71287d7fb3187777302c72f100524fddb3e0bbed9390c7b86781c680a8a"
     },
     {
       "file": "import-2-dark.png",
       "identical": true,
-      "sha256": "2faf4a2ce1d83cdc212db51068a608df3674c57d44595c1a712ff6ff6bd2896b"
+      "sha256": "170331b07366149ccc00fc99ef7c49a8f84e105f494665e18bc5c0d63a2a32f9"
     },
     {
       "file": "import-2-dark.dom.json",
       "identical": true,
-      "sha256": "0b8b0ed9074815f2ff04497749e45e65354ffe3f8601cf3460f08dbc0acc3888"
+      "sha256": "3339abd5c56411da8bd51e05d6926aebc1a772520c6932c9209d67c934fe831f"
     },
     {
       "file": "import-2-dark.txt",
       "identical": true,
-      "sha256": "e28173dc1a455ddcd5002b39333f84cdbfb104dfbe59261372420fe293a0a98a"
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0"
     },
     {
       "file": "import-3-dark.png",
       "identical": true,
-      "sha256": "26090923f5e1516fe08ed299e221c309f5a13f6d1b9cfa4f0c1c5044b08aaed6"
+      "sha256": "277c8c9c9fc736580a5a971d20d7a207ff97dbec518fb68cba05449d36dd3117"
     },
     {
       "file": "import-3-dark.dom.json",
       "identical": true,
-      "sha256": "7aa639f065e9904b4864bb963c7d2baf60511525b994f6774903a5aa4f51e144"
+      "sha256": "4467bac1d45d870248c79983c83b386c63584fb49d507ca6e0ffead7af999625"
     },
     {
       "file": "import-3-dark.txt",
       "identical": true,
-      "sha256": "7ce25ca78da2b3967ff0768490aefbe5590034c3d543c012902ba029ce6497e6"
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b"
     },
     {
       "file": "import-4-dark.png",
       "identical": true,
-      "sha256": "d2acad7f1933e153d8306ef88fbd18d7a5bd3d62fd22a6146bdd6ac9caad5419"
+      "sha256": "7282793bd06e214cd39c324846e3a5c91b52b0923a7c37ec34985db9f563400f"
     },
     {
       "file": "import-4-dark.dom.json",
       "identical": true,
-      "sha256": "4ac25c047ec1abdad43669bb67f02965286e4ceb69c05e852b7613d03ea6f243"
+      "sha256": "cff7e7d8fdef3f41d8956a9573fe24447b0200853911e85a5ca91a0edab56bfc"
     },
     {
       "file": "import-4-dark.txt",
       "identical": true,
-      "sha256": "60ebd95bb40b4407b2588bf1f78d46789ca10b717cf1385504d06fca5c22b4bd"
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20"
     }
   ]
 }

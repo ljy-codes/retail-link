@@ -114,10 +114,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 
 | 项目 | 结果 |
 | --- | --- |
-| DMG | `零售通-v0.2.25-mac-Intel.dmg`（旗舰版），16,122,215 字节，SHA-256 `564fd1a5a7b742558f4eb22f01d11973ed65985cb076d155420d4ed120dac8b8`；`hdiutil verify` VALID |
+| DMG | `零售通-v0.2.25-mac-Intel.dmg`，16,123,036 字节，SHA-256 `94286c9e541ba785be6ddf3fb79ce3c956bac89da4a84fcc3f9cc0b5f7ac796f`；`hdiutil verify` VALID |
 | 使用说明 | 14,939 字节，SHA-256 `34e5f36c082962739968b93f5001cb968ba936b3d573c48d7dcbd0ea9988e33e` |
-| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.25 旗舰版；旧版备份 `/Applications/零售通-升级前-20261204-0757.app`；`codesign --verify --deep --strict` 通过 |
-| 启动验证 | 实际启动成功：page_loaded 1.40s、frontend_ready 1.56s；`/api/health` 返回 version=0.2.25、edition=旗舰版 |
+| 安装 | 已安装：`/Applications/零售通.app` 升级至 v0.2.25；旧版备份 `/Applications/零售通-升级前-20261204-0809.app`；`codesign --verify --deep --strict` 通过 |
+| 启动验证 | 实际启动成功：page_loaded 1.77s、frontend_ready 1.96s；`/api/health` 返回 version=0.2.25 |
 | 包一致性 | 重建后 `test_desktop_package` 5 项通过 |
 
 ## 环境与边界

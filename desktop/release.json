@@ -85,6 +85,5 @@
   ],
   "pairedMacVersion": "0.2.25",
   "lastBuiltWindowsVersion": "0.2.8",
-  "windowsStatus": "reserved-awaiting-windows-adaptation",
-  "edition": "旗舰版"
+  "windowsStatus": "reserved-awaiting-windows-adaptation"
 }

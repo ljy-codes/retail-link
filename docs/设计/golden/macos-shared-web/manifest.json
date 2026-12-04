@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "acf2ccc17ccef4e8f793a4993227beab18cab913",
+  "sourceCommit": "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e",
   "captureScriptSha256": "c813123852cbbe6e582d6e71131a8b2ab89daaab5b383874aab5d04675c188b5",
   "seedScriptSha256": "b58a684fef6edacc79fcaae79c3ea47550c255afc5b62d1d057f2871199c11aa",
   "title": "macOS Chromium shared-web visual baseline",

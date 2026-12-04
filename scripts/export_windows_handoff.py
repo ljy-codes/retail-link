@@ -13,12 +13,13 @@ from verify_windows_handoff import MANIFEST, MAX_FILE, MAX_TOTAL, REQUIRED, safe
 from run_windows_acceptance import EXCLUDED_MODULES
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_COMMIT = "bed5ce9624c0a89f557d966afb6d6111f8fc35dc"
-UPSTREAM_COMMIT = "d301e04fba797e6e3f772c1a1f5062bcef33a949"
+SOURCE_COMMIT = "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e"
+UPSTREAM_COMMIT = "c3a0e37588927579e01ec7afeca9f7faa75d77f4"
 SINGLE = {
     "AGENTS.md", "LICENSE", "server.py", "requirements.txt", "版本.json",
     "desktop/shared_payload.py", "desktop/release.json", "desktop/licenses/Python-LICENSE.txt",
     "docs/Windows实现规格书.md", "docs/Windows重写对接说明.md", "docs/Windows交付材料清单.md",
+    "docs/Windows旗舰版傻瓜实现手册.md",
     "docs/功能清单与跨端契约.md", "docs/视觉与质量基线.md", "docs/GitHub分支与版本规定.md",
 }
 TREES = {
@@ -91,7 +92,7 @@ def export(output):
         "schemaVersion": 1, "scope": "fresh-windows-only", "sourceCommit": SOURCE_COMMIT,
         "materialWorkspaceCommit": git("rev-parse", "HEAD"),
         "upstreamMainCommit": UPSTREAM_COMMIT, "sharedTreeSha256": shared_digest,
-        "sourceVersion": json.loads(members["版本.json"])["version"], "targetWindowsVersion": "0.2.24",
+        "sourceVersion": json.loads(members["版本.json"])["version"], "targetWindowsVersion": "0.2.26",
         "documentationAndFixtureState": "exact bytes listed below; may include reviewed local additions",
         "sharedDifferencesFromMain": git("diff", "--name-only", UPSTREAM_COMMIT, SOURCE_COMMIT, "--", "server.py", "backend", "web").splitlines(),
         "excluded": ["desktop/windows (new implementation required)", "desktop/macos", "user business data", "runtime binaries", "old-version upgrade/compatibility plans"],

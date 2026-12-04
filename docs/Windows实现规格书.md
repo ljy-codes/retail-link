@@ -1,6 +1,6 @@
 # Windows 实现规格书（实现与验收依据）
 
-> 维护在 `main`。更新：2026-12-02。配对 Mac 0.2.23，Windows 目标 0.2.24。
+> 维护在 `main`。更新：2026-12-02。配对 Mac 0.2.25，Windows 目标 0.2.26。
 > 用户已确认：Windows 按全新产品重写；不考虑旧版本、旧数据兼容、跨版本迁移、覆盖升级或降级计划。当前版本产生的历史快照、修订、导出和同版 ZIP 迁移仍按功能契约实现。
 
 ## 0. 文档优先级与执行方式
@@ -61,7 +61,7 @@ desktop/windows/
 
 ## 3. 交付材料与共享载荷
 
-完整清单、冻结提交、差异说明和逐文件哈希见 `docs/Windows交付材料清单.md`。共享代码 `sourceCommit` 固定为 Mac `bed5ce9624c0a89f557d966afb6d6111f8fc35dc`，`main` 的 `d301e04fba797e6e3f772c1a1f5062bcef33a949` 只作 upstream 参考；Mac 已定稿 CSS 差异纳入同一清单。本文等本轮补充文档/样例由逐文件哈希冻结。起步材料由 `scripts/export_windows_handoff.py --output <新文件.zip>` 导出，并用 `scripts/verify_windows_handoff.py <zip或解压目录>` 校验。
+完整清单、冻结提交、差异说明和逐文件哈希见 `docs/Windows交付材料清单.md`。共享代码 `sourceCommit` 固定为 Mac `3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e`，`main` 的 `c3a0e37588927579e01ec7afeca9f7faa75d77f4` 只作 upstream 参考；Mac 已定稿 CSS 差异纳入同一清单。本文等本轮补充文档/样例由逐文件哈希冻结。起步材料由 `scripts/export_windows_handoff.py --output <新文件.zip>` 导出，并用 `scripts/verify_windows_handoff.py <zip或解压目录>` 校验。
 
 - 共享业务源码：`server.py`、`backend/`、`web/`、`requirements.txt`。
 - 构建定义：`desktop/shared_payload.py`、`desktop/release.json`、本版版本元数据；共享打包模块负责载荷文件清单与 SHA-256，不另写裁剪业务代码的复制逻辑。
@@ -73,10 +73,10 @@ desktop/windows/
 ```json
 {
   "name": "零售通",
-  "version": "0.2.24",
+  "version": "0.2.26",
   "platform": "windows",
   "featureLevel": "desktop-4",
-  "pairedMacVersion": "0.2.23",
+  "pairedMacVersion": "0.2.25",
   "architecture": "x64"
 }
 ```
@@ -113,7 +113,7 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0 --data-dir
 6. ready 文件存于本次启动专用目录，最多等待 40 秒。必须验证：JSON 结构有效；PID 等于本次启动的 Python 子进程；版本与包内元数据一致；URL 为 `http://127.0.0.1:<有效端口>/`，无 userinfo、query、fragment 或额外路径。失败时不导航、不启用消息桥，回收本次子进程。
 7. 使用 `CoreWebView2Environment.CreateAsync(null, <Data>\WebView2)`；缺少 WebView2 Runtime 时显示安装引导和明确失败原因，不静默失败。
 8. 在导航前注入适配：`window.webkit.messageHandlers.retailLinkDesktop.postMessage(msg)` 转发到 `window.chrome.webview.postMessage(msg)`。消息来源必须精确匹配本次后端 scheme、host、port；“另一个 localhost 端口”也拒绝。
-9. 消息仅接受 JSON 对象和白名单 action：`frontendReady`、`chooseDirectory`、`chooseFile`、`saveFile`、`showInFolder`。id 为非空且最多 128 字符的字符串或 JSON 整数（Int64 范围）；校验参数类型和路径；未知 action、无效来源/参数不执行系统操作。结果经 JSON 序列化后调用 `window.RetailLinkDesktop.resolve(id, result)`，禁止把未转义值拼入脚本或命令。
+9. 消息仅接受 JSON 对象和白名单 action：`frontendReady`、`chooseDirectory`、`chooseFile`、`saveFile`、`showInFolder`。`frontendReady` 沿用冻结 `web/app.js` 的无 id 就绪通知，不调用 `resolve`，仍必须验证精确来源。其余四种文件操作为请求：id 为非空且最多 128 字符的字符串或 JSON 整数（Int64 范围）；校验参数类型和路径；未知 action、无效来源/参数不执行系统操作。请求结果经 JSON 序列化后调用 `window.RetailLinkDesktop.resolve(id, result)`，禁止把未转义值拼入脚本或命令。
 10. 页面导航仅允许本次后端精确 origin；新窗口、下载和重定向分别校验。外部 HTTP/HTTPS 链接按 Mac 行为交系统浏览器，不能在带原生桥的 WebView 中加载。
 11. 下载同 Mac：默认 Export，允许用户通过保存面板选择可写目录；校验源和目标，禁止写应用目录/受保护数据位置，现有文件不覆盖；同目录临时文件完成并校验后再发布，失败保留已有文件并清理临时文件。
 
@@ -149,7 +149,7 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0 --data-dir
 - 彻底卸载同 Mac：二次确认并预览具体路径，只移走精确白名单中的当前应用数据。业务原件、导入文件、导出、`exports` 备份、`writeback/backups`、`writeback/operations`、Documents 用户文件和未知文件始终保留。
 - 应用数据白名单以 Mac `LifecycleFiles.removableData` 的冻结内容为准：`history`、`history_deleted`、`daily.sqlite3` 及其 `-wal/-shm`、`preferences.json`、`import_templates.json`、`import_sessions`、`dataset_templates.json`、`format_baselines.json`、`desktop_onboarding.json`、`desktop-install.json`、`logs`、`operations/state.json`、`writeback/settings.json`、`writeback/templates.json`。Windows 另可清理本版独占 WebView2 缓存；不得按 `*.sqlite3`、Data 整目录或其它通配符扩大范围。
 - 使用回收站或明确可恢复位置，生成卸载结果；不支持的路径、被占用或回收失败须显示失败项，不改成永久删除。
-- 安装包：`零售通-v0.2.24-windows-x64-setup.exe` + 对应使用说明 HTML。
+- 安装包：`零售通-v0.2.26-windows-x64-setup.exe` + 对应使用说明 HTML。
 
 ## 9. 构建与验证入口
 

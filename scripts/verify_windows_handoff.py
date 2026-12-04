@@ -21,6 +21,7 @@ REQUIRED = {
     "desktop/shared_payload.py", "desktop/release.json", "backend/inventory.py",
     "backend/profit.py", "backend/price_jobs.py", "web/index.html", "web/brand-a02.svg",
     "docs/Windows实现规格书.md", "docs/Windows重写对接说明.md",
+    "docs/Windows旗舰版傻瓜实现手册.md",
     "docs/Windows交付材料清单.md", "docs/功能清单与跨端契约.md", "docs/视觉与质量基线.md",
     "scripts/export_windows_handoff.py", "scripts/verify_windows_handoff.py",
     "scripts/run_windows_acceptance.py", "scripts/capture_golden.cjs",

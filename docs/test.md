@@ -161,3 +161,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 | Windows原生 | 9组原生宿主/新安装/卸载/路径/协议/DPI/性能/比价实机验收列为pending，不冒充已通过 |
 
 共享源码来源固定为 `bed5ce9624c0a89f557d966afb6d6111f8fc35dc`，新补文档、测试和截图按材料清单哈希冻结。原始业务文件和已安装Mac App均未修改。未提交、推送或发布安装包。
+
+## 2026-12-04 Windows 执行手册补漏与交付校验
+
+本轮只修订执行说明并将 `docs/Windows旗舰版傻瓜实现手册.md` 纳入起步材料的导出清单与必需项；未修改 Windows 原生实现或共享业务源码。补齐单实例、通知/文件请求的消息区别、安装事务失败清理、卸载确认与目标核验、命令面板等增量验收，并按冻结源码细化指标卡行为；上级实现规格同步澄清 `frontendReady` 无 id 通知与文件请求的区别。保留工作区已有的版本/基线更新。
+
+| 项目 | 结果 |
+| --- | --- |
+| 交付材料专项 | `/tmp/retail-link-venv/bin/python -B -m unittest discover -s tests -p test_windows_handoff_materials.py -v`：7 项通过，0 跳过、失败或错误；含 ZIP/解压校验、字节/文件清单变动、路径穿越/大小写、链接、禁止覆盖及视觉漂移拒绝 |
+| 实际起步包 | 临时目录导出并校验 `verified`：194 文件、20 截图；`sourceCommit=3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e`、目标 Windows 0.2.26；确认包内手册与当前文件逐字相同且 SHA-256 入清单，临时包已随验证目录清理 |
+| 文档/脚本检查 | Markdown 代码围栏成对、相对文件链接存在；两脚本语法检查通过；ICO 示例改用 .NET 二进制读取，无新增 PowerShell 7 依赖 |
+| 未执行 | Windows 构建、PowerShell 原生执行、安装/卸载、WebView2 与 DPI 实机；本轮结果不代表这些项目通过 |
+| 待确认 | 上级规格尚未定义静默安装的开始菜单快捷方式默认值/参数，手册要求登记差异，未擅自设定默认行为；图形安装的两项独立选择按既定要求执行 |

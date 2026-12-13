@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
   "macVersion": "0.2.29",
-  "windowsVersion": "0.2.30",
+  "windowsVersion": "0.2.32",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -88,6 +88,6 @@
     "persistent_table_density"
   ],
   "pairedMacVersion": "0.2.29",
-  "lastBuiltWindowsVersion": "0.2.30",
-  "windowsStatus": "built-installed-verified-release"
+  "lastBuiltWindowsVersion": "0.2.32",
+  "windowsStatus": "force-reinstall-built-verified"
 }

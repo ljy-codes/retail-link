@@ -2,7 +2,7 @@
   "name": "零售通",
   "version": "0.2.29",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.30",
+  "pairedWindowsVersion": "0.2.32",
   "buildStatus": "released",
   "releaseDate": "2026-12-13",
   "lastVerifiedMacTag": "v0.2.1-macos",

@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import html
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import site
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -25,6 +29,8 @@ import shared_payload as shared
 
 RELEASE = json.loads(shared.read_bytes(DESKTOP / "release.json"))
 PYTHON_URL = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
+# python.org's accompanying .zip.sigstore messageSignature.messageDigest (SHA2_256).
+PYTHON_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
 UTF8_BOM = b"\xef\xbb\xbf"
 
 
@@ -56,6 +62,34 @@ def windows_metadata(release):
         "featureLevel": checked["featureLevel"],
         "pairedMacVersion": checked["macVersion"],
     }
+
+
+def render_usage_html(release=None, source=None):
+    metadata = windows_metadata(RELEASE if release is None else release)
+    template = shared.read_bytes(WINDOWS / "使用说明.html" if source is None else source).decode("utf-8")
+    fields = {
+        "WINDOWS_VERSION": metadata["version"],
+        "PAIRED_MAC_VERSION": metadata["pairedMacVersion"],
+        "FEATURE_LEVEL": metadata["featureLevel"],
+    }
+    for name, value in fields.items():
+        token = "{{" + name + "}}"
+        if token not in template:
+            raise ValueError(f"Windows 使用说明缺少必需版本占位符：{token}")
+        template = template.replace(token, html.escape(value, quote=True))
+    if "{{" in template or re.search(r"\{\{[^{}]*\}\}", template):
+        raise ValueError("Windows 使用说明仍有未替换字段，禁止交付。")
+    return template.encode("utf-8")
+
+
+def write_usage_html(destination, release=None, source=None):
+    # Render and reject missing/unknown fields before touching an existing file.
+    rendered = render_usage_html(release, source)
+    shared.check_size(len(rendered), destination)
+    destination = shared.check_destination(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(rendered)
+    return destination
 
 
 def forbidden_payload_path(relative):
@@ -133,33 +167,49 @@ def find_site_packages(explicit=None):
     raise RuntimeError("未找到 openpyxl 与 et_xmlfile；请通过 --python-packages 指定目录。")
 
 
+def verify_runtime_archive(path):
+    digest = hashlib.sha256(shared.read_bytes(path)).hexdigest()
+    if digest != PYTHON_SHA256:
+        raise RuntimeError(
+            f"Python 3.12.10 amd64 embeddable 的 SHA-256 不符：{path}\n"
+            f"预期 {PYTHON_SHA256}，实际 {digest}。请使用 python.org 官方原包。")
+    return path
+
+
 def download_runtime(destination, source=None):
     shared.check_destination(destination)
-    destination.parent.mkdir(parents=True, exist_ok=True)
     if source:
+        verify_runtime_archive(source)
         shared.copy_file(source, destination)
         return destination
     if destination.is_file():
-        shared.checked_file(destination)
-        if destination.stat().st_size > 1_000_000:
-            return destination
+        return verify_runtime_archive(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(PYTHON_URL, headers={"User-Agent": "RetailLink-Windows-Build/1.0"})
     print(f"下载 {PYTHON_URL}", flush=True)
-    with urllib.request.urlopen(request, timeout=120) as response, destination.open("wb") as stream:
-        if response.headers.get("Content-Length"):
-            shared.check_size(int(response.headers["Content-Length"]), PYTHON_URL)
-        count = 0
-        while chunk := response.read(1024 * 1024):
-            count += len(chunk)
-            shared.check_size(count, PYTHON_URL)
-            stream.write(chunk)
-    if destination.stat().st_size < 1_000_000:
-        destination.unlink(missing_ok=True)
-        raise RuntimeError("Python embeddable 下载不完整。")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile("wb", dir=destination.parent, suffix=".zip", delete=False) as stream:
+            temporary = Path(stream.name)
+            with urllib.request.urlopen(request, timeout=120) as response:
+                if response.headers.get("Content-Length"):
+                    shared.check_size(int(response.headers["Content-Length"]), PYTHON_URL)
+                count = 0
+                while chunk := response.read(1024 * 1024):
+                    count += len(chunk)
+                    shared.check_size(count, PYTHON_URL)
+                    stream.write(chunk)
+        verify_runtime_archive(temporary)
+        shared.check_destination(destination)
+        temporary.replace(destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return destination
 
 
 def prepare_runtime(runtime_zip, site_packages, destination):
+    verify_runtime_archive(runtime_zip)
     shared.extract_runtime_zip(runtime_zip, destination)
     pth = destination / "python312._pth"
     if not pth.is_file():
@@ -187,8 +237,10 @@ def prepare_runtime(runtime_zip, site_packages, destination):
     env["PYTHONNOUSERSITE"] = "1"
     try:
         run(python, "-I", "-B", "-c",
-            "import openpyxl,et_xmlfile,sqlite3,ssl,hashlib,zlib;"
-            "print(openpyxl.__version__)", env=env)
+            "import sys,openpyxl,et_xmlfile,sqlite3,ssl,hashlib,zlib;"
+            "assert sys.version_info[:3] == (3,12,10), sys.version;"
+            "assert openpyxl.__version__ == '3.1.5', openpyxl.__version__;"
+            "print(sys.version, openpyxl.__version__)", env=env)
     except subprocess.CalledProcessError as exc:
         raise RuntimeError("内置 Python/openpyxl 自检失败。") from exc
 
@@ -222,6 +274,9 @@ def build_app(dotnet, version, destination):
 
 
 def build_payload(version, app_publish, runtime_zip, site_packages):
+    metadata = windows_metadata(RELEASE)
+    if version != metadata["version"]:
+        raise ValueError("载荷版本与发布配置不一致。")
     payload = BUILD / "payload"
     shared.check_destination(payload)
     if payload.exists():
@@ -230,16 +285,15 @@ def build_payload(version, app_publish, runtime_zip, site_packages):
     shared.copy_file(app_publish / "零售通.exe", payload / "零售通.exe", root=app_publish)
     app = payload / "app"
     shared.copy_shared_payload(DEV, app, RELEASE["features"])
-    shared.copy_file(WINDOWS / "使用说明.html", app / "使用说明.html", root=WINDOWS)
-    metadata = windows_metadata(RELEASE)
+    write_usage_html(app / "使用说明.html")
     metadata["architecture"] = "x64"
     (app / "版本.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     prepare_runtime(runtime_zip, site_packages, payload / "runtime")
-    uninstaller_source = WINDOWS / "uninstall" / "uninstall.ps1"
-    uninstaller_target = payload / "uninstall.ps1"
-    uninstaller_target.write_bytes(powershell_script_bytes(uninstaller_source))
-    shutil.copystat(uninstaller_source, uninstaller_target)
+    # The self-contained native App also hosts its uninstall worker. No script
+    # host or preinstalled PowerShell/.NET runtime is needed on the target PC.
+    if any(path.suffix.lower() in {".ps1", ".cmd", ".bat", ".vbs"} for path in payload.rglob("*")):
+        raise ValueError("当前产品载荷不得包含外部脚本卸载入口。")
     shared.validate_payload(payload)
     return payload
 
@@ -392,7 +446,7 @@ def publish(delivery, installer):
     staging.mkdir(parents=True)
     version = windows_metadata(RELEASE)["version"]
     shared.copy_file(installer, staging / installer.name)
-    shared.copy_file(WINDOWS / "使用说明.html", staging / f"零售通-v{version}-使用说明.html")
+    write_usage_html(staging / f"零售通-v{version}-使用说明.html")
     if len(list(staging.iterdir())) != 2:
         raise RuntimeError("Windows 交付目录必须仅有安装包和使用说明。")
     destination = shared.publish_delivery(staging, delivery, "Windows")
@@ -402,67 +456,28 @@ def publish(delivery, installer):
     return destination
 
 
-def write_icon(path):
+def verify_icon(path):
     shared.check_destination(path)
-    size = 256
-    pixels = bytearray([0, 0, 0, 0] * size * size)
-
-    def set_pixel(x, y, color):
-        if 0 <= x < size and 0 <= y < size:
-            index = (y * size + x) * 4
-            pixels[index:index + 4] = bytes(color)
-
-    def rectangle(x0, y0, x1, y1, radius, color):
-        for y in range(max(0, y0), min(size, y1 + 1)):
-            for x in range(max(0, x0), min(size, x1 + 1)):
-                cx = min(max(x, x0 + radius), x1 - radius)
-                cy = min(max(y, y0 + radius), y1 - radius)
-                if (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2:
-                    set_pixel(x, y, color)
-
-    # A light rounded tile with a strong red rising line remains legible at the
-    # 16 px sizes used by Explorer, the taskbar and the Start menu.
-    rectangle(13, 18, 243, 247, 50, (45, 12, 18, 48))
-    rectangle(12, 12, 243, 241, 50, (218, 38, 57, 255))
-    rectangle(23, 23, 232, 230, 40, (255, 248, 245, 255))
-
-    for x0, x1, top, color in (
-        (48, 69, 158, (248, 205, 211, 255)),
-        (84, 105, 133, (244, 179, 188, 255)),
-        (120, 141, 146, (239, 151, 164, 255)),
-        (156, 177, 104, (230, 112, 129, 255)),
-        (192, 213, 78, (218, 38, 57, 255)),
-    ):
-        rectangle(x0, top, x1, 203, 8, color)
-
-    points = ((48, 184), (82, 151), (128, 128), (170, 84), (210, 58))
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        steps = max(abs(x1 - x0), abs(y1 - y0))
-        for step in range(steps + 1):
-            x = round(x0 + (x1 - x0) * step / steps)
-            y = round(y0 + (y1 - y0) * step / steps)
-            rectangle(x - 7, y - 7, x + 7, y + 7, 7, (210, 35, 54, 255))
-    for x, y in points:
-        rectangle(x - 10, y - 10, x + 10, y + 10, 10, (255, 248, 245, 255))
-        rectangle(x - 6, y - 6, x + 6, y + 6, 6, (210, 35, 54, 255))
-
-    raw = bytearray()
-    for row in range(size):
-        raw.append(0)
-        raw.extend(pixels[row * size * 4:(row + 1) * size * 4])
-
-    def chunk(kind, data):
-        return (struct.pack(">I", len(data)) + kind + data
-                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
-
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-           + chunk(b"IEND", b""))
-    ico = (struct.pack("<HHH", 0, 1, 1)
-           + struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 22)
-           + png)
-    path.write_bytes(ico)
+    data = shared.read_bytes(path)
+    expected = "8ec24664d2f69f78d3a860eea68a5ab2c37b6355f53c5fe7ae803db97ecdb314"
+    digest = __import__("hashlib").sha256(data).hexdigest()
+    if digest != expected:
+        raise ValueError(f"RetailLink.ico 哈希不符：{digest}")
+    if len(data) < 6:
+        raise ValueError("RetailLink.ico 头部无效。")
+    reserved, kind, count = struct.unpack_from("<HHH", data, 0)
+    if (reserved, kind, count) != (0, 1, 7):
+        raise ValueError("RetailLink.ico 必须包含 7 帧。")
+    sizes = set()
+    for index in range(count):
+        offset = 6 + index * 16
+        width = data[offset] or 256
+        height = data[offset + 1] or 256
+        if width != height:
+            raise ValueError("RetailLink.ico 帧必须为正方形。")
+        sizes.add(width)
+    if sizes != {16, 24, 32, 48, 64, 128, 256}:
+        raise ValueError(f"RetailLink.ico 尺寸帧不符：{sorted(sizes)}")
 
 
 def clean_build():
@@ -478,11 +493,8 @@ def main():
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--delivery-dir", type=Path, default=shared.default_delivery_dir(ROOT, "Windows"))
     parser.add_argument("--keep-build", action="store_true")
-    parser.add_argument("--write-icon-only", action="store_true")
     args = parser.parse_args()
-    write_icon(WINDOWS / "RetailLink.ico")
-    if args.write_icon_only:
-        return
+    verify_icon(WINDOWS / "RetailLink.ico")
 
     shared.check_destination(BUILD)
     BUILD.mkdir(parents=True, exist_ok=True)

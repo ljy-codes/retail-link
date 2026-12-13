@@ -1,6 +1,6 @@
 # Windows 实现规格书（实现与验收依据）
 
-> 维护在 `main`。更新：2026-12-02。配对 Mac 0.2.25，Windows 目标 0.2.26。
+> 维护在 `main`。更新：2026-12-04（用户确认A15：保留有效归属，支持同版原位置重装）。配对 Mac 0.2.25，Windows 目标 0.2.26。
 > 用户已确认：Windows 按全新产品重写；不考虑旧版本、旧数据兼容、跨版本迁移、覆盖升级或降级计划。当前版本产生的历史快照、修订、导出和同版 ZIP 迁移仍按功能契约实现。
 
 ## 0. 文档优先级与执行方式
@@ -16,7 +16,7 @@
 
 | 项 | 规定 |
 | --- | --- |
-| 系统 | Windows 10 22H2 / Windows 11，x64 |
+| 系统 | Windows 11，x64（用户于2026-12-05明确本轮不考虑Windows 10） |
 | 运行时框架 | .NET 10，`net10.0-windows` |
 | UI 容器 | WinForms + WebView2，直接复用共享 `web/` |
 | WebView2 SDK | `Microsoft.Web.WebView2` 1.0.4370.26 |
@@ -103,6 +103,7 @@ desktop/windows/
    - Temporary：系统临时目录下 `零售通`。
    - WebView2 用户数据：Data 下 `WebView2`。
 3. **先执行 Data 身份守卫，再启动任何会写入 Data 的组件。**只允许创建不存在/空的 Data，或打开已与本版安装登记关联且身份/规范化路径一致的 Data。非空且没有本版有效关联的目录，在调用 Python、创建 WebView2 用户配置或向该目录写日志之前拒绝启动；界面报告冲突位置，不扫描业务内容、不迁移、不删改，也不尝试用共享后台的自动 schema 逻辑接管它。首次在空 Data 初始化时记录本版安装关联，后续启动据此校验。
+   - 用户已确认同版原位置重装规则：卸载后仅允许同一版本安装回原规范化路径，并继续核验原有有效 `desktop-install.json` 的完整 `name/platform/version/installLocation/dataLocation`；数据路径也必须一致。身份标记原字节保留，不重写、不重新关联、不迁移。不同版本、不同安装/数据路径及未知非空 Data 仍拒绝；不存在或空 Data 仍按首次初始化处理。
 4. 使用 `ProcessStartInfo.ArgumentList` 启动内置 Python；逻辑命令如下（路径作为独立参数传入，不拼接 shell）：
 
 ```text
@@ -147,9 +148,35 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0 --data-dir
 - 卸载前验证本版应用身份、实际安装目录、清单和登记一致；拒绝盘根、用户目录、Documents、Data 根及非本应用目录。不得根据任意传入路径整体搬走未知目录。
 - 普通卸载只移走本版清单内程序文件、快捷方式与登记，保留运行数据；安装目录含未知文件时保留它们，不递归删除目录。
 - 彻底卸载同 Mac：二次确认并预览具体路径，只移走精确白名单中的当前应用数据。业务原件、导入文件、导出、`exports` 备份、`writeback/backups`、`writeback/operations`、Documents 用户文件和未知文件始终保留。
-- 应用数据白名单以 Mac `LifecycleFiles.removableData` 的冻结内容为准：`history`、`history_deleted`、`daily.sqlite3` 及其 `-wal/-shm`、`preferences.json`、`import_templates.json`、`import_sessions`、`dataset_templates.json`、`format_baselines.json`、`desktop_onboarding.json`、`desktop-install.json`、`logs`、`operations/state.json`、`writeback/settings.json`、`writeback/templates.json`。Windows 另可清理本版独占 WebView2 缓存；不得按 `*.sqlite3`、Data 整目录或其它通配符扩大范围。
+- 应用数据白名单以 Mac `LifecycleFiles.removableData` 的冻结内容为准：`history`、`history_deleted`、`daily.sqlite3` 及其 `-wal/-shm`、`preferences.json`、`import_templates.json`、`import_sessions`、`dataset_templates.json`、`format_baselines.json`、`desktop_onboarding.json`、`logs`、`operations/state.json`、`writeback/settings.json`、`writeback/templates.json`；`desktop-install.json` 按下一条条件处理。Windows另可清理本版独占WebView2缓存；不得按 `*.sqlite3`、Data整目录或其它通配符扩大范围。
+- **A15用户确认：Complete保留有效归属，支持同版原位置重装。**清理后Data仍有任意保留文件或子目录（包括空子目录）时，原有效 `desktop-install.json` 必须逐字节保留，不重写、不迁移。仅当Data除该身份文件外为空，且所选范围处理均成功时，才将身份文件移至可恢复位置，再以非递归方式删除空Data根；不得为达到“空目录”而删除受保护或未知内容。未知/无效身份不能因重装目的补写或接管。普通卸载继续保留全部Data及身份文件。
 - 使用回收站或明确可恢复位置，生成卸载结果；不支持的路径、被占用或回收失败须显示失败项，不改成永久删除。
 - 安装包：`零售通-v0.2.26-windows-x64-setup.exe` + 对应使用说明 HTML。
+
+### 8.5 2026-12-05 同版保留资料与更换安装位置（用户最新授权）
+
+- 用户要求在交付前修复C盘保留资料后改装D盘不能启动的场景，并明确远程Windows可作真实安装/卸载验收机、可清理本轮确认多余的零售通测试文件；旧“不自动安装”限制在该远程验收机的本次明确范围内撤销。业务原件仍先备份、不删除。
+- 安装提交前只读核验Data归属；不存在/空目录可新建，完整有效的当前用户当前版本Data可复用。旧版、损坏、缺身份或未知非空Data安装前阻止，不能安装成功后才启动失败。
+- 当前版Data与新安装目录不同，GUI必须明确展示旧/新安装位置和标记备份位置，用户确认保留资料后才更新关联；取消不修改Data/登记/程序目标。静默验收必须显式提供`/reassociate-data <当前marker SHA256>`，缺失或陈旧令牌拒绝。默认值不代表用户确认。
+- 只允许本版同用户Data的安装位置重关联：业务文件不移动、不扫描内容、不迁移数据库。安装关联原字节先备份到系统文档“零售通/安装恢复/唯一目录”；备份或校验失败停止。marker同目录原子替换，仅更新installLocation与updatedAt，其余字段保留。安装失败仅在marker仍为本次写入时恢复原字节，不覆盖外部新变更。
+- 普通卸载继续保全Data，不因它属于旧安装位置而拒绝程序卸载；彻底卸载不接管未知Data。保留资料后同版换路径由下一次安装明确重关联，不能靠删除保留目录或伪造身份绕过。
+- 完成定义需用真实新包跑C安装启动→普通卸载保留资料→D安装提示取消→确认保留→启动→普通卸载/同路径重装→彻底卸载，并核对归属、备份、资料、清单/登记与进程退出。单测/假注册/只读UI不能替代这条完整验收。
+
+### 8.4 2026-12-05 无PowerShell兼容（最新要求优先）
+
+- 用户明确：PowerShell在机器上可以正常使用，但必须兼容确实没有PowerShell的Windows。本版安装/卸载均采用随包自包含的.NET WinExe；不调用PowerShell/CMD/WScript，不检查或改写系统脚本组件，不要求用户安装或启用它们。
+- 卸载入口仍是应用列表与应用菜单的`零售通.exe --uninstall`；它在单实例/业务Data/后端之前复制并验证自身到专用每用户Temp worker后立即退出。worker以相同自包含二进制直接显示原生界面并执行本版清理逻辑。安装目录不作为工作目录，不依赖脚本自删除；临时worker标记为完成后由后续调用或系统Temp清理回收，不能递归删除未知Temp内容。
+- 资料保护、清单/登记绑定、完整预检、300MiB上限、路径和链接拒绝、普通/彻底白名单、A15原身份保留、错误反馈维持原行为。移除项进入系统“文档/零售通/卸载记录/可恢复文件”的明确持久位置。跨卷先完整复制/flush和摘要核验后才按确切快照逐项移除源，失败同时报告源和可恢复目标；不以永久删除作为恢复失败回退。
+- 本条取代下方8.3中的PowerShell后台工作进程实现说明。旧脚本仅保留历史参考源码，不加入当前产品载荷。
+
+### 8.3 2026-12-05 安装卸载简化（用户最新要求）
+
+- 用户明确要求安装/卸载必须简单，并加入标识、品牌色及应用介绍，避免全白技术页面。安装首页提供默认位置和单一“立即安装/取消”；安装位置及原快捷方式/启动选项收进“自定义选项”，原默认值不变。A02标识和深青/浅青品牌区使用既有来源；完成页只保留简短结果和打开/完成。
+- 普通卸载为一页“卸载/取消”，默认保留全部Data；只有勾选“同时清理本机应用数据”才自动展开实际路径范围，并要求独立二次确认。保留清单、身份和文件保护全部不变。取消不关闭App、不执行清理。
+- Windows应用列表与App菜单统一通过原生WinExe入口`零售通.exe --uninstall`；该入口在单实例、Data与后端初始化前短路，绝对系统PowerShell工作进程以`UseShellExecute=false/CreateNoWindow=true`运行，不创建用户控制台。后台仍使用原已审清理引擎；可见界面是原生WinForms。原生入口立即退出，工作目录为系统组件目录，避免锁住待卸载目录。可选QuietUninstallString不再登记，不能把启动成功冒充卸载完成。
+- 最终确认后仅对已核验精确路径和创建身份的所属App请求正常关闭，固定8秒观察且保持进度响应；不强杀不明进程，拒绝关闭则停止清理并显示原因。内部无人值守`-Yes`仍拒绝运行中的App。
+- 没有卸载登记时，只有完整有效的当前版本原身份且原位置可安全安装，才只读回填原位置；不写marker、不迁移或接管未知Data，实际写入与重命名检查仍在安装动作执行。
+- 只读预览使用独立测试程序/纯值依赖，卸载预览只载UI AST白名单而不加载删除引擎。安装器`/verify-only`必须完整透传且不得安装或启动应用。真实默认位置安装/卸载仍按用户已明确的人工验收要求，不自动执行。
 
 ## 9. 构建与验证入口
 
@@ -188,6 +215,7 @@ python scripts/run_windows_acceptance.py --shared --report "C:\验收\shared-res
 - 全新安装、冷/热启动、空闲内存/CPU 采样；1000 行表格滚动、8 份虚构工作簿导入、导出重读。
 - 当前功能 F-01…F-17 对照表；浅/深主题、空/错误/缺失/长文本状态；当前版历史、修订、导出、写回、同版 ZIP 迁移。
 - 安全负向场景：非空且未登记为本版的 Data（启动 Python/WebView2 前拒绝，未写业务库/日志）、Data 登记身份或路径不匹配、普通用户目录误当卸载目录、未知文件、链接路径、错误 PID/端口、恶意消息、已有导出同名文件。
+- A15专项与真实流程：Complete后有受保护/未知内容或仅空子目录时身份原字节保持，同版原位置重装可启动；不同版本/路径和未知Data仍拒绝。只有身份或空Data时才移除身份/空根；取消、失败、占用不得提前丢失有效归属。文件保护测试与重装可用测试分别记录，不能互相替代。
 - 交付：安装包与 HTML、源码/构建脚本、逐文件哈希、功能对照表、视觉报告和 Windows 独立测试记录。
 - 旧版本数据、跨版本升级/降级与兼容测试不属于本轮范围；不为它们增加计划、工期或交付条件。
 

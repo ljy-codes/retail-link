@@ -1,7 +1,7 @@
 {
   "featureLevel": "desktop-4",
-  "macVersion": "0.2.25",
-  "windowsVersion": "0.2.26",
+  "macVersion": "0.2.29",
+  "windowsVersion": "0.2.30",
   "minimumMacOS": "13.0",
   "features": [
     "reviewed_import",
@@ -81,9 +81,13 @@
     "command_palette",
     "metric_card_contract",
     "trend_explorer",
-    "unified_today_actions"
+    "unified_today_actions",
+    "list_first_workbench",
+    "contextual_price_details",
+    "store_name_resolution_review",
+    "persistent_table_density"
   ],
-  "pairedMacVersion": "0.2.25",
-  "lastBuiltWindowsVersion": "0.2.8",
-  "windowsStatus": "reserved-awaiting-windows-adaptation"
+  "pairedMacVersion": "0.2.29",
+  "lastBuiltWindowsVersion": "0.2.30",
+  "windowsStatus": "built-installed-verified-release"
 }

@@ -11,6 +11,8 @@ internal sealed class NativeBridge
     private readonly WebView2 _webView;
     private readonly Form _owner;
     private readonly Func<int?> _backendPort;
+    private readonly Queue<(string Source, JsonElement Request)> _requests = new();
+    private bool _dispatchScheduled;
 
     public event Action? FrontendReady;
 
@@ -22,26 +24,57 @@ internal sealed class NativeBridge
         _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
     }
 
-    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!Trusted(args.Source))
+        var source = args.Source;
+        if (!Trusted(source)) return;
+        JsonElement request;
+        try
         {
-            return;
+            var json = args.WebMessageAsJson;
+            if (json.Length > 65536) return;
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (!ValidRequest(root)) return;
+            request = root.Clone();
         }
+        catch { return; }
+        _requests.Enqueue((source, request));
+        if (_dispatchScheduled) return;
+        _dispatchScheduled = true;
+        try
+        {
+            // Native modal UI must run after the WebView2 callback has returned.
+            // Drain serially so another message cannot open a nested system dialog.
+            _owner.BeginInvoke((Action)(async () =>
+            {
+                try
+                {
+                    while (_requests.Count > 0)
+                    {
+                        var queued = _requests.Dequeue();
+                        await DispatchAsync(queued.Source, queued.Request);
+                    }
+                }
+                finally { _requests.Clear(); _dispatchScheduled = false; }
+            }));
+        }
+        catch
+        {
+            // Invalid messages and an owner that is closing cannot open native UI.
+            _requests.Clear();
+            _dispatchScheduled = false;
+        }
+    }
 
+    private async Task DispatchAsync(string source, JsonElement root)
+    {
         JsonElement identifier = default;
         try
         {
-            using var document = JsonDocument.Parse(args.WebMessageAsJson);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("action", out var actionNode)
-                || actionNode.ValueKind != JsonValueKind.String)
-            {
-                return;
-            }
-
-            var action = actionNode.GetString();
+            if (_owner.IsDisposed || _owner.Disposing || _webView.IsDisposed
+                || !Trusted(source) || !Trusted(_webView.Source?.AbsoluteUri) || !ValidRequest(root)) return;
+            var action = root.GetProperty("action").GetString();
             if (action == "frontendReady")
             {
                 FrontendReady?.Invoke();
@@ -57,6 +90,7 @@ internal sealed class NativeBridge
                 return;
             }
 
+            identifier = identifier.Clone();
             var result = action switch
             {
                 "chooseDirectory" => ChooseDirectory(root),
@@ -86,7 +120,7 @@ internal sealed class NativeBridge
             SelectedPath = ExistingDirectory(ReadString(root, "initialPath")),
         };
         return dialog.ShowDialog(_owner) == DialogResult.OK
-            ? new Dictionary<string, object?> { ["path"] = dialog.SelectedPath }
+            ? new Dictionary<string, object?> { ["path"] = PathSafety.RejectLinks(dialog.SelectedPath) }
             : new Dictionary<string, object?> { ["cancelled"] = true };
     }
 
@@ -101,7 +135,7 @@ internal sealed class NativeBridge
             InitialDirectory = ExistingDirectory(ReadString(root, "initialPath")),
         };
         return dialog.ShowDialog(_owner) == DialogResult.OK
-            ? new Dictionary<string, object?> { ["path"] = dialog.FileName }
+            ? new Dictionary<string, object?> { ["path"] = PathSafety.RejectLinks(dialog.FileName) }
             : new Dictionary<string, object?> { ["cancelled"] = true };
     }
 
@@ -121,7 +155,7 @@ internal sealed class NativeBridge
             DefaultExt = Path.GetExtension(filename).TrimStart('.'),
         };
         return dialog.ShowDialog(_owner) == DialogResult.OK
-            ? new Dictionary<string, object?> { ["path"] = dialog.FileName }
+            ? new Dictionary<string, object?> { ["path"] = PathSafety.ValidateSaveTarget(dialog.FileName) }
             : new Dictionary<string, object?> { ["cancelled"] = true };
     }
 
@@ -132,7 +166,7 @@ internal sealed class NativeBridge
         {
             return Error("文件或文件夹不存在。");
         }
-        var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
+        var full = PathSafety.RejectLinks(path);
         if (Directory.Exists(full))
         {
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{full}\"") { UseShellExecute = true });
@@ -148,7 +182,8 @@ internal sealed class NativeBridge
 
     private async Task ResolveAsync(JsonElement identifier, object result)
     {
-        if (_webView.CoreWebView2 is null)
+        if (_owner.IsDisposed || _owner.Disposing || _webView.IsDisposed
+            || _webView.CoreWebView2 is null || !Trusted(_webView.Source?.AbsoluteUri))
         {
             return;
         }
@@ -167,14 +202,31 @@ internal sealed class NativeBridge
         }
     }
 
-    private bool Trusted(string? source)
+    private bool Trusted(string? source) => PathSafety.TrustedOrigin(source, _backendPort());
+
+    internal static bool ValidRequest(JsonElement root)
     {
-        var port = _backendPort();
-        return port is not null
-            && Uri.TryCreate(source, UriKind.Absolute, out var uri)
-            && uri.Scheme == Uri.UriSchemeHttp
-            && uri.Host == "127.0.0.1"
-            && uri.Port == port;
+        if (root.ValueKind != JsonValueKind.Object
+            || root.EnumerateObject().Select(item => item.Name).Distinct(StringComparer.Ordinal).Count()
+                != root.EnumerateObject().Count()
+            || !root.TryGetProperty("action", out var action)
+            || action.ValueKind != JsonValueKind.String) return false;
+        if (action.GetString() == "frontendReady") return true;
+        if (action.GetString() is not ("chooseDirectory" or "chooseFile" or "saveFile" or "showInFolder")
+            || !root.TryGetProperty("id", out var identifier) || !ValidIdentifier(identifier)) return false;
+        foreach (var name in new[] { "initialPath", "path", "filename" })
+        {
+            if (!root.TryGetProperty(name, out var value)) continue;
+            if (value.ValueKind != JsonValueKind.String || value.GetString()!.Length > 32767
+                || value.GetString()!.Any(char.IsControl)) return false;
+            if (name != "filename" && !string.IsNullOrWhiteSpace(value.GetString()))
+            {
+                try { PathSafety.RejectLinks(value.GetString()!); }
+                catch { return false; }
+            }
+        }
+        return action.GetString() != "showInFolder"
+            || !string.IsNullOrWhiteSpace(ReadString(root, "path") ?? ReadString(root, "initialPath"));
     }
 
     private static bool ValidIdentifier(JsonElement identifier)
@@ -202,7 +254,7 @@ internal sealed class NativeBridge
         }
         try
         {
-            var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(value.Trim()));
+            var full = PathSafety.RejectLinks(value.Trim());
             if (Directory.Exists(full))
             {
                 return full;

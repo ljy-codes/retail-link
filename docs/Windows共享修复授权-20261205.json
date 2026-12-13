@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "authorization": "用户明确选择：授权这两项共享修复并更新冻结材料（推荐）",
+  "additionalAuthorization": "用户另明确选择：授权利润记录ID修复并更新冻结材料（推荐）",
+  "date": "2026-12-05",
+  "baseSourceCommit": "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e",
+  "scope": "任务ID和利润记录ID追加UUID；Excel追加行避免全表扫描；库存mappingSchema日期字段去重；可选模板名change保留预览。仅以下五份精确哈希共享生产源覆盖冻结提交，其余冻结共享源不变。",
+  "files": {
+    "backend/task_log.py": {
+      "sha256": "c58e944b2a57748e63fd73a4be7e31f21126dac23995852b61675f9a21a6039a"
+    },
+    "backend/export_service.py": {
+      "sha256": "ad47b4351f91bb0ad69eb5372e1d49e8d8d121b40b97ee8e51a3d667c0d60b9b"
+    },
+    "backend/profit_store.py": {
+      "sha256": "20dcff9e43e1fb491e697608a80f42b6e77b4bf8cea31fc2b559881ce130b9b8"
+    },
+    "backend/dataset_service.py": {
+      "sha256": "c61a4774cd7063bf80bb0a09f15e746a09c8812d08ce64687db32ed0c6a0c203"
+    },
+    "web/dataset.js": {
+      "sha256": "a8c82b6c41033e5c170a1a1461235ae373873d472c842b0f3d595ebea681aae0"
+    }
+  },
+  "importFixAuthorization": {
+    "date": "2026-12-05",
+    "userQuote": "授权",
+    "context": "用户在本新聊天明确授权应用库存日期字段去重与可选模板名保留预览两处最小修复，并更新冻结材料。",
+    "files": [
+      "backend/dataset_service.py",
+      "web/dataset.js"
+    ],
+    "scope": [
+      "仅删除库存mappingSchema重复追加的date，保留原字段顺序与标签",
+      "仅让ds-template-name的change捕获值后返回，不使导入预览失效；业务配置变化仍重新预览"
+    ],
+    "excluded": [
+      "共享CSS/字体/滚动条绘制修改",
+      "视觉参考/门槛更改",
+      "其它共享功能或业务口径变化",
+      "自动安装到用户默认位置、发布、推送、打标签"
+    ]
+  }
+}

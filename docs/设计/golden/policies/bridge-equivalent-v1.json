@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "bridge-equivalent-v1",
+  "authorization": "docs/Windows视觉参考授权-20261205.json",
+  "windowsScope": "Windows 11 only",
+  "platforms": {
+    "reference": {
+      "manifest": {"platform": "darwin", "engine": "Chromium", "nativeMacApp": false, "nativeWindowsApp": false},
+      "expectedHealthVersion": "0.2.25",
+      "expectedHealthPlatform": "mac",
+      "bridgeKind": "stub",
+      "scope": "Mac Chromium shared-web component reference; stub bridge is not native macOS verification"
+    },
+    "candidate": {
+      "manifest": {"platform": "win32", "engine": "WebView2", "nativeMacApp": false, "nativeWindowsApp": true},
+      "expectedHealthVersion": "0.2.26",
+      "expectedHealthPlatform": "windows",
+      "bridgeKind": "native",
+      "scope": "Actual Windows 11 WebView2 content; native shell and state matrix remain separate"
+    }
+  },
+  "normalization": {
+    "kind": "exact-platform-version-node-v1",
+    "versionSelector": "#app-version",
+    "canonicalText": "__PLATFORM_APP_VERSION__",
+    "rule": "Validate the real health version/platform, one exact version node and one exact body-text line first; normalize only that node text and that line in comparison copies. No business text replacement, regex erasure, DOM mutation, or screenshot editing."
+  },
+  "capture": {
+    "viewport": {"width": 1440, "height": 900, "deviceScaleFactor": 1},
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "clock": "2026-12-02T02:00:00.000Z",
+    "fixtureSha256": "9904ad225b141aea561b57ab8dfa35618a6fdd047b41dd8e978f2ce37da42fa4",
+    "sourceWebSha256": "701631f309d67203954f5eaee628a39dcdb67f2f297d74af3673936513200a0b",
+    "frozenSourceCommit": "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e",
+    "navigationSequence": ["dashboard", "inventory", "profit", "prices", "history", "settings", "import-1", "import-2", "import-3", "import-4"],
+    "routeByPage": {"dashboard": "dashboard", "inventory": "inventory-overview", "profit": "profit-overview", "prices": "price-records", "history": "history", "settings": "config", "import-1": "import", "import-2": "import", "import-3": "import", "import-4": "import"},
+    "themes": ["light", "dark"],
+    "pointer": {"x": 0, "y": 0},
+    "activeElement": "body",
+    "requiredVisibleSelectorsByPage": {"import-1": ["#ds-directory", "#desktop-choose-ds-directory"]}
+  },
+  "thresholds": {"geometryCssPx": 2, "pixelChangedRatio": 0.005, "channelDifference": 8, "textRasterBorderPx": 1, "minimumRetainedCanvasFraction": 0.25},
+  "immutableOriginal": {"referenceDirectory": "docs/设计/golden/macos-shared-web", "result": "0/20 passed; 20/20 failed", "reportSha256": "7993a9f324ade894d3952f6e6981ebdb3731c864505956dcacced11acac29fdd"}
+}

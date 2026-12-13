@@ -74,6 +74,7 @@ async function capture(page,name,theme,expected,options={}) {
     await page.goto(ready.url,{waitUntil:'networkidle'});
     await page.waitForFunction(()=>window.RetailLinkAppState?.result?.id==='202612020001');
     await page.waitForFunction(()=>!!document.querySelector('.ck-head'));
+    await page.waitForFunction(()=>document.querySelectorAll('[data-global-snapshot] option').length>0 && document.querySelectorAll('[data-global-warehouse] option').length>0);
     await delay(4200);
     await capture(page,'dashboard',theme,'今日经营驾驶舱');
     await page.evaluate(()=>window.RetailLinkWorkspace.activate('inventory-overview'));await capture(page,'inventory',theme,'库存概览');

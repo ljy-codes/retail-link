@@ -28,9 +28,10 @@ FRESHNESS = {"fresh": "最新", "stale": "可能过期", "none": "无价格"}
 
 HEADERS = [
     ("序号", 6), ("商品名称", 30), ("平台", 10), ("地区", 10), ("门店", 14),
-    ("商品ID", 18), ("当前价(元)", 11), ("价格类型", 10), ("最低价(元)", 11),
-    ("最高价(元)", 11), ("状态", 10), ("时效", 10), ("上次成功", 19),
-    ("最近尝试", 19), ("失败原因", 28), ("分组", 12), ("标签", 18),
+    ("商品ID", 18), ("原价(元)", 11), ("到手价(元)", 11),
+    ("价格类型", 10), ("最低价(元)", 11), ("最高价(元)", 11), ("状态", 10),
+    ("时效", 10), ("上次成功", 19), ("最近尝试", 19), ("失败原因", 28),
+    ("分组", 12), ("标签", 18),
 ]
 
 HEADER_FILL = PatternFill("solid", fgColor="1F6F5C")
@@ -55,8 +56,8 @@ def _write_row(sheet, row, values):
     for index, value in enumerate(values, 1):
         cell = sheet.cell(row, index, value)
         cell.border = BORDER
-        cell.alignment = Alignment(vertical="top", wrap_text=index in (2, 15, 17))
-        if index in (7, 9, 10) and isinstance(value, (int, float)):
+        cell.alignment = Alignment(vertical="top", wrap_text=index in (2, 16, 18))
+        if index in (7, 8, 10, 11) and isinstance(value, (int, float)):
             cell.number_format = "0.00"
 
 
@@ -85,6 +86,7 @@ def build_workbook_bytes(store, filters=None, include_history=False):
             product.get("region") or "未标注",
             product.get("store_name") or product.get("store_id") or "",
             product.get("goods_id") or "",
+            product.get("original_price") if product.get("original_price") is not None else product.get("price"),
             product.get("price"),
             PRICE_TYPE.get(product.get("price_type"), product.get("price_type") or ""),
             product.get("range_min"),
@@ -103,8 +105,9 @@ def build_workbook_bytes(store, filters=None, include_history=False):
         history = workbook.create_sheet("历史价格")
         history_headers = [
             ("商品名称", 30), ("地区", 10), ("商品ID", 18), ("采集时间", 19),
-            ("价格(元)", 11), ("价格类型", 10), ("最低价(元)", 11), ("最高价(元)", 11),
-            ("优惠", 20), ("补货中", 10), ("来源", 12),
+            ("原价(元)", 11), ("到手价(元)", 11),
+            ("价格类型", 10), ("最低价(元)", 11), ("最高价(元)", 11),
+            ("补货中", 10), ("来源", 12),
         ]
         _write_header(history, history_headers)
         row = 2
@@ -115,11 +118,11 @@ def build_workbook_bytes(store, filters=None, include_history=False):
                     product.get("region") or "未标注",
                     product.get("goods_id") or "",
                     record.get("captured_at") or "",
+                    record.get("original_price") if record.get("original_price") is not None else record.get("price"),
                     record.get("price"),
                     PRICE_TYPE.get(record.get("price_type"), record.get("price_type") or ""),
                     record.get("range_min"),
                     record.get("range_max"),
-                    record.get("coupon_desc") or "",
                     "是" if record.get("sold_out") else "否",
                     record.get("source") or "",
                 ])
@@ -134,7 +137,8 @@ def build_workbook_bytes(store, filters=None, include_history=False):
         ("记录数", len(products)),
         ("数据来源", "多多买菜公开分享链接；只读取页面展示价格，不采集账号、密码或登录会话。"),
         ("地区口径", "地区为用户填写标签，实际价格由链接中的门店/自提点决定；同一商品不同地区需分别配置链接。"),
-        ("价格口径", "显示页面当前价；如标记“可能过期”，表示最近一次更新未成功，价格保留上次成功值。"),
+        ("价格口径", "显示页面当前价（标价）；如标记“可能过期”，表示最近一次更新未成功，价格保留上次成功值。"),
+        ("到手价口径", "标价 = 商品原价；到手价 = 已减后商品价（不含平台券）；专场优惠 = 标价 − 到手价。"),
         ("主站商品", "拼多多主站商品需要登录，按当前需求不采集账号信息，因此标记为“暂不支持”。"),
         ("导出范围", "按当前筛选条件导出；筛选条件：" + (str(filters) if filters else "全部")),
     ]

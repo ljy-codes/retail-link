@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-13",
+  "macos": {
+    "version": "0.2.29",
+    "assets": [
+      {
+        "name": "零售通-v0.2.29-mac-Intel.dmg",
+        "bytes": 16835198,
+        "sha256": "69915bbbc905451c7e83771afce413d93885a00c8691c728e3e1d0f1b6c3bbf4"
+      },
+      {
+        "name": "零售通-v0.2.29-使用说明.html",
+        "bytes": 5750,
+        "sha256": "c9cbcce436f5833e06fa2a9a9c91f4235320d4b3ae6a749dc329bcb3acb07ee8"
+      }
+    ]
+  },
+  "windows": {
+    "version": "0.2.30",
+    "assets": [
+      {
+        "name": "零售通-v0.2.30-windows-x64-setup.exe",
+        "bytes": 107626901,
+        "sha256": "55112ed3ff6098d59ac7040a33a4d0cc90dd4ddf9046af347261a551e1f7b485"
+      },
+      {
+        "name": "零售通-v0.2.30-使用说明.html",
+        "bytes": 5882,
+        "sha256": "2829430c1062618d735f93ff911aef997f57b5d8e6cd41ac1ea01321821de08a"
+      }
+    ]
+  }
+}

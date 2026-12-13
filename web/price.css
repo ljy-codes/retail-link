@@ -125,7 +125,7 @@
 .job-bar.paused .job-progress{background:var(--line)}
 .price-notice.error{color:var(--red)}
 
-.price-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 10px}
+.price-kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:12px 0 10px}
 .price-kpi{background:var(--paper);border:1px solid var(--line,#e3e9e8);border-radius:12px;padding:12px 14px}
 .price-kpi span{display:block;color:var(--muted);font-size:12px}
 .price-kpi strong{display:block;font-size:22px;margin-top:4px}
@@ -179,3 +179,70 @@
 .spark-down{color:var(--green)}
 .spark-down polyline{stroke:var(--green)}
 .spark-flat{color:var(--muted)}
+
+/* 到手价 = 当前价(标价) − 专场促销优惠 */
+.col-final{white-space:nowrap}
+.pr-final{color:var(--green,#187a52)}
+.pr-discount{display:inline-block;margin-left:5px;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--red-soft,#fdecea);color:var(--red,#c0392b);border:1px solid var(--line,#dce5e3)}
+.pr-discount.none{background:var(--surface-subtle,#f4f8f6);color:var(--text-secondary,#627b80)}
+.pr-final-inline{display:block;margin-top:2px;font-size:11px;color:var(--green,#187a52)}
+.detail-final{margin:8px 0 4px;font-size:13px;color:var(--text-secondary,#627b80)}
+.detail-final strong{font-size:18px;color:var(--green,#187a52);margin:0 4px}
+.detail-final small{display:block;margin-top:2px;font-size:11px;color:var(--text-secondary,#627b80)}
+
+.col-region{white-space:nowrap}
+.col-store{white-space:nowrap;color:var(--text-secondary,#627b80);font-size:12px}
+
+/* ---------------------------------------------- 门店搜索 / 门店设置 */
+.search-hint{margin:12px 0 6px;padding:10px 12px;border:1px solid var(--line,#dce5e3);border-left:3px solid var(--amber,#b7791f);border-radius:8px;background:var(--amber-soft,#fff8e6);color:var(--text-secondary,#627b80);font-size:12px;line-height:1.7}
+.search-hint b{color:var(--ink,#1f2d2b)}
+.search-meta{margin:2px 0 10px;font-size:11px;color:var(--muted,#7b8d90);line-height:1.6}
+.price-toolbar input[type=number]{width:110px;padding:8px 10px;border:1px solid var(--line,#dce5e3);border-radius:8px;background:var(--paper,#fff);color:inherit;font:inherit}
+.match-score{display:inline-block;min-width:44px;padding:2px 6px;border-radius:999px;background:var(--surface-subtle,#f4f8f6);border:1px solid var(--line,#dce5e3);font-size:11px;color:var(--text-secondary,#627b80);text-align:center}
+.conflict-list{margin:6px 0 0;padding-left:18px;max-height:180px;overflow:auto;font-size:12px;line-height:1.8;color:var(--text-secondary,#627b80)}
+.conflict-list small{color:var(--muted,#7b8d90)}
+.store-form{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line,#dce5e3)}
+@media(max-width:1000px){.price-toolbar input[type=number]{width:100%}}
+
+/* 门店搜索结果：已监控项只展示，不再给添加操作 */
+.search-locked{display:inline-block;font-size:11px;color:var(--muted,#7b8d90);white-space:nowrap}
+.price-table tr.search-existing{background:var(--surface-subtle,#f4f8f6)}
+.price-table tr.search-existing .p-name{color:var(--text-secondary,#627b80)}
+
+/* 门店搜索：说明收进小圆圈问号，悬停/聚焦显示 */
+.info-dot{display:inline-grid;place-items:center;width:18px;height:18px;padding:0;margin-left:6px;vertical-align:1px;border-radius:50%;border:1px solid var(--line,#dce5e3);background:var(--surface-subtle,#f4f8f6);color:var(--text-secondary,#627b80);font:600 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;cursor:help;position:relative}
+.info-dot:hover,.info-dot:focus{border-color:var(--purple,#6f5bd3);color:var(--purple,#6f5bd3);background:var(--purple-soft,#efeaff);outline:none}
+.info-dot::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:min(430px,72vw);padding:10px 12px;border-radius:8px;border:1px solid var(--line,#dce5e3);background:var(--paper,#fff);color:var(--ink,#1f2d2b);box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.16));font-size:12px;font-weight:400;line-height:1.65;text-align:left;white-space:normal;opacity:0;visibility:hidden;transition:opacity .12s ease,visibility .12s ease;z-index:30}
+.info-dot:hover::after,.info-dot:focus::after{opacity:1;visibility:visible}
+
+/* 操作页优先：登录提示压成一行 */
+.login-strip{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:7px 10px;border:1px solid var(--line,#dce5e3);border-radius:8px;background:var(--surface-subtle,#f4f8f6);font-size:12px;color:var(--text-secondary,#627b80)}
+.login-strip span{flex:1}
+.login-strip .btn{flex:none}
+
+/* ---------------------------------------------- 门店管理 / 可搜索门店下拉 */
+.store-table .col-updated{white-space:nowrap;color:var(--text-secondary,#627b80);font-size:12px}
+.store-link{color:var(--green,#187a52);font-size:12px;text-decoration:none;border-bottom:1px dashed currentColor}
+.store-link:hover{color:var(--ink,#20323d)}
+.price-toolbar input[list]{min-width:240px}
+.price-toolbar input[data-store-filter="q"]{min-width:240px}
+
+/* ---------------------------------------------- 价格中心：刷新 / 地区管理 */
+.price-head-actions{display:flex;align-items:flex-start;gap:10px;flex:none}
+.page-refresh{width:32px;height:32px;flex:none;display:inline-grid;place-items:center;padding:0;border:1px solid var(--line,#dce5e3);border-radius:9px;background:var(--paper,#fff);color:var(--text-secondary,#627b80);cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease}
+.page-refresh:hover{border-color:var(--green,#187a52);color:var(--green,#187a52);background:var(--green-soft,#eaf7ef)}
+.page-refresh:active{transform:translateY(1px)}
+.page-refresh:disabled{cursor:progress;opacity:.75}
+.page-refresh .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page-refresh.spinning .icon{animation:page-refresh-spin .8s linear infinite}
+@keyframes page-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.page-refresh.spinning .icon{animation:none}}
+@media(max-width:760px){.page-refresh{width:30px;height:30px}}
+
+.link-button{border:0;background:transparent;padding:0;font:inherit;cursor:pointer}
+.overview-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.region-table td{padding-top:12px;padding-bottom:12px}
+.region-table .mono{color:var(--text-secondary,#627b80)}
+
+@media(max-width:1100px){.price-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.price-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.price-head-actions{width:100%;justify-content:space-between}}

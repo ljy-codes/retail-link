@@ -119,6 +119,7 @@
   async function onChange(event){
     event.stopPropagation();if(state.busy)return;
     const target=event.target;
+    if(target.id==='ds-template-name'){capture();return;}
     if(target.id==='ds-select-all'){state.directorySelected=target.checked?new Set(state.directoryFiles.map(item=>item.path)):new Set();$('#ds-directory-files').innerHTML=directoryView();return;}
     if(target.hasAttribute('data-ds-path-index')){const file=state.directoryFiles[Number(target.dataset.dsPathIndex)];if(file){target.checked?state.directorySelected.add(file.path):state.directorySelected.delete(file.path);}$('#ds-directory-files').innerHTML=directoryView();return;}
     if(target.id==='ds-template'){capture();const dates=Object.fromEntries(['period','asOf'].filter(key=>state.config[key]).map(key=>[key,state.config[key]]));try{await stageIds(state.workbookIds,state.templateId,false);Object.assign(state.config,dates);render();}catch(error){state.templateId=state.stagedTemplateId;message(error.message,true);render();}return;}

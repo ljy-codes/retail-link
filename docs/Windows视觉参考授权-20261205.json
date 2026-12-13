@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-05",
+  "source": "User authorization relayed by root in the active session",
+  "userQuote": "允许按上述条件补建参考",
+  "scope": [
+    "Preserve the original 20-image failure and artifacts unchanged",
+    "Add a separate 20-image reference with matching native-bridge component capability and neutral pointer/hover state",
+    "Use true per-platform metadata: Mac 0.2.25, Windows 0.2.26; validate strictly before normalizing only the unique platform version field for comparison",
+    "Add an explicit optional comparison policy and meaningful regressions; preserve the default gate behavior",
+    "Keep geometry <=2 CSS px and changed pixels <=0.5%, channel difference >8/255 and real text rectangles only",
+    "Do not change shared web, business DOM, business text, CSS, fonts, production backend scope or Windows color settings",
+    "Windows 11 only; native candidate capture remains pending actual app readiness"
+  ],
+  "referenceLimitation": "Mac Chromium plus a test stub of the desktop bridge is a shared-web component reference, not native macOS/WKWebView proof.",
+  "productionSourceAuthorizationExpansion": false,
+  "relatedPolicy": "docs/设计/golden/policies/bridge-equivalent-v1.json"
+}

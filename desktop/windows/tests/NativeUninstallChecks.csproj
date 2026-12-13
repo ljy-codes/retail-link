@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <RootNamespace>RetailLink.Windows</RootNamespace><Version>0.2.26</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="NativeUninstallChecks.cs" />
+    <Compile Include="../app/NativeUninstallModels.cs" Link="NativeUninstallModels.cs" />
+    <Compile Include="../app/NativeUninstallEnvironment.cs" Link="NativeUninstallEnvironment.cs" />
+    <Compile Include="../app/NativeUninstallEngine.cs" Link="NativeUninstallEngine.cs" />
+    <Compile Include="../app/PathSafety.cs" Link="PathSafety.cs" />
+    <Compile Include="ShortPathBoundaryRuntimeLocationsStub.cs" />
+  </ItemGroup>
+</Project>

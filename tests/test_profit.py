@@ -1,5 +1,9 @@
 import io
+import gc
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from openpyxl import load_workbook
 
@@ -27,6 +31,31 @@ def aftersales(amount=50.0):
 
 
 class ProfitTests(unittest.TestCase):
+    def test_fixed_clock_profit_saves_are_unique_and_read_back_without_changes(self):
+        from backend.profit_store import ProfitStore
+        with tempfile.TemporaryDirectory(prefix="profit-fixed-clock-") as folder:
+            store = ProfitStore(Path(folder) / "profit.sqlite3")
+            computed = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")
+            saved = []
+            try:
+                with patch("backend.profit_store.time.time_ns", return_value=1):
+                    for index in range(100):
+                        saved.append(store.save(computed, {"fixtureSequence": index}))
+                self.assertEqual(len({item["id"] for item in saved}), 100)
+                self.assertEqual(len(store.list(limit=200)), 100)
+                for index, item in enumerate(saved):
+                    actual = store.get(item["id"])
+                    self.assertEqual(actual["id"], item["id"])
+                    self.assertEqual(actual["createdAt"], item["createdAt"])
+                    for field in ("periodStart", "periodEnd", "options", "assumptions", "summary", "lines"):
+                        self.assertEqual(actual[field], computed[field])
+                    self.assertEqual(actual["source"], {"fixtureSequence": index})
+                self.assertEqual(store.get(saved[0]["id"])["source"], {"fixtureSequence": 0})
+            finally:
+                # sqlite connection contexts commit but are finalized by GC;
+                # release them before Windows removes this isolated fixture.
+                gc.collect()
+
     def test_formula_defaults_to_received_amount(self):
         result = compute_profit([sale()], [aftersales()], PRODUCTS, "2026-11-01", "2026-11-30")
         line = result["lines"][0]

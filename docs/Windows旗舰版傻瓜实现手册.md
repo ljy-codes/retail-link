@@ -1,3 +1,7 @@
+> 当前版本为 Mac 0.2.29 / Windows 0.2.30，见[当前版本](当前版本.md)。本文保留历史冻结材料与细则；版本、菜单及现状以当前版本和使用指南为准。
+
+> **2026-12-05最新要求：安装/卸载须兼容无PowerShell。现采用自包含原生C#清理与WinForms界面，PS工作进程实现已停用，不加入产品载荷。旧脚本及本文相应后台PowerShell说明仅历史，当前以[无PowerShell卸载验证](../desktop/windows/README.md)及实现规格8.4为准。**
+
 # Windows 旗舰版傻瓜实现手册（v0.2.26）
 
 > 对应 Mac 基线：**v0.2.25**；Windows 目标：**v0.2.26**。
@@ -186,6 +190,7 @@ if (($sizes -join ',') -ne '16,24,32,48,64,128,256') { throw 'ICO 尺寸帧不�
   - Data 不存在或为空 → 允许首次初始化，记录本版安装关联/身份。
   - Data 非空且本版关联、身份及规范化路径均有效 → 允许后续启动。
   - Data 非空且没有本版有效关联 → 拒绝启动，只报告冲突位置；**不扫描、不迁移、不删改、不调用后端自动建表**。
+- A15用户已确认：卸载后同一版本安装回原规范化路径时，可以继续打开保留有效身份的本版Data，仍逐项核验 `name/platform/version/installLocation/dataLocation`，不得重写身份/重新关联/迁移。不同版本、安装或Data路径不匹配、未知非空Data继续拒绝。安装目标本身仍须为空或不存在，不引入覆盖升级。
 - 记录并校验规范化路径；拒绝符号链接、junction、reparse point。
 
 ### 6.3 路径
@@ -290,8 +295,8 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0
 | Publisher | String | 零售通 |
 | DisplayIcon | String | `"<安装目录>\零售通.exe",0` |
 | InstallLocation | String | `<安装目录>` |
-| UninstallString | String | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<安装目录>\uninstall\uninstall.ps1"` |
-| QuietUninstallString | String | 同上 + ` -Mode Normal -Yes` |
+| UninstallString | String | `"<安装目录>\零售通.exe" --uninstall`（WinExe在单实例/后端前处理，以CreateNoWindow后台启动卸载界面） |
+| QuietUninstallString | 不登记 | 交互卸载从原生入口启动；内部测试参数不作为产品入口 |
 | NoModify | DWORD | 1 |
 | NoRepair | DWORD | 1 |
 | EstimatedSize | DWORD | 安装目录 KB |
@@ -304,7 +309,7 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0
 ```
 uninstall\uninstall.ps1 [-Mode Prompt|Normal|Complete] [-Yes]
 ```
-- 默认 `Mode=Prompt`：先展示普通/彻底卸载选择，默认选普通；列出本次具体删除/保留路径，再确认执行。
+- 2026-12-05用户要求简单且有品牌色：默认一页“卸载/取消”，保留全部资料；选择“同时清理本机应用数据”才自动展开实际范围并二次确认。原生WinExe入口不创建控制台，内部清理脚本不占用安装目录作为工作目录。
 - `-Yes` 仅用于 `-Mode Normal` 的静默普通卸载；不得用于 Complete。Complete 始终要求范围预览与二次确认，取消不删除。
 - 从当前脚本所属 `uninstall` 目录的父目录确定安装候选，再与本版身份、登记、清单一致性核验；不只相信登记路径，也不接收任意目录作为删除授权。
 - 卸载前校验：本版身份、登记的实际安装目录、安装文件清单、规范化路径一致；拒绝盘根、用户目录、Documents、Data 根、非本应用目录；拒绝链接/junction/reparse point。
@@ -335,6 +340,7 @@ operations/state.json
 writeback/settings.json
 writeback/templates.json
 ```
+- **`desktop-install.json`为条件清理项（A15用户确认）。**Complete清理后，Data除身份外仍有任意文件或子目录（包括空子目录）时，必须原字节保留已验证有效的身份，供同版原位置重装核验；仅Data除身份外为空且处理成功时才可恢复地移走身份，再以非递归方式删除空Data根。不得删除保留项来制造“空Data”，不得给未知目录补身份或引入迁移；普通卸载仍保留所有Data。
 - Windows 另可清理**本版独占** WebView2 缓存目录。
 - **永远保留**：原始资料、导入文件、生成文件、`exports`、`writeback/backups`、`writeback/operations`、Documents 用户文件、价格/利润/其它未列入白名单数据、未知业务文件。
 - 禁止按 `*.sqlite3`、Data 整目录或其它通配符扩大范围。
@@ -344,6 +350,7 @@ writeback/templates.json
 - 彻底范围：`将清理：本版清单内程序文件、已创建的开始菜单/桌面快捷方式、HKCU 卸载登记，以及精确白名单中的应用配置、历史、日志、缓存、写回设置与模板。`
 - 保留：`始终保留：原始资料、导入文件、生成文件、Documents 用户文件、写回原件备份与恢复记录、未知业务文件。`
 - 二次确认：`彻底卸载将删除应用配置、历史、日志和缓存。原始资料、导入文件、生成文件、Documents 用户文件、写回备份与恢复记录会始终保留。是否继续彻底卸载？`
+- 确认页与结果必须说明身份的条件处理：有保留内容（含空子目录）时保留原有效归属标记，支持同版原位置重装；只有身份/空Data才清理。结果不能笼统声称“所有身份信息已清除”。
 
 ### 9.4 删除方式与记录
 - 删除项先移入回收站；失败保留现场并报失败。
@@ -383,6 +390,7 @@ python scripts/run_windows_acceptance.py --shared --report "C:\验收\shared-res
 - 按第 5.2 节验命令面板、趋势和行动区；按第 5.3 节分场景记录取消反馈与完全停止时间，验证失败不覆盖价格及冷却隔离。
 - 普通/彻底卸载均用明确的虚构 fixture 清单记录受保护文件的路径、数量及前后哈希；覆盖原件、导入、导出、备份、未知文件，数量按本次 fixture 计算，不沿用历史常数。
 - 负向验证：未知非空 Data、身份/路径不匹配、链接路径、普通用户目录误作卸载目录、恶意消息/错误 PID/其它端口、已有同名导出、安装后新增未知文件。
+- A15必须另验Complete→同版原位置重装启动：原有效身份原字节保留、受保护/未知内容不变；仅空子目录也保留身份；只有身份/空根时正确移走。不同版本/路径、未知身份仍在Python/WebView2之前拒绝。无误删通过不能替代重装可用通过。
 
 ### 11.4 交付物
 1. setup.exe + 使用说明 HTML；

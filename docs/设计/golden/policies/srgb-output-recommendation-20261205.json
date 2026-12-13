@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "supported-capture-environment-recommendation-not-gate-policy",
+  "date": "2026-12-05",
+  "windowsScope": "Windows 11 only",
+  "status": "Supported by one isolated sRGB color calibration; formal Windows20 still pending",
+  "existingBridgePolicyId": "bridge-equivalent-v1",
+  "existingBridgePolicySha256": "0461d92facd63ca1dcc76f9d5aadb83f41453a94786fd4b17b5a7e1d639dc5ae",
+  "existingReferenceManifestSha256": "b55d625e751f77ef4882f8bb3066c662f6004ba36cdb1684a7c94b26cec80027",
+  "requiredCandidateBrowserFlag": "--force-color-profile=srgb",
+  "environmentVariable": "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+  "scopeRule": "Only the isolated test browser process launch environment, with a dedicated TEST_ROOT/profile; never machine/user Windows color settings or production source.",
+  "sourceCalibration": {
+    "manifest": "概览/证据/Windows续验-20261205/visual/color-chain-srgb-once/srgb-calibration-manifest.json",
+    "sha256": "e54292f0d8ba28869dda7d8e1798d64bc0a6ba062bf095ca1ebf693e9dd8cdeb",
+    "testedAppSha256": "4e476c55436b942818b069bd51b4b5982fb10554bb26bac685c4043edd615b56",
+    "testedWebView2Version": "158.0.4370.61",
+    "totalSeconds": 5.593,
+    "singleCdpScreenshotMs": 141,
+    "sixColorCentersCssComputedCdpGdiExact": true
+  },
+  "futureManifestRequiredFields": {
+    "colorOutputSpace": "srgb",
+    "rawPixelsUnmodified": true,
+    "postprocessing": "none",
+    "controlMode": "test-process-browser-argument",
+    "actualBrowserArgumentsProof": "Record exactly the color-profile token plus actual App/browser PID-parent-session, App SHA, WebView2 version, and source evidence file SHA from that capture; reject missing/conflicting flag.",
+    "displayContext": "Record actual CSS viewport/DPR, HWND/content physical bounds, DPI/text scale and current system profile evidence/time; do not silently reuse this experiment state.",
+    "calibrationEvidence": "Reference this bounded calibration manifest and its SHA; qualify its scope instead of claiming formal20 passed."
+  },
+  "unchangedRequirements": [
+    "The frozen bridge/version policy and both old/new reference SHA remain unchanged.",
+    "1440×900 CSS/DPR1 geometry<=2px and raw pixel<=0.5% requirements still apply to the later formal run.",
+    "No ICC/gamma pixel conversion, color replacement, additional mask, threshold change or sharedweb edit.",
+    "Do not begin formal20 or relaunch App until root schedules the actual capture window."
+  ],
+  "notEstablished": [
+    "Full20 cross-platform visual acceptance",
+    "All gradients/text/image colors or new engine versions",
+    "Unique root cause of the historical default-color screenshots"
+  ]
+}

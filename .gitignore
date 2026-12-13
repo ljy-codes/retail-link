@@ -1,0 +1,49 @@
+# Local runtime data and imports
+data/
+examples/导入记录/
+本地数据/
+*.sqlite3
+*.db
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local test and editor artifacts
+测试空间/
+开发空间/
+概览/答疑文档/
+
+# Generated local exports
+生成文件/
+examples/*.xlsx
+examples/*.xlsm
+*.zip
+
+# Desktop build products stay local
+desktop/build/
+*.app/
+*.dmg
+
+# Desktop installers, build caches, delivery binaries and release worktrees
+desktop/windows/**/bin/
+desktop/windows/**/obj/
+产品交付/
+.release-work/
+
+# Local probes and generated test fixtures
+.probe-error/
+probe-mode*/
+tests/daily-export-*/
+tests/dataset-*/
+tests/migration-*/
+tests/desktop-host-*/
+tests/export-service-*/
+tests/per-product-assessment-*/
+tests/source-protection-*/
+tests/价量适配自测-*/
+tests/每日记录自测-*/
+tests/probe-*/
+tests/probe2-*/
+tests/daily-export-windows-gui/
+tests/tmp*/

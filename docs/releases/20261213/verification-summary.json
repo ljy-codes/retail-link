@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-13",
+  "sharedPython": {
+    "status": "passed",
+    "run": 405,
+    "passed": 404,
+    "skipped": 1,
+    "failed": 0,
+    "errors": 0,
+    "expectedFailures": 0,
+    "unexpectedSuccesses": 0
+  },
+  "jsSyntaxFiles": 18,
+  "jsModules": 6,
+  "legacyJsAssertions": 76,
+  "priceSelectionRegression": "passed",
+  "macPackageTests": 5,
+  "windowsPriceTests": 112,
+  "windowsInstalledManifestFiles": 318,
+  "windowsNativeChecks": 6,
+  "allDpiMatrix": "not-run",
+  "macNotarization": "not-completed",
+  "windowsPublisherSigning": "not-completed"
+}

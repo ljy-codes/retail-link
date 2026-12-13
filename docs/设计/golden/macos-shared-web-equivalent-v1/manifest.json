@@ -1,0 +1,533 @@
+{
+  "schemaVersion": 2,
+  "capturePolicyId": "bridge-equivalent-v1",
+  "capturePolicySha256": "0461d92facd63ca1dcc76f9d5aadb83f41453a94786fd4b17b5a7e1d639dc5ae",
+  "runId": "d63e3328-5933-4e0a-9d13-0e43e52826f2",
+  "startedAt": "2026-12-05T01:45:37.430Z",
+  "deadlineSeconds": 180,
+  "sourceCommit": "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e",
+  "captureScriptSha256": "8b67af88d9d5141958be8a7649da7a5468ac63209e95ed74034c94a35fc8f05e",
+  "seedScriptSha256": "b58a684fef6edacc79fcaae79c3ea47550c255afc5b62d1d057f2871199c11aa",
+  "title": "Mac Chromium bridge-equivalent shared-web component reference v1",
+  "nativeMacApp": false,
+  "nativeWindowsApp": false,
+  "platform": "darwin",
+  "architecture": "x64",
+  "engine": "Chromium",
+  "browserVersion": "158.0.8127.108",
+  "capabilities": {
+    "nativeBridge": true,
+    "bridgeKind": "stub"
+  },
+  "runtimeMetadata": {
+    "health": {
+      "app": "零售通",
+      "version": "0.2.25",
+      "desktop": false,
+      "platform": "mac",
+      "featureLevel": "desktop-4",
+      "sampleAvailable": false,
+      "defaultDirectory": "/private/var/folders/fh/5440ynzx52v9s3wdjhmzxr0m0000gn/T/retail-equivalent-golden-HTTZyw/runtime/inputs",
+      "defaultExportDirectory": "/private/var/folders/fh/5440ynzx52v9s3wdjhmzxr0m0000gn/T/retail-equivalent-golden-HTTZyw/runtime/exports",
+      "capabilities": [
+        "excel",
+        "directory",
+        "manual",
+        "mapping",
+        "history",
+        "local_export",
+        "migration",
+        "multi_import",
+        "format_review",
+        "operations",
+        "data_health",
+        "source_writeback",
+        "price_link"
+      ]
+    }
+  },
+  "stubRequests": [
+    {
+      "theme": "light",
+      "requests": [
+        {
+          "action": "frontendReady"
+        }
+      ]
+    },
+    {
+      "theme": "dark",
+      "requests": [
+        {
+          "action": "frontendReady"
+        }
+      ]
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "locale": "zh-CN",
+  "timezone": "Asia/Shanghai",
+  "clock": "2026-12-02T02:00:00.000Z",
+  "fixtureId": "GOLDEN-20261202-01",
+  "fixtureSha256": "9904ad225b141aea561b57ab8dfa35618a6fdd047b41dd8e978f2ce37da42fa4",
+  "sourceWebSha256": "701631f309d67203954f5eaee628a39dcdb67f2f297d74af3673936513200a0b",
+  "backend": "Frozen real Mac server/backend; isolated fictional stores; true Mac release metadata; no health response replacement",
+  "capture": "Headless Chromium screenshot; test stub only enables genuine desktop.js component branch; no product DOM replacement",
+  "colorOutput": "Chromium headless default; raw PNG; no pixel/profile postprocessing",
+  "network": "loopback only; no external requests permitted",
+  "notifications": "No masks; visible errors abort; transient notifications must expire",
+  "scope": "20 shared-web component states; not WKWebView/native Mac proof; not Windows acceptance",
+  "viewportChecks": [
+    {
+      "page": "import-4",
+      "theme": "light",
+      "selector": "#ds-busy > div",
+      "box": {
+        "x": 723.8125,
+        "y": 381.234375,
+        "width": 216.359375,
+        "height": 138.390625
+      },
+      "passed": true
+    },
+    {
+      "page": "import-4",
+      "theme": "dark",
+      "selector": "#ds-busy > div",
+      "box": {
+        "x": 723.8125,
+        "y": 381.234375,
+        "width": 216.359375,
+        "height": 138.390625
+      },
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "artifacts": [
+    {
+      "file": "dashboard-light.png",
+      "bytes": 202930,
+      "sha256": "955934aaa0621c2bb2ffe1ff58d1ec90a03f79c25172e33bc7fb0671bc337428",
+      "page": "dashboard",
+      "theme": "light"
+    },
+    {
+      "file": "dashboard-light.dom.json",
+      "bytes": 31756,
+      "sha256": "8b886289311fd040dd7a86bab0c7a82a71d6c43d6d5974a2f6a2d63cdf6464f0",
+      "page": "dashboard",
+      "theme": "light"
+    },
+    {
+      "file": "dashboard-light.txt",
+      "bytes": 2310,
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963",
+      "page": "dashboard",
+      "theme": "light"
+    },
+    {
+      "file": "inventory-light.png",
+      "bytes": 114391,
+      "sha256": "3985696b299aece688174538a71c5ecf40fc624f2d2676bdbeed7fe58c99e72c",
+      "page": "inventory",
+      "theme": "light"
+    },
+    {
+      "file": "inventory-light.dom.json",
+      "bytes": 35584,
+      "sha256": "484fdfc32b228e0f05d669d36d352a13d7ba9c1cd2fa13d44e0c5357dd40e257",
+      "page": "inventory",
+      "theme": "light"
+    },
+    {
+      "file": "inventory-light.txt",
+      "bytes": 1457,
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d",
+      "page": "inventory",
+      "theme": "light"
+    },
+    {
+      "file": "profit-light.png",
+      "bytes": 98816,
+      "sha256": "8afc8dc27ce9a3910048f89de40f125f293c6a4adc54d4e1616eb7efdd99f737",
+      "page": "profit",
+      "theme": "light"
+    },
+    {
+      "file": "profit-light.dom.json",
+      "bytes": 29040,
+      "sha256": "5c60d4088bb482fd4eb45225fa8a4e33fcb8c64e30861734048d2c541956a44f",
+      "page": "profit",
+      "theme": "light"
+    },
+    {
+      "file": "profit-light.txt",
+      "bytes": 1065,
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2",
+      "page": "profit",
+      "theme": "light"
+    },
+    {
+      "file": "prices-light.png",
+      "bytes": 130279,
+      "sha256": "232e18d9738b23322e134277172d08ce92e82a10cdee5392b869d343e940de2f",
+      "page": "prices",
+      "theme": "light"
+    },
+    {
+      "file": "prices-light.dom.json",
+      "bytes": 56531,
+      "sha256": "f0b6a5a0ad589677f4fe1c207183a43d49ac1ade610d5cf607c2632eca09836d",
+      "page": "prices",
+      "theme": "light"
+    },
+    {
+      "file": "prices-light.txt",
+      "bytes": 1542,
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f",
+      "page": "prices",
+      "theme": "light"
+    },
+    {
+      "file": "history-light.png",
+      "bytes": 92409,
+      "sha256": "8eda1b1516f760eb0cf2555d4db098ae3e8c599b0842fe7a8478b97e0f5c98f2",
+      "page": "history",
+      "theme": "light"
+    },
+    {
+      "file": "history-light.dom.json",
+      "bytes": 30454,
+      "sha256": "ced962243579b3278d4f29bc7bed7fe59f3b4d77c30a0cf6c48898a021569b75",
+      "page": "history",
+      "theme": "light"
+    },
+    {
+      "file": "history-light.txt",
+      "bytes": 1115,
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef",
+      "page": "history",
+      "theme": "light"
+    },
+    {
+      "file": "settings-light.png",
+      "bytes": 140554,
+      "sha256": "9a69daa9118c48f23b814e55c8a33c36e00865b1114094a136cf4558eca3585f",
+      "page": "settings",
+      "theme": "light"
+    },
+    {
+      "file": "settings-light.dom.json",
+      "bytes": 35702,
+      "sha256": "258eef2739c07be8f1f942e4ea0dd06519b9664226eb78fa3a3d13be0af9bd61",
+      "page": "settings",
+      "theme": "light"
+    },
+    {
+      "file": "settings-light.txt",
+      "bytes": 2417,
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9",
+      "page": "settings",
+      "theme": "light"
+    },
+    {
+      "file": "import-1-light.png",
+      "bytes": 119676,
+      "sha256": "f51c1e85b67fdb1cfd54359fab644e23609b3694afc09a5664e2de0bda87b35a",
+      "page": "import-1",
+      "theme": "light"
+    },
+    {
+      "file": "import-1-light.dom.json",
+      "bytes": 32319,
+      "sha256": "8f700ea31700d002c0b0b157e81afec2142074810fed6d01369df20a0f881742",
+      "page": "import-1",
+      "theme": "light"
+    },
+    {
+      "file": "import-1-light.txt",
+      "bytes": 1378,
+      "sha256": "b3bfeeb6342b75ff06b773bced1fd0174f55feab02bd20c16797a6cc12370cd0",
+      "page": "import-1",
+      "theme": "light"
+    },
+    {
+      "file": "import-2-light.png",
+      "bytes": 135088,
+      "sha256": "70b6128fb7ce983ed8e59f381b596443dc32ff1fc5407aac4f6ef0338992a91d",
+      "page": "import-2",
+      "theme": "light"
+    },
+    {
+      "file": "import-2-light.dom.json",
+      "bytes": 41790,
+      "sha256": "7f5138ca61bb5c5f05c47aff747dc0817764a9085572910a71bfc490925e03a5",
+      "page": "import-2",
+      "theme": "light"
+    },
+    {
+      "file": "import-2-light.txt",
+      "bytes": 3606,
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0",
+      "page": "import-2",
+      "theme": "light"
+    },
+    {
+      "file": "import-3-light.png",
+      "bytes": 139953,
+      "sha256": "b14d31c603048cb90f9b66465f5beb8a82f056e65531c21d2a4bdf6d2e9b2357",
+      "page": "import-3",
+      "theme": "light"
+    },
+    {
+      "file": "import-3-light.dom.json",
+      "bytes": 136421,
+      "sha256": "f0943f543f0b951741b6eb1be2af1779bafb2b75d447e099c5850fd1f0cad8b6",
+      "page": "import-3",
+      "theme": "light"
+    },
+    {
+      "file": "import-3-light.txt",
+      "bytes": 2832,
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b",
+      "page": "import-3",
+      "theme": "light"
+    },
+    {
+      "file": "import-4-light.png",
+      "bytes": 136856,
+      "sha256": "669c94935c3ebd7a5453d3d0ee190f641c8c47a60e02be6b90d9ee8f6837f19d",
+      "page": "import-4",
+      "theme": "light"
+    },
+    {
+      "file": "import-4-light.dom.json",
+      "bytes": 133833,
+      "sha256": "1c606281dc6911b26d17b15de2be232b3fd72c48d5209356b6faa2b585e8b45f",
+      "page": "import-4",
+      "theme": "light"
+    },
+    {
+      "file": "import-4-light.txt",
+      "bytes": 2908,
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20",
+      "page": "import-4",
+      "theme": "light"
+    },
+    {
+      "file": "dashboard-dark.png",
+      "bytes": 203686,
+      "sha256": "6c7c5a35cf61a14ab0833dfdcc7d7b1f17d676df5c7fc6fb5664636e130bf3ee",
+      "page": "dashboard",
+      "theme": "dark"
+    },
+    {
+      "file": "dashboard-dark.dom.json",
+      "bytes": 31766,
+      "sha256": "b440cd2487bcd75e4520de191f1e053d9746e6c15ba4a788e8e501381a4a59b3",
+      "page": "dashboard",
+      "theme": "dark"
+    },
+    {
+      "file": "dashboard-dark.txt",
+      "bytes": 2310,
+      "sha256": "471a9aa91450a299cde9ce8dd405887047a1ba949fab6dfd60e46c949c760963",
+      "page": "dashboard",
+      "theme": "dark"
+    },
+    {
+      "file": "inventory-dark.png",
+      "bytes": 114980,
+      "sha256": "1f2db7e48965409af08d047443636b4278343a4e3b44dcf81b893298d325a57a",
+      "page": "inventory",
+      "theme": "dark"
+    },
+    {
+      "file": "inventory-dark.dom.json",
+      "bytes": 35592,
+      "sha256": "369afd6b522ffd4847fc861c113ad207002016953476b4a970fdc9006788cdfb",
+      "page": "inventory",
+      "theme": "dark"
+    },
+    {
+      "file": "inventory-dark.txt",
+      "bytes": 1457,
+      "sha256": "79b4f864c12d76787335de88e372706a431e14633ac1f1e952c12208bdc8d95d",
+      "page": "inventory",
+      "theme": "dark"
+    },
+    {
+      "file": "profit-dark.png",
+      "bytes": 99357,
+      "sha256": "fc592640da63abb6f2e4a31ff422c1b26460c3ad823fdbbe94454e72354b5b92",
+      "page": "profit",
+      "theme": "dark"
+    },
+    {
+      "file": "profit-dark.dom.json",
+      "bytes": 29059,
+      "sha256": "60be661dd8b699158c67f3548dd1216a4f2a008f89e7c45625d441d0285e2f13",
+      "page": "profit",
+      "theme": "dark"
+    },
+    {
+      "file": "profit-dark.txt",
+      "bytes": 1065,
+      "sha256": "9ebb280344c0fa612ec236ae02eeda557ffefe53a88115ccd3996f83bbeea2c2",
+      "page": "profit",
+      "theme": "dark"
+    },
+    {
+      "file": "prices-dark.png",
+      "bytes": 130719,
+      "sha256": "033aba781a4f1d39cada345a1ad74299ed582db92849e9995c46e3e1028c9d9e",
+      "page": "prices",
+      "theme": "dark"
+    },
+    {
+      "file": "prices-dark.dom.json",
+      "bytes": 56573,
+      "sha256": "081379a533ed6105d613f12496a0e729ceb1fad241f537671e1f92f7ea3974ec",
+      "page": "prices",
+      "theme": "dark"
+    },
+    {
+      "file": "prices-dark.txt",
+      "bytes": 1542,
+      "sha256": "fb81c407289f4e6d27813427c64cf97604743bc3f8ba38586365a09fbe59447f",
+      "page": "prices",
+      "theme": "dark"
+    },
+    {
+      "file": "history-dark.png",
+      "bytes": 92621,
+      "sha256": "f6437dc7ee7423b4e19bc713cc7adcdc11941bcd9b6ae0296dd7892f4feb0be5",
+      "page": "history",
+      "theme": "dark"
+    },
+    {
+      "file": "history-dark.dom.json",
+      "bytes": 30490,
+      "sha256": "f19b1a105e540eebf0c1446da565ecb680faa65969ea2837121aa8db4ea3e5ae",
+      "page": "history",
+      "theme": "dark"
+    },
+    {
+      "file": "history-dark.txt",
+      "bytes": 1115,
+      "sha256": "d0c3f8997136ae948c1f2e136c347284d4b398532dbfb4e8921168bdf59835ef",
+      "page": "history",
+      "theme": "dark"
+    },
+    {
+      "file": "settings-dark.png",
+      "bytes": 140862,
+      "sha256": "4bc6ff82635c2e485af7f73487888f0044a06829a58cefc1cafd974a637764ee",
+      "page": "settings",
+      "theme": "dark"
+    },
+    {
+      "file": "settings-dark.dom.json",
+      "bytes": 35736,
+      "sha256": "8d058d78955b5aaa07b76323d800837ab38747b8ff20324c7c9045b2c1aa2e79",
+      "page": "settings",
+      "theme": "dark"
+    },
+    {
+      "file": "settings-dark.txt",
+      "bytes": 2417,
+      "sha256": "5055a326e639ddbd94cb06f8da184be01f174cc188be30054d1d84adfd063ac9",
+      "page": "settings",
+      "theme": "dark"
+    },
+    {
+      "file": "import-1-dark.png",
+      "bytes": 120616,
+      "sha256": "06c8925a228b985a0cac5219b6ecee39595ee962c1938f0016c49310d746cc72",
+      "page": "import-1",
+      "theme": "dark"
+    },
+    {
+      "file": "import-1-dark.dom.json",
+      "bytes": 32352,
+      "sha256": "b0f4798b57119af892723036e158af7c36916fa501900aa9db5abe54976d3ed2",
+      "page": "import-1",
+      "theme": "dark"
+    },
+    {
+      "file": "import-1-dark.txt",
+      "bytes": 1378,
+      "sha256": "b3bfeeb6342b75ff06b773bced1fd0174f55feab02bd20c16797a6cc12370cd0",
+      "page": "import-1",
+      "theme": "dark"
+    },
+    {
+      "file": "import-2-dark.png",
+      "bytes": 135407,
+      "sha256": "170331b07366149ccc00fc99ef7c49a8f84e105f494665e18bc5c0d63a2a32f9",
+      "page": "import-2",
+      "theme": "dark"
+    },
+    {
+      "file": "import-2-dark.dom.json",
+      "bytes": 41825,
+      "sha256": "5cbd31636d1c5d128c6edbe8b41d935c7b94fcaf93795f1a6e84165fef13f796",
+      "page": "import-2",
+      "theme": "dark"
+    },
+    {
+      "file": "import-2-dark.txt",
+      "bytes": 3606,
+      "sha256": "9ca4319ff794d26aca8e1429c3193c34a86b7b296c9917548273ec158f2016a0",
+      "page": "import-2",
+      "theme": "dark"
+    },
+    {
+      "file": "import-3-dark.png",
+      "bytes": 139544,
+      "sha256": "277c8c9c9fc736580a5a971d20d7a207ff97dbec518fb68cba05449d36dd3117",
+      "page": "import-3",
+      "theme": "dark"
+    },
+    {
+      "file": "import-3-dark.dom.json",
+      "bytes": 127356,
+      "sha256": "9c3657d347fda7f29adccfea12e7e07511184acdcbc2496de0c4c8a2d83ec027",
+      "page": "import-3",
+      "theme": "dark"
+    },
+    {
+      "file": "import-3-dark.txt",
+      "bytes": 2832,
+      "sha256": "ac47e45ef3af661cc71af3c61b6332148f1380df0ce8318f721aec0003516a3b",
+      "page": "import-3",
+      "theme": "dark"
+    },
+    {
+      "file": "import-4-dark.png",
+      "bytes": 127134,
+      "sha256": "7282793bd06e214cd39c324846e3a5c91b52b0923a7c37ec34985db9f563400f",
+      "page": "import-4",
+      "theme": "dark"
+    },
+    {
+      "file": "import-4-dark.dom.json",
+      "bytes": 133884,
+      "sha256": "c34b3d3c900a8649d5ab81f93647ab06253957be374c342f3c9af0c79893c996",
+      "page": "import-4",
+      "theme": "dark"
+    },
+    {
+      "file": "import-4-dark.txt",
+      "bytes": 2908,
+      "sha256": "1a92888ee51fd5d4d1cb666d7c9376b33a47414106820861ea8fe461c927de20",
+      "page": "import-4",
+      "theme": "dark"
+    }
+  ]
+}

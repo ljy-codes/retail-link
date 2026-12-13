@@ -1,0 +1,8 @@
+{
+  "name": "零售通",
+  "version": "0.2.30",
+  "platform": "windows",
+  "featureLevel": "desktop-4",
+  "pairedMacVersion": "0.2.29",
+  "architecture": "x64"
+}

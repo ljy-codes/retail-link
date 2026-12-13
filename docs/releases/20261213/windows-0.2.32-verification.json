@@ -1,0 +1,17 @@
+{
+  "version": "0.2.32",
+  "scope": "Windows installer force-reinstall maintenance",
+  "syntheticAssertions": {
+    "backupAndRollback": 27,
+    "existingAssociation": 65,
+    "defaultPath": 63
+  },
+  "independentBuildDirectories": true,
+  "actualInstallerUiChecks": 9,
+  "confirmationDefault": "No",
+  "cancelKeepsLiveIdentityAndInstalledVersion": true,
+  "payloadBuildAndSmoke": "passed",
+  "realDataForceReset": "not-executed",
+  "customerMachineInstall": "not-observed",
+  "macVersionUnchanged": "0.2.29"
+}

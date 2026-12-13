@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 namespace RetailLink.Setup;
@@ -60,13 +62,19 @@ internal static class InstallDataAssociation
         {
             document = JsonDocument.Parse(bytes);
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !UniqueProperties(root)
-                || RequiredString(root, "name") != "零售通"
-                || RequiredString(root, "platform") != "windows"
-                || RequiredString(root, "version") != version
-                || !SamePath(SafePath(RequiredString(root, "dataLocation")), data)
-                || !DateTimeOffset.TryParse(RequiredString(root, "updatedAt"), out _))
-                throw new InvalidOperationException("安装关联文件的名称、平台、版本、数据位置或时间记录无效。");
+            if (root.ValueKind != JsonValueKind.Object || !UniqueProperties(root))
+                throw new InvalidOperationException("安装关联记录不是有效对象，或包含重复字段。");
+            if (RequiredString(root, "name") != "零售通")
+                throw new InvalidOperationException("本地资料的应用名称与零售通不一致。");
+            if (RequiredString(root, "platform") != "windows")
+                throw new InvalidOperationException("本地资料不属于零售通 Windows 版。");
+            var savedVersion = RequiredString(root, "version");
+            if (savedVersion != version)
+                throw new InvalidOperationException($"本地资料版本为 {savedVersion}，本安装包版本为 {version}。本版不直接接入其他版本的资料。");
+            if (!SamePath(SafePath(RequiredString(root, "dataLocation")), data))
+                throw new InvalidOperationException("安装关联记录中的数据位置与当前电脑不一致，可能复制自其他位置。");
+            if (!DateTimeOffset.TryParse(RequiredString(root, "updatedAt"), CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                throw new InvalidOperationException("安装关联记录缺少有效的更新时间。");
             SafePath(RequiredString(root, "installLocation"));
             return document;
         }
@@ -152,9 +160,147 @@ internal static class InstallDataAssociation
     }
 
     internal static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
-    internal static InvalidOperationException Conflict(string data, string reason) => new(
+    internal static InstallDataConflictException Conflict(string data, string reason) => new(data, reason,
         "不能安装到所选位置：本地数据目录需要先确认。\n" + data + "\n" + reason +
-        "\n安装尚未修改该目录，请保留资料并查看诊断信息。");
+        "\n安装尚未修改该目录。可点击「强制重装」，原程序和资料会完整保留到旁边的备份文件夹。");
+}
+
+internal sealed class InstallDataConflictException(string directory, string reason, string message)
+    : InvalidOperationException(message)
+{
+    internal string DataDirectory { get; } = directory;
+    internal string Reason { get; } = reason;
+}
+
+// Separate from reassociation: preserve the whole previous workspace and let the
+// product create a fresh one. Never rewrite or adopt an invalid identity.
+internal sealed class FreshDataBackupPlan
+{
+    internal string DataDirectory { get; }
+    internal string BackupDirectory { get; }
+    private readonly string fingerprint;
+    private readonly long creationTicks;
+    private bool applied;
+
+    private FreshDataBackupPlan(string data, string backup, string fingerprint)
+    { DataDirectory = data; BackupDirectory = backup; this.fingerprint = fingerprint; creationTicks = Directory.GetCreationTimeUtc(data).Ticks; }
+
+    internal static FreshDataBackupPlan Inspect(string dataDirectory)
+    {
+        var data = InstallDataAssociation.SafePath(dataDirectory);
+        if (!Directory.Exists(data)) throw new InvalidOperationException("旧资料目录已不存在，请重新检查后安装。");
+        var backup = InstallDataAssociation.SafePath(data + "-安装前备份-" +
+            DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N"));
+        if (Directory.Exists(backup) || File.Exists(backup)) throw new IOException("备份位置已存在，未移动任何资料。");
+        return new(data, backup, Fingerprint(data));
+    }
+
+    internal void Preserve(bool confirmed)
+    {
+        if (!confirmed) throw new InvalidOperationException("尚未确认保留旧资料，未移动任何文件。");
+        if (applied) throw new InvalidOperationException("旧资料已保留，请返回安装页面继续。");
+        InstallDataAssociation.SafePath(DataDirectory);
+        InstallDataAssociation.SafePath(BackupDirectory);
+        if (Fingerprint(DataDirectory) != fingerprint)
+            throw new InvalidOperationException("旧资料在确认期间发生变化，请退出零售通并重新确认。尚未移动资料。");
+        if (Directory.Exists(BackupDirectory) || File.Exists(BackupDirectory))
+            throw new IOException("备份位置已存在，未覆盖任何文件。");
+        // Same-parent rename preserves every file, ACL and nested item as-is.
+        // No traversal, copy, overwrite or permanent deletion of business data.
+        Directory.Move(DataDirectory, BackupDirectory);
+        applied = true;
+        if (!Directory.Exists(BackupDirectory) || Directory.Exists(DataDirectory))
+            throw new IOException("请核对资料目录。旧资料保留位置：" + BackupDirectory);
+    }
+
+    // Force-reinstall may first close the product, which flushes logs/databases.
+    // Keep the confirmed paths, but snapshot the final files after shutdown.
+    internal FreshDataBackupPlan AfterApplicationClosed()
+    {
+        InstallDataAssociation.SafePath(DataDirectory);
+        if (!Directory.Exists(DataDirectory) || Directory.GetCreationTimeUtc(DataDirectory).Ticks != creationTicks)
+            throw new IOException("原文件夹已被替换，请重新确认强制重装。");
+        return new(DataDirectory, BackupDirectory, Fingerprint(DataDirectory));
+    }
+
+    internal void Restore()
+    {
+        if (!applied) return;
+        InstallDataAssociation.SafePath(DataDirectory);
+        InstallDataAssociation.SafePath(BackupDirectory);
+        if (Directory.Exists(DataDirectory) || File.Exists(DataDirectory))
+            throw new IOException("原位置出现新文件，未覆盖。旧文件完整保留在：" + BackupDirectory);
+        Directory.Move(BackupDirectory, DataDirectory);
+        applied = false;
+    }
+
+    private static string Fingerprint(string data)
+    {
+        InstallDataAssociation.SafePath(data);
+        if (!Directory.Exists(data)) throw new IOException("旧资料目录在确认期间消失。");
+        var info = new DirectoryInfo(data);
+        var lines = new List<string> { info.CreationTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) };
+        foreach (var path in Directory.EnumerateFileSystemEntries(data).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            var attributes = File.GetAttributes(path);
+            // Record direct-entry metadata only; never follow nested links or read business files.
+            var value = new FileInfo(path);
+            var size = attributes.HasFlag(FileAttributes.Directory) || attributes.HasFlag(FileAttributes.ReparsePoint)
+                ? -1L : value.Length;
+            lines.Add(JsonSerializer.Serialize(new {name = Path.GetFileName(path), attributes, size, modified = value.LastWriteTimeUtc.Ticks}));
+        }
+        var marker = Path.Combine(data, InstallDataAssociation.MarkerName);
+        if (File.Exists(marker))
+        {
+            InstallDataAssociation.SafePath(marker);
+            var size = new FileInfo(marker).Length;
+            if (size > 0 && size <= InstallDataAssociation.MaximumMarkerBytes)
+                lines.Add(InstallDataAssociation.Hash(InstallDataAssociation.ReadSmallFile(marker)));
+        }
+        return InstallDataAssociation.Hash(Encoding.UTF8.GetBytes(string.Join("\n", lines)));
+    }
+}
+
+internal sealed class ForceReinstallPlan
+{
+    internal string InstallDirectory { get; }
+    internal string? RegisteredDirectory { get; }
+    internal IReadOnlyList<FreshDataBackupPlan> Backups => plans;
+    private readonly List<FreshDataBackupPlan> plans;
+    private readonly List<FreshDataBackupPlan> moved = [];
+
+    internal ForceReinstallPlan(string install, string? registered, IEnumerable<string> directories)
+    {
+        InstallDirectory = install; RegisteredDirectory = registered;
+        var paths = directories.Where(Directory.Exists).Select(InstallDataAssociation.SafePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        for (var i = 0; i < paths.Length; i++)
+            for (var j = i + 1; j < paths.Length; j++)
+                if (paths[i].StartsWith(paths[j] + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                    paths[j].StartsWith(paths[i] + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("程序和资料目录存在包含关系，不能强制移动。请核对路径。");
+        plans = paths.Select(FreshDataBackupPlan.Inspect).ToList();
+    }
+
+    internal void PreserveAfterApplicationClosed()
+    {
+        if (moved.Count != 0) throw new InvalidOperationException("本次强制重装已开始，不能重复提交。");
+        var refreshed = plans.Select(p => p.AfterApplicationClosed()).ToArray();
+        foreach (var p in refreshed)
+        {
+            p.Preserve(confirmed: true);
+            moved.Add(p);
+        }
+    }
+
+    internal void Rollback()
+    {
+        var errors = new List<Exception>();
+        foreach (var plan in moved.AsEnumerable().Reverse())
+            try { plan.Restore(); } catch (Exception error) { errors.Add(error); }
+        if (errors.Count != 0) throw new AggregateException("部分原文件无法放回，备份仍保留。", errors);
+        moved.Clear();
+    }
 }
 
 internal sealed class InstallDataAssociationSnapshot

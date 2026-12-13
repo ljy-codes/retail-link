@@ -37,6 +37,7 @@ internal sealed class InstallForm : Form
     private bool _installing;
     private bool _finished;
     private bool _failed;
+    private string? _preservedData;
     private bool _sizingReady;
     private int _preferredClientHeight = CompactClientHeight;
 
@@ -362,6 +363,33 @@ internal sealed class InstallForm : Form
         FitFields();
         FooterButton(ActionButton(_options.VerifyOnly ? "开始验证" : "立即安装", true, async (_, _) => await BeginInstall()), accept: true);
         FooterButton(ActionButton("取消", false, (_, _) => Close()), cancel: true);
+        if (!_options.VerifyOnly)
+        {
+            var force = ActionButton("强制重装…", false, async (_, _) => await BeginForceReinstall());
+            force.Name = "force-reinstall"; force.Enabled = !_previewOnly;
+            FooterButton(force);
+        }
+    }
+
+    private async Task BeginForceReinstall()
+    {
+        if (_previewOnly || _installing || _finished) return;
+        try
+        {
+            var plan = Program.PlanForceReinstall(_path.Text);
+            var locations = plan.Backups.Count == 0 ? "没有需要保留的旧文件夹。" :
+                string.Join("\n\n", plan.Backups.Select(p => p.DataDirectory + "\n→ " + p.BackupDirectory));
+            var answer = MessageBox.Show(this,
+                "将关闭零售通并重新安装。未保存的编辑会丢失，请先保存工作并关闭专用浏览器。\n\n" +
+                "以下原文件夹会完整保留，不会删除或转换：\n" + locations + "\n\n" +
+                "新版从空工作空间开始，需要重新录入资料并扫码登录。安装失败会尝试恢复原状。\n\n是否强制重装？",
+                "强制重装零售通", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes) return;
+            _preservedData = string.Join("\n", plan.Backups.Select(p => p.BackupDirectory));
+            await RunInstall(plan);
+        }
+        catch (Exception error)
+        { MessageBox.Show(this, error.Message, "强制重装未开始", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private void Browse()
@@ -456,6 +484,11 @@ internal sealed class InstallForm : Form
             ShowOptions();
             return;
         }
+        await RunInstall(null, reassociationHash);
+    }
+
+    private async Task RunInstall(ForceReinstallPlan? force, string? reassociationHash = null)
+    {
         var selected = new Options
         {
             InstallDirectory = _path.Text.Trim(), LaunchAfterInstall = _launch.Checked,
@@ -474,7 +507,7 @@ internal sealed class InstallForm : Form
                 if (status is not null) status.Text = selected.VerifyOnly ? "正在检查安装包…"
                     : message.Contains("快捷方式", StringComparison.Ordinal) ? "正在完成安装…" : "正在准备应用文件…";
             });
-            var result = await Task.Run(() => Program.Install(selected, progress));
+            var result = await Task.Run(() => force is null ? Program.Install(selected, progress) : Program.ForceReinstall(selected, force, progress));
             _finished = true;
             Environment.ExitCode = 0;
             ShowComplete(result, selected);
@@ -495,6 +528,8 @@ internal sealed class InstallForm : Form
         var page = Page(selected.VerifyOnly ? "验证完成" : "安装完成", selected.VerifyOnly
             ? "安装包已检查通过，尚未安装应用。" : $"零售通 v{result.Version} 已准备就绪。", out var detail);
         detail.Controls.Add(TextLabel(selected.VerifyOnly ? "可以关闭此窗口。" : "现在就开始查看经营情况。", Accent, 12, true));
+        if (_preservedData is not null)
+            detail.Controls.Add(TextLabel("旧资料已完整保留：\n" + _preservedData, Muted, 10));
         MountPage(page);
         PreferClientHeight(CompactClientHeight);
         void Open()
@@ -561,6 +596,10 @@ internal sealed class InstallForm : Form
         {
             case "options": break;
             case "custom": form._customExpanded = true; form.ShowOptions(); break;
+            case "data-conflict":
+                form._customExpanded = true;
+                form._validationMessage = "本地资料版本为 0.2.30，本安装包版本为 0.2.32。\n可选择强制重装；原程序和旧资料会完整保留。";
+                form.ShowOptions(); break;
             case "progress": form.ShowProgress(verifyOnly: false); break;
             case "complete":
             case "verify-complete": form.ShowComplete(new InstallResult(options.InstallDirectory, Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? ""), options); break;

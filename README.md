@@ -1,14 +1,16 @@
 # 零售通 Retail Link
 
-本地电商经营工具：Excel 导入、生意看板、库存、利润、价格中心与本地记录。当前交付为 **macOS Intel 0.2.29 / Windows x64 0.2.30**（2026-12-13）。
+本地电商经营工具：Excel 导入、生意看板、库存、利润、价格中心与本地记录。当前交付为 **macOS Intel 0.2.29 / Windows x64 0.2.32**（2026-12-13）。
 
 - [Mac 下载与发布说明](https://github.com/ljy-codes/retail-link/releases/tag/v0.2.29-macos)
-- [Windows 下载与发布说明](https://github.com/ljy-codes/retail-link/releases/tag/v0.2.30-windows)
+- [Windows 下载与发布说明](https://github.com/ljy-codes/retail-link/releases/tag/v0.2.32-windows)
 - [当前版本与验证范围](docs/当前版本.md) · [使用指南](docs/使用指南.md) · [测试记录](docs/test.md)
 - [界面与门店规则](docs/界面与门店规则.md) · [功能与跨端契约](docs/功能清单与跨端契约.md)
 - [构建说明](desktop/README.md) · [分支与版本](docs/GitHub分支与版本规定.md)
 
 ## 本版变化
+
+Windows 0.2.32新增“强制重装”：旧版本或无效安装关联可在一次确认后完整保留原程序和资料，再安装新工作空间。无需反复删除文件或手工卸载；需重新录入及登录。失败尝试回滚，备份位置明确展示。
 
 统一列表、筛选、表格密度与侧栏详情；价格中心有价格概览、监控商品、门店选品、地区管理、门店管理、价格记录、定时任务。原价与到手价、地区与门店分别展示。
 

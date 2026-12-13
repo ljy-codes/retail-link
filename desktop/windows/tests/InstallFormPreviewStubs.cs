@@ -20,8 +20,12 @@ internal sealed class Options
 
 internal sealed record InstallResult(string InstallDirectory, string Version);
 
+internal sealed record PreviewBackup(string DataDirectory, string BackupDirectory);
+internal sealed record ForceReinstallPlan(IReadOnlyList<PreviewBackup> Backups);
 internal static class Program
 {
+    internal static ForceReinstallPlan PlanForceReinstall(string directory) => throw Disabled(nameof(PlanForceReinstall));
+    internal static InstallResult ForceReinstall(Options options, ForceReinstallPlan plan, IProgress<string>? progress = null) => throw Disabled(nameof(ForceReinstall));
     // A display string only. No code creates, inspects or removes this path.
     internal const string PreviewInstallDirectory = @"C:\Windows\Temp\RetailLink-UiPreview-Only\零售通";
     internal static string DefaultInstallDirectory() => PreviewInstallDirectory;
@@ -41,6 +45,8 @@ internal static class Program
 
     internal static void LaunchApplication(string directory) =>
         throw Disabled(nameof(LaunchApplication));
+
+    internal static string FriendlyError(Exception error) => error.Message;
 
     internal static void WriteInstallerLog(Exception error) =>
         throw Disabled(nameof(WriteInstallerLog));

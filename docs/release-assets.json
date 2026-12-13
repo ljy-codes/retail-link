@@ -18,19 +18,19 @@
     ]
   },
   "windows": {
-    "version": "0.2.30",
+    "version": "0.2.32",
     "assets": [
       {
-        "name": "retail-link-v0.2.30-windows-x64-setup.exe",
-        "bytes": 107626901,
-        "sha256": "55112ed3ff6098d59ac7040a33a4d0cc90dd4ddf9046af347261a551e1f7b485",
-        "localName": "零售通-v0.2.30-windows-x64-setup.exe"
+        "name": "retail-link-v0.2.32-windows-x64-setup.exe",
+        "localName": "零售通-v0.2.32-windows-x64-setup.exe",
+        "bytes": 107639701,
+        "sha256": "7c12f0d80f770f097dcaaf69363bb5bb5b9b1c5278a5810e4315a9f2ec45d04f"
       },
       {
-        "name": "retail-link-v0.2.30-guide.html",
-        "bytes": 5882,
-        "sha256": "2829430c1062618d735f93ff911aef997f57b5d8e6cd41ac1ea01321821de08a",
-        "localName": "零售通-v0.2.30-使用说明.html"
+        "name": "retail-link-v0.2.32-guide.html",
+        "localName": "零售通-v0.2.32-使用说明.html",
+        "bytes": 6389,
+        "sha256": "b67a121a5f1c81c642e996870329bf303a24f785d37738e9aa198f1d745f7e95"
       }
     ]
   }

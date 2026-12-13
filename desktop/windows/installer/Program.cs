@@ -184,6 +184,83 @@ internal static class Program
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DisplayName),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), DisplayName, "安装恢复"));
 
+    internal static ForceReinstallPlan PlanForceReinstall(string installDirectory)
+    {
+        var target = InstallDataAssociation.SafePath(installDirectory.Trim());
+        InstallDirectoryGuard.ValidateProtectedTarget(target);
+        if (File.Exists(target)) throw new IOException("安装位置是一个文件，请选择文件夹。");
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DisplayName);
+        var registered = RegisteredInstallDirectory();
+        var programs = new[] {target, registered}.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var program in programs)
+        {
+            InstallDataAssociation.SafePath(program);
+            InstallDirectoryGuard.ValidateProtectedTarget(program);
+            if (!Directory.Exists(program) || !Directory.EnumerateFileSystemEntries(program).Any()) continue;
+            // A selected unrelated folder is never moved merely to make room.
+            var exe = Path.Combine(program, ApplicationExecutable);
+            if (!File.Exists(exe)) throw new IOException("该文件夹包含其他文件，无法识别为零售通安装目录，请选择空目录：" + program);
+            InstallDirectoryGuard.ValidatePathChain(exe);
+            if (new FileInfo(exe).Length > 314572800) throw new IOException("原程序文件过大，请选择空目录并保留原文件。");
+            var info = FileVersionInfo.GetVersionInfo(exe);
+            if (info.ProductName != DisplayName) throw new IOException("安装目录中的程序身份无法确认，请另选空目录：" + program);
+        }
+        return new ForceReinstallPlan(target, string.IsNullOrWhiteSpace(registered) ? null : registered,
+            programs.Append(data));
+    }
+
+    internal static InstallResult ForceReinstall(Options options, ForceReinstallPlan confirmedPlan, IProgress<string>? progress = null)
+    {
+        if (options.VerifyOnly) throw new InvalidOperationException("验证模式不能强制重装。");
+        if (!InstallDataAssociation.SamePath(options.InstallDirectory.Trim(), confirmedPlan.InstallDirectory))
+            throw new InvalidOperationException("安装位置已改变，请重新确认。");
+        var current = PlanForceReinstall(options.InstallDirectory);
+        if (!string.Equals(current.RegisteredDirectory, confirmedPlan.RegisteredDirectory, StringComparison.OrdinalIgnoreCase) ||
+            !current.Backups.Select(p => p.DataDirectory).SequenceEqual(confirmedPlan.Backups.Select(p => p.DataDirectory), StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("安装或资料位置已变化，请重新确认强制重装。");
+        // Validate package completeness before closing anything or moving old files.
+        Install(new Options { VerifyOnly = true, NoRegistry = true, LaunchAfterInstall = false }, progress);
+        try
+        {
+            progress?.Report("正在关闭零售通并保留旧资料…");
+            CloseOwnedForForceReinstall(confirmedPlan);
+            confirmedPlan.PreserveAfterApplicationClosed();
+            return Install(options, progress);
+        }
+        catch (Exception original)
+        {
+            try { confirmedPlan.Rollback(); }
+            catch (Exception rollback)
+            { throw new AggregateException("强制重装未完成。部分文件未能放回，请保留以下备份：\n" + string.Join("\n", confirmedPlan.Backups.Select(p => p.BackupDirectory)), original, rollback); }
+            throw new InvalidOperationException("强制重装未完成，已恢复原程序与资料。\n" + original.Message, original);
+        }
+    }
+
+    private static void CloseOwnedForForceReinstall(ForceReinstallPlan plan)
+    {
+        var roots = new[] {plan.InstallDirectory, plan.RegisteredDirectory}.Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => Path.GetFullPath(p!).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).ToArray();
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                if (process.Id == Environment.ProcessId) continue;
+                string? path; long started;
+                try { path = process.MainModule?.FileName; started = process.StartTime.ToUniversalTime().Ticks; }
+                catch { continue; }
+                if (path is null || !roots.Any(root => path.StartsWith(root, StringComparison.OrdinalIgnoreCase))) continue;
+                if (Path.GetFileName(path) == ApplicationExecutable)
+                { process.CloseMainWindow(); if (process.WaitForExit(8000)) continue; }
+                if (process.HasExited) continue;
+                if (process.StartTime.ToUniversalTime().Ticks != started ||
+                    !string.Equals(process.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("进程身份已变化，未结束未知进程。");
+                process.Kill(entireProcessTree: true);
+                if (!process.WaitForExit(8000)) throw new IOException("零售通进程未能退出，请关闭后再重试。");
+            }
+        }
+    }
+
     internal static (bool RequiresConfirmation, string OldLocation, string NewLocation,
         string MarkerSha256, string BackupDirectory) InspectDataForInstall(string installDirectory)
     {

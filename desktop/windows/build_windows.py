@@ -290,11 +290,10 @@ def build_payload(version, app_publish, runtime_zip, site_packages):
     (app / "版本.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     prepare_runtime(runtime_zip, site_packages, payload / "runtime")
-    uninstaller_source = WINDOWS / "uninstall" / "uninstall.ps1"
-    uninstaller_target = payload / "uninstall" / "uninstall.ps1"
-    uninstaller_target.parent.mkdir(parents=True, exist_ok=True)
-    uninstaller_target.write_bytes(powershell_script_bytes(uninstaller_source))
-    shutil.copystat(uninstaller_source, uninstaller_target)
+    # The self-contained native App also hosts its uninstall worker. No script
+    # host or preinstalled PowerShell/.NET runtime is needed on the target PC.
+    if any(path.suffix.lower() in {".ps1", ".cmd", ".bat", ".vbs"} for path in payload.rglob("*")):
+        raise ValueError("当前产品载荷不得包含外部脚本卸载入口。")
     shared.validate_payload(payload)
     return payload
 

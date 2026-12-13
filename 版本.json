@@ -1,13 +1,14 @@
 {
   "name": "零售通",
-  "version": "0.2.25",
+  "version": "0.2.29",
   "featureLevel": "desktop-4",
-  "pairedWindowsVersion": "0.2.26",
-  "buildStatus": "macos-dev-build-command-metrics-trend",
-  "releaseDate": "2026-12-03",
+  "pairedWindowsVersion": "0.2.30",
+  "buildStatus": "released",
+  "releaseDate": "2026-12-13",
   "lastVerifiedMacTag": "v0.2.1-macos",
   "lastVerifiedWindowsTag": "v0.2.6-windows",
-  "candidatePurpose": "UI：⌘K 命令面板、指标卡契约、趋势范围/时点/摘要、行动区合并；修复暂停/结束任务点取消后永久卡在 cancelling；Windows 0.2.26 待同步",
-  "lastVerifiedMacVersion": "0.2.25",
-  "platform": "mac"
+  "candidatePurpose": "列表优先工作台、门店自动识别补建、选择计数和Windows原生主题修复",
+  "lastVerifiedMacVersion": "0.2.29",
+  "platform": "mac",
+  "lastVerifiedWindowsVersion": "0.2.30"
 }

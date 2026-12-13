@@ -1,3 +1,7 @@
+> 当前版本为 Mac 0.2.29 / Windows 0.2.30，见[当前版本](当前版本.md)。本文保留历史冻结材料与细则；版本、菜单及现状以当前版本和使用指南为准。
+
+> **2026-12-05最新要求：安装/卸载须兼容无PowerShell。现采用自包含原生C#清理与WinForms界面，PS工作进程实现已停用，不加入产品载荷。旧脚本及本文相应后台PowerShell说明仅历史，当前以[无PowerShell卸载验证](../desktop/windows/README.md)及实现规格8.4为准。**
+
 # Windows 旗舰版傻瓜实现手册（v0.2.26）
 
 > 对应 Mac 基线：**v0.2.25**；Windows 目标：**v0.2.26**。
@@ -291,8 +295,8 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0
 | Publisher | String | 零售通 |
 | DisplayIcon | String | `"<安装目录>\零售通.exe",0` |
 | InstallLocation | String | `<安装目录>` |
-| UninstallString | String | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<安装目录>\uninstall\uninstall.ps1"` |
-| QuietUninstallString | String | 同上 + ` -Mode Normal -Yes` |
+| UninstallString | String | `"<安装目录>\零售通.exe" --uninstall`（WinExe在单实例/后端前处理，以CreateNoWindow后台启动卸载界面） |
+| QuietUninstallString | 不登记 | 交互卸载从原生入口启动；内部测试参数不作为产品入口 |
 | NoModify | DWORD | 1 |
 | NoRepair | DWORD | 1 |
 | EstimatedSize | DWORD | 安装目录 KB |
@@ -305,7 +309,7 @@ runtime\python.exe -B app\server.py --desktop --parent-stdin --port 0
 ```
 uninstall\uninstall.ps1 [-Mode Prompt|Normal|Complete] [-Yes]
 ```
-- 默认 `Mode=Prompt`：先展示普通/彻底卸载选择，默认选普通；列出本次具体删除/保留路径，再确认执行。
+- 2026-12-05用户要求简单且有品牌色：默认一页“卸载/取消”，保留全部资料；选择“同时清理本机应用数据”才自动展开实际范围并二次确认。原生WinExe入口不创建控制台，内部清理脚本不占用安装目录作为工作目录。
 - `-Yes` 仅用于 `-Mode Normal` 的静默普通卸载；不得用于 Complete。Complete 始终要求范围预览与二次确认，取消不删除。
 - 从当前脚本所属 `uninstall` 目录的父目录确定安装候选，再与本版身份、登记、清单一致性核验；不只相信登记路径，也不接收任意目录作为删除授权。
 - 卸载前校验：本版身份、登记的实际安装目录、安装文件清单、规范化路径一致；拒绝盘根、用户目录、Documents、Data 根、非本应用目录；拒绝链接/junction/reparse point。

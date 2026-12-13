@@ -16,6 +16,20 @@ MAX_FILES = 4096
 ICON = "docs/设计/图标概念/零售通-A02-通路.ico"
 ICON_SHA = "8ec24664d2f69f78d3a860eea68a5ab2c37b6355f53c5fe7ae803db97ecdb314"
 SVG = "docs/设计/图标概念/零售通-A02-通路.svg"
+SOURCE_COMMIT = "3f0383c7c23dd6a626755b8cf6b42aa4f74cb34e"
+AUTHORIZATION_FILE = "docs/Windows共享修复授权-20261205.json"
+REVIEWED_SHARED_HASHES = {
+    "backend/task_log.py": "c58e944b2a57748e63fd73a4be7e31f21126dac23995852b61675f9a21a6039a",
+    "backend/export_service.py": "ad47b4351f91bb0ad69eb5372e1d49e8d8d121b40b97ee8e51a3d667c0d60b9b",
+    "backend/profit_store.py": "20dcff9e43e1fb491e697608a80f42b6e77b4bf8cea31fc2b559881ce130b9b8",
+    "backend/dataset_service.py": "c61a4774cd7063bf80bb0a09f15e746a09c8812d08ce64687db32ed0c6a0c203",
+    "web/dataset.js": "a8c82b6c41033e5c170a1a1461235ae373873d472c842b0f3d595ebea681aae0",
+}
+HISTORICAL_WEB_PATH = "web/dataset.js"
+HISTORICAL_WEB_SHA256 = "da7e2ca9875c0955b8f19c0a6d7f348e49667be1d745992394399182e14fd29a"
+HISTORICAL_WEB_ARTIFACT = f"docs/设计/golden/reference-sources/{SOURCE_COMMIT}/web/dataset.js"
+REFERENCE_MANIFEST = "docs/设计/golden/macos-shared-web/manifest.json"
+REFERENCE_MANIFEST_SHA256 = "5922e288dfd127bcf9ce2d6cf84b84111a5f9ad4bec36544fbd05ced99cff754"
 REQUIRED = {
     "README.md", "AGENTS.md", "LICENSE", "server.py", "requirements.txt", "版本.json",
     "desktop/shared_payload.py", "desktop/release.json", "backend/inventory.py",
@@ -77,6 +91,91 @@ def read_members(source):
     finally:
         if archive is not None:
             archive.close()
+
+
+def web_source_sha256(members, replacements=None):
+    replacements = replacements or {}
+    names = [n for n in sorted(members) if n.startswith("web/")
+             and PurePosixPath(n).suffix in {".js", ".css", ".html", ".svg"}]
+    encoded = "\n".join(n + "\0" + hashlib.sha256(replacements.get(n, members[n])).hexdigest() for n in names)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def verify_shared_override_record(members, manifest, require_five=False):
+    record = manifest.get("authorizedSharedOverrideRecord")
+    declared = manifest.get("authorizedSharedOverrides")
+    if record is None and declared is None and not require_five:
+        return "not-declared/legacy"
+    if record != AUTHORIZATION_FILE or AUTHORIZATION_FILE not in members:
+        raise ValueError("历史参考例外缺少精确共享修复授权记录。")
+    authorization = json.loads(members[AUTHORIZATION_FILE])
+    entries = authorization.get("files", {})
+    legacy_names = {"backend/task_log.py", "backend/export_service.py", "backend/profit_store.py"}
+    allowed_scopes = [set(REVIEWED_SHARED_HASHES)] if require_five else [set(REVIEWED_SHARED_HASHES), legacy_names]
+    if (authorization != declared or authorization.get("schemaVersion") != 1
+            or authorization.get("baseSourceCommit") != SOURCE_COMMIT
+            or not isinstance(entries, dict) or set(entries) not in allowed_scopes):
+        raise ValueError("历史参考例外的共享修复授权范围不符。")
+    for name, entry in entries.items():
+        expected_sha = REVIEWED_SHARED_HASHES[name]
+        data = members.get(name)
+        if (not isinstance(entry, dict) or entry.get("sha256") != expected_sha
+                or data is None or hashlib.sha256(data).hexdigest() != expected_sha):
+            raise ValueError("历史参考例外的候选共享源偏离精确授权：" + name)
+    return "verified/five-exact-sources" if len(entries) == 5 else "verified/legacy-three-exact-sources"
+
+
+def verify_visual_source_relation(members, manifest, capture):
+    """Keep historical reference provenance separate from exact candidate bytes."""
+    for name in members:
+        for root in ("backend/", "web/", "docs/设计/golden/reference-sources/"):
+            if name.casefold().startswith(root.casefold()) and not name.startswith(root):
+                raise ValueError("固定源路径大小写不符，不能在Windows解压时合并未授权目录：" + name)
+    # This fixed baseline has no other web assets. Do not let unhashed font/image
+    # additions bypass the unchanged historical four-suffix screenshot algorithm.
+    if any(n.startswith("web/") and PurePosixPath(n).suffix not in {".js", ".css", ".html", ".svg"} for n in members):
+        raise ValueError("固定基线不含这些未授权web资产，不能借历史参考例外加入。")
+    candidate_sha = web_source_sha256(members)
+    reference_sha = capture.get("sourceWebSha256")
+    relation = manifest.get("visualSourceRelation")
+    reference_artifacts = {n for n in members if n.startswith("docs/设计/golden/reference-sources/")}
+    if hashlib.sha256(members[REFERENCE_MANIFEST]).hexdigest() != REFERENCE_MANIFEST_SHA256:
+        raise ValueError("历史参考采集清单偏离原始字节，不能重写其来源摘要。")
+    if relation is None:
+        if reference_artifacts:
+            raise ValueError("历史参考源存在但未声明候选与参考的来源关系。")
+        if reference_sha != candidate_sha:
+            raise ValueError("视觉基线对应的共享页面源码不符。")
+        return {"visualCandidateStatus": "pending/source-matched",
+                "authorizedSharedSourcesStatus": verify_shared_override_record(members, manifest),
+                "candidateSourceWebSha256": candidate_sha, "referenceSourceWebSha256": reference_sha,
+                "visualSourceRelation": "legacy strict source equality; no Windows visual pass implied"}
+    if (not isinstance(relation, dict) or relation.get("schemaVersion") != 1
+            or relation.get("kind") != "historical-reference-with-authorized-source-difference"
+            or manifest.get("sourceCommit") != SOURCE_COMMIT
+            or relation.get("referenceSourceCommit") != SOURCE_COMMIT
+            or relation.get("referenceManifest") != REFERENCE_MANIFEST
+            or relation.get("referenceManifestSha256") != REFERENCE_MANIFEST_SHA256
+            or relation.get("candidateSourceWebSha256") != candidate_sha
+            or relation.get("referenceSourceWebSha256") != reference_sha
+            or relation.get("sourceDifferent") is not True or candidate_sha == reference_sha
+            or relation.get("visualCandidateStatus") != "pending/source-different"):
+        raise ValueError("候选与历史参考的来源关系声明不符；不能宣称同源或视觉通过。")
+    authorization_status = verify_shared_override_record(members, manifest, require_five=True)
+    historical = members.get(HISTORICAL_WEB_ARTIFACT)
+    if (reference_artifacts != {HISTORICAL_WEB_ARTIFACT} or historical is None
+            or hashlib.sha256(historical).hexdigest() != HISTORICAL_WEB_SHA256):
+        raise ValueError("历史参考源缺失或偏离固定提交的原始字节。")
+    expected_artifact = {HISTORICAL_WEB_PATH: {"file": HISTORICAL_WEB_ARTIFACT,
+                                            "bytes": len(historical), "sha256": HISTORICAL_WEB_SHA256}}
+    if relation.get("historicalSourceArtifacts") != expected_artifact:
+        raise ValueError("历史参考源清单或路径不符。")
+    if web_source_sha256(members, {HISTORICAL_WEB_PATH: historical}) != reference_sha:
+        raise ValueError("历史参考源仅允许替回web/dataset.js；其余共享页面源码不符。")
+    return {"visualCandidateStatus": "pending/source-different",
+            "authorizedSharedSourcesStatus": authorization_status,
+            "candidateSourceWebSha256": candidate_sha, "referenceSourceWebSha256": reference_sha,
+            "historicalReferenceSourceCommit": SOURCE_COMMIT, "historicalReferenceIntegrity": "verified"}
 
 
 def verify(source):
@@ -142,10 +241,7 @@ def verify(source):
     fixture = members["docs/设计/golden/fixture/input.json"]
     if capture.get("fixtureSha256") != hashlib.sha256(fixture).hexdigest():
         raise ValueError("视觉基线合成输入摘要不符。")
-    web = [n for n in sorted(members) if n.startswith("web/") and PurePosixPath(n).suffix in {".js", ".css", ".html", ".svg"}]
-    captured_web = "\n".join(n + "\0" + hashlib.sha256(members[n]).hexdigest() for n in web)
-    if capture.get("sourceWebSha256") != hashlib.sha256(captured_web.encode()).hexdigest():
-        raise ValueError("视觉基线对应的共享页面源码不符。")
+    visual_source = verify_visual_source_relation(members, manifest, capture)
     repeated = json.loads(members["docs/设计/golden/repeatability.json"])
     if repeated.get("counts") != {"png": 20, "dom": 20, "text": 20, "identical": 60, "different": 0}:
         raise ValueError("视觉材料缺少完整的独立重采一致性验证。")
@@ -153,7 +249,8 @@ def verify(source):
         data = members.get(capture_root + safe_name(entry["file"]))
         if data is None or entry.get("identical") is not True or hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise ValueError("重采记录与当前截图/快照不一致。")
-    return {"status": "verified", "sourceCommit": manifest["sourceCommit"],
+    return {"status": "verified", "materialsIntegrity": "verified", **visual_source,
+            "sourceCommit": manifest["sourceCommit"],
             "sharedTreeSha256": manifest["sharedTreeSha256"],
             "files": len(members), "screenshots": len(images),
             "bytes": sum(map(len, members.values())),

@@ -56,7 +56,7 @@ class RefreshRunner:
     def current(self):
         return self.store.active_job()
 
-    def start(self, trigger, ids):
+    def start(self, trigger, ids, precise=False):
         ids = [int(value) for value in ids]
         products = [self.store.get_product(value) for value in ids]
         platforms = {item.get("platform", "main") for item in products if item}
@@ -76,7 +76,7 @@ class RefreshRunner:
                 raise ValueError("没有要更新的商品。")
             job_id = uuid.uuid4().hex[:12]
             self.store.create_job(job_id, trigger, len(ids))
-            self._thread = threading.Thread(target=self._run, args=(job_id, ids),
+            self._thread = threading.Thread(target=self._run, args=(job_id, ids, bool(precise)),
                                             daemon=True, name=f"price-job-{job_id}")
             self._thread.start()
         return self.store.get_job(job_id)
@@ -113,11 +113,12 @@ class RefreshRunner:
                 return True
             time.sleep(min(0.1, remaining))
 
-    def _run(self, job_id, ids):
+    def _run(self, job_id, ids, precise=False):
         done = success = failed = skipped = 0
         main_done = 0
         items = []
         state, message = "done", ""
+        expired_login = False
         session = None
         if self._reader is None:
             try:
@@ -154,9 +155,21 @@ class RefreshRunner:
                 if product.get("platform") == "main":
                     main_done += 1
                 try:
-                    result = self.reader(product["url"],
-                                         cancel_check=lambda: job_id in self._cancelled,
-                                         session=session)
+                    if precise and product.get("platform") == "mall" and self._reader is None:
+                        from backend.price_reader import read_order_prices
+                        result = read_order_prices(product,
+                                                   cancel_check=lambda: job_id in self._cancelled,
+                                                   session=session)
+                    elif precise and product.get("platform") != "mall":
+                        skipped += 1
+                        done += 1
+                        self.store.update_job(job_id, done=done, skipped=skipped,
+                                              message=f"精算到手价仅支持多多买菜：跳过 {label}")
+                        continue
+                    else:
+                        result = self.reader(product["url"],
+                                             cancel_check=lambda: job_id in self._cancelled,
+                                             session=session)
                 except ValueError as exc:
                     result = {"status": "invalid_url", "message": str(exc)}
                 except Exception as exc:  # noqa: BLE001 - surfaced to the job log
@@ -174,6 +187,8 @@ class RefreshRunner:
                                             pause_after=self.pause_after)
                     failed += 1
                 elif status in PAUSE_STATUSES:
+                    if status == "login_required":
+                        expired_login = True
                     if status == "rate_limited":
                         self.store.start_cooldown(3600, platform=platform)
                     self.store.mark_status(product_id, status,
@@ -187,7 +202,7 @@ class RefreshRunner:
                     done += 1
                     state = PAUSE_STATE.get(status, "paused_login")
                     message = {
-                        "login_required": "需要登录后才能继续更新。",
+                        "login_required": "账号信息已失效，已自动清除。请到「比价概览」先登录。",
                         "captcha": "触发安全验证，已暂停。",
                         "blocked": "页面返回占位提示（疑似账号/设备被限流），已暂停；可用「用专用浏览器打开」手动确认。",
                         "rate_limited": "拼多多返回 429（请求过多），已暂停并冷却 60 分钟。主站商品建议每轮少量、间隔更久。",
@@ -220,6 +235,12 @@ class RefreshRunner:
         finally:
             if session is not None:
                 session.close()
+            if expired_login:
+                try:
+                    from backend.price_reader import clear_session
+                    clear_session()
+                except Exception:  # noqa: BLE001 - 清理失败不阻断任务收尾
+                    pass
             if state == "done" and items and all(item["status"] == "delisted" for item in items) and len(items) >= 3:
                 message = (message or "已完成。") + " 本批全部返回「已售罄」，可能被平台限流，建议稍后再试或先人工确认链接。"
             self.store.finish_job(job_id, state, message or "已完成。")

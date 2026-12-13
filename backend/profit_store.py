@@ -6,6 +6,7 @@ import json
 import sqlite3
 import threading
 import time
+import uuid
 from pathlib import Path
 
 SCHEMA = """
@@ -38,7 +39,7 @@ class ProfitStore:
         return conn
 
     def save(self, result, source=None):
-        run_id = str(time.time_ns())
+        run_id = f"{time.time_ns()}-{uuid.uuid4().hex}"
         created = datetime.now(timezone.utc).isoformat(timespec="seconds")
         payload = {
             "id": run_id,

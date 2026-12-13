@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace RetailLink.Setup;
@@ -27,12 +28,13 @@ internal static class Program
             var options = Options.Parse(args);
             if (options.ShowHelp)
             {
+                var installerName = Path.GetFileName(Environment.ProcessPath) ?? "零售通-setup.exe";
                 MessageBox.Show(
                     "零售通 Windows 安装程序\n\n" +
                     "双击打开时可选安装位置、启动和快捷方式。\n\n" +
-                    "零售通.exe /silent [/install-dir <目录>] [/start] [/desktop-shortcut]\n" +
-                    "零售通.exe /verify-only\n" +
-                    "零售通.exe /no-registry /no-shortcuts",
+                    $"{installerName} /silent [/install-dir <目录>] [/start] [/desktop-shortcut]\n" +
+                    $"{installerName} /verify-only\n" +
+                    $"{installerName} /no-registry /no-shortcuts",
                     "零售通安装程序", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
@@ -75,6 +77,10 @@ internal static class Program
 
     internal static InstallResult Install(Options options, IProgress<string>? progress = null)
     {
+        // Read-only identity preflight precedes extraction or publication. A
+        // changed installation path must carry the exact marker the user saw.
+        var association = options.VerifyOnly ? null : InspectDataAssociation(options.InstallDirectory)
+            .Prepare(options.DataReassociationHash);
         using var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip")
             ?? throw new InvalidOperationException("安装包载荷缺失，请重新下载完整安装程序。");
 
@@ -89,12 +95,13 @@ internal static class Program
                 $"零售通已安装在：{registered}\n\n本期只支持全新安装。请先在 Windows 设置中卸载旧应用，再重新安装。");
         }
 
-        if (!options.VerifyOnly) EnsureApplicationStopped();
+        if (!options.VerifyOnly) EnsureApplicationStopped(installDirectory, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DisplayName));
         payload.Position = 0;
         var parent = Path.GetDirectoryName(installDirectory)
             ?? throw new InvalidOperationException("安装目录无效。");
         var staging = Path.Combine(parent, $".零售通-安装-{Guid.NewGuid():N}");
         var published = false;
+        var registrationStarted = false;
         var shortcutBackups = new Dictionary<string, byte[]?>();
         var registryBefore = CaptureRegistration();
         try
@@ -106,11 +113,12 @@ internal static class Program
             var metadata = ReadMetadata(staging);
             if (options.VerifyOnly)
             {
-                Directory.Delete(staging, recursive: true);
+                TryDeleteTree(staging);
                 return new InstallResult(installDirectory, metadata.GetValueOrDefault("version", ""));
             }
 
-            WriteInstallManifest(staging, metadata, installDirectory);
+            RetryIo("写入安装清单", () => WriteInstallManifest(staging, metadata, installDirectory));
+            association?.ValidateUnchanged();
             foreach (var shortcut in new[] { options.CreateStartMenuShortcut ? StartMenuShortcut() : "", options.CreateDesktopShortcut ? DesktopShortcut() : "" }.Where(value => value.Length > 0))
             {
                 InstallDirectoryGuard.ValidatePathChain(shortcut);
@@ -127,16 +135,20 @@ internal static class Program
                     throw new InvalidOperationException(
                         $"安装位置非空，本期只支持全新安装：{installDirectory}\n\n请选择空目录，或先卸载该目录中的零售通。");
                 }
-                Directory.Delete(installDirectory);
+                RetryIo("清理目标安装目录", () => Directory.Delete(installDirectory));
             }
-            Directory.Move(staging, installDirectory);
+            RetryIo("发布安装文件", () => Directory.Move(staging, installDirectory));
             published = true;
             progress?.Report("正在创建快捷方式并登记卸载入口…");
-            ApplyShortcutChoices(installDirectory, options);
+            RetryIo("创建快捷方式", () => ApplyShortcutChoices(installDirectory, options));
             if (!options.NoRegistry)
             {
-                RegisterUninstall(installDirectory, metadata);
+                registrationStarted = true;
+                RetryIo("登记卸载入口", () => RegisterUninstall(installDirectory, metadata));
             }
+            // This is the final commit action. It backs up the original marker
+            // before an atomic replacement; business data never moves.
+            association?.Apply();
             return new InstallResult(installDirectory, metadata.GetValueOrDefault("version", ""));
         }
         catch (Exception error)
@@ -144,14 +156,16 @@ internal static class Program
             if (published)
             {
                 var cleanupErrors = new List<Exception>();
+                try { association?.Rollback(); }
+                catch (Exception cleanupError) { cleanupErrors.Add(cleanupError); }
                 foreach (var backup in shortcutBackups)
                 {
                     try { InstallDirectoryGuard.ValidatePathChain(backup.Key); if (backup.Value is null) File.Delete(backup.Key); else File.WriteAllBytes(backup.Key, backup.Value); }
                     catch (Exception cleanupError) { cleanupErrors.Add(cleanupError); }
                 }
-                try { if (!options.NoRegistry) RestoreRegistration(registryBefore); }
+                try { if (registrationStarted) RestoreRegistration(registryBefore); }
                 catch (Exception cleanupError) { cleanupErrors.Add(cleanupError); }
-                try { RollbackPublishedFiles(installDirectory); }
+                try { RetryIo("收回安装文件", () => RollbackPublishedFiles(installDirectory)); }
                 catch (Exception cleanupError) { cleanupErrors.Add(cleanupError); }
                 if (cleanupErrors.Count > 0)
                 {
@@ -159,12 +173,23 @@ internal static class Program
                     throw new InvalidOperationException($"{error.Message}\n\n部分安装变更未能收回，请检查：{installDirectory}。未知或修改过的文件已保留，详细原因见诊断日志。", new AggregateException(cleanupErrors));
                 }
             }
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
+            TryDeleteTree(staging);
             throw;
         }
+    }
+
+    private static InstallDataAssociationSnapshot InspectDataAssociation(string installDirectory) =>
+        InstallDataAssociation.Inspect(installDirectory,
+            Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DisplayName),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), DisplayName, "安装恢复"));
+
+    internal static (bool RequiresConfirmation, string OldLocation, string NewLocation,
+        string MarkerSha256, string BackupDirectory) InspectDataForInstall(string installDirectory)
+    {
+        var snapshot = InspectDataAssociation(installDirectory);
+        return (snapshot.RequiresReassociation, snapshot.OldInstallDirectory, snapshot.NewInstallDirectory,
+            snapshot.MarkerSha256, snapshot.BackupDirectory);
     }
 
     internal static string ValidateInstallDirectory(string value, long requiredBytes, bool probe = true)
@@ -294,8 +319,66 @@ internal static class Program
         return "";
     }
 
-    internal static string ExistingInstallDirectory() => string.IsNullOrWhiteSpace(RegisteredInstallDirectory())
-        ? DefaultInstallDirectory() : RegisteredInstallDirectory();
+    internal static string ExistingInstallDirectory() => ExistingInstallDirectory(
+        RegisteredInstallDirectory(),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DisplayName),
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
+        DefaultInstallDirectory());
+
+    // Explicit inputs keep the read-only default selection testable without touching HKCU.
+    internal static string ExistingInstallDirectory(string registeredDirectory, string dataDirectory,
+        string expectedVersion, string fallbackDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(registeredDirectory)) return registeredDirectory;
+        return OwnedReinstallDirectory(dataDirectory, expectedVersion) ?? fallbackDirectory;
+    }
+
+    private static string? OwnedReinstallDirectory(string dataDirectory, string expectedVersion)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(expectedVersion)) return null;
+            var data = IdentityPath(dataDirectory);
+            InstallDirectoryGuard.ValidatePathChain(data);
+            if (!Directory.Exists(data)) return null;
+            var marker = Path.Combine(data, "desktop-install.json");
+            InstallDirectoryGuard.ValidatePathChain(marker);
+            if (!File.Exists(marker) || new FileInfo(marker).Length > 65536) return null;
+            using var markerStream = new FileStream(marker, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (markerStream.Length > 65536) return null;
+            using var document = JsonDocument.Parse(markerStream);
+            var identity = document.RootElement;
+            static string Field(JsonElement root, string name) =>
+                root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value)
+                    && value.ValueKind == JsonValueKind.String
+                    ? value.GetString() ?? "" : throw new InvalidDataException("应用归属字段不完整。");
+            if (Field(identity, "name") != DisplayName || Field(identity, "platform") != "windows"
+                || Field(identity, "version") != expectedVersion
+                || !SamePath(IdentityPath(Field(identity, "dataLocation")), data)) return null;
+            var target = IdentityPath(Field(identity, "installLocation"));
+            static bool Within(string child, string parent) => SamePath(child, parent)
+                || child.StartsWith(Path.TrimEndingDirectorySeparator(parent) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase);
+            if (Within(target, data) || Within(data, target)) return null;
+            // No filesystem mutation while opening the installer. The existing install
+            // preflight repeats this check and probes write/rename capability on Install.
+            return ValidateInstallDirectory(target, 0, probe: false);
+        }
+        catch
+        {
+            // Unknown, invalid, inaccessible or differently owned Data is never adopted.
+            return null;
+        }
+    }
+
+    private static string IdentityPath(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value != value.Trim() || value.Length < 3
+            || !char.IsAsciiLetter(value[0]) || value[1] != ':' || value[2] != '\\'
+            || !Path.IsPathFullyQualified(value) || value[2..].Contains(':'))
+            throw new InvalidDataException("应用归属路径不是完整的本机磁盘路径。");
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(value));
+    }
 
     internal static string DefaultInstallDirectory() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -316,14 +399,37 @@ internal static class Program
         }
     }
 
-    private static void EnsureApplicationStopped()
+    private static void EnsureApplicationStopped(string installDirectory, string dataDirectory)
     {
-        var running = Process.GetProcessesByName(DisplayName).ToList();
-        if (running.Count == 0)
+        var roots = new[] { installDirectory, dataDirectory }
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar)
+            .ToArray();
+        var offenders = new List<string>();
+        foreach (var process in Process.GetProcesses())
         {
-            return;
+            try
+            {
+                var path = process.MainModule?.FileName;
+                if (string.IsNullOrEmpty(path)) continue;
+                var inTree = roots.Any(root => path.StartsWith(root, StringComparison.OrdinalIgnoreCase));
+                var isApp = string.Equals(Path.GetFileNameWithoutExtension(path), DisplayName,
+                    StringComparison.OrdinalIgnoreCase);
+                if (inTree || isApp) offenders.Add($"{process.ProcessName}（PID {process.Id}）");
+            }
+            catch
+            {
+                // Access-denied for protected system processes is expected.
+            }
+            finally
+            {
+                process.Dispose();
+            }
         }
-        throw new InvalidOperationException("零售通仍在运行。请先保存正在处理的内容并退出应用，再重新安装。");
+        if (offenders.Count == 0) return;
+        throw new InvalidOperationException(
+            "零售通或其后台进程仍在运行，安装无法替换文件。\n\n仍在运行：" + string.Join("、", offenders.Distinct())
+            + "\n\n请先退出零售通（必要时在任务管理器中结束以上进程），再重新安装。");
     }
 
     private static long EstimatePayloadBytes(Stream payload)
@@ -361,7 +467,7 @@ internal static class Program
                 continue;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target, overwrite: false);
+            RetryIo("解压安装文件", () => entry.ExtractToFile(target, overwrite: true));
         }
     }
 
@@ -376,7 +482,6 @@ internal static class Program
                      Path.Combine("app", "web", "index.html"),
                      Path.Combine("app", "使用说明.html"),
                      Path.Combine("app", "版本.json"),
-                     Path.Combine("uninstall", "uninstall.ps1"),
                  })
         {
             if (!File.Exists(Path.Combine(directory, relative)))
@@ -412,13 +517,12 @@ internal static class Program
     private static void RegisterUninstall(string installDirectory, Dictionary<string, string> metadata)
     {
         var executable = Path.Combine(installDirectory, ApplicationExecutable);
-        var script = Path.Combine(installDirectory, "uninstall", "uninstall.ps1");
-        if (!File.Exists(script))
+        if (!File.Exists(executable))
         {
-            throw new InvalidOperationException("卸载脚本缺失，安装已中止。");
+            throw new InvalidOperationException("原生应用及卸载入口缺失，安装已中止。");
         }
         var manifest = Path.Combine(installDirectory, "install-manifest.json");
-        var uninstall = $"\"{Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe")}\" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{script}\"";
+        var uninstall = UninstallCommand(installDirectory);
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey, writable: true)
             ?? throw new InvalidOperationException("无法写入当前用户卸载信息。");
         key.SetValue("DisplayName", DisplayName, RegistryValueKind.String);
@@ -429,11 +533,14 @@ internal static class Program
         key.SetValue("InstallManifest", manifest, RegistryValueKind.String);
         key.SetValue("InstallManifestSha256", Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(manifest))).ToLowerInvariant(), RegistryValueKind.String);
         key.SetValue("UninstallString", uninstall, RegistryValueKind.String);
-        key.SetValue("QuietUninstallString", uninstall + " -Mode Normal -Yes", RegistryValueKind.String);
+        key.DeleteValue("QuietUninstallString", throwOnMissingValue: false);
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         key.SetValue("EstimatedSize", DirectorySizeKb(installDirectory), RegistryValueKind.DWord);
     }
+
+    internal static string UninstallCommand(string installDirectory) =>
+        $"\"{Path.Combine(installDirectory, ApplicationExecutable)}\" --uninstall";
 
     private static string WriteInstallManifest(string installDirectory, Dictionary<string, string> metadata, string? finalDirectory = null)
     {
@@ -504,19 +611,41 @@ internal static class Program
         shortcut.Save();
     }
 
-    private static Dictionary<string, (object Value, RegistryValueKind Kind)> CaptureRegistration()
+    private sealed record RegistrationSnapshot(bool Existed, Dictionary<string, (object Value, RegistryValueKind Kind)> Values);
+
+    private static RegistrationSnapshot CaptureRegistration()
     {
         using var key = Registry.CurrentUser.OpenSubKey(UninstallKey);
-        return key?.GetValueNames().ToDictionary(name => name,
-            name => (key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames)!, key.GetValueKind(name))) ?? new();
+        return new RegistrationSnapshot(key is not null, key?.GetValueNames().ToDictionary(name => name,
+            name => (key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames)!, key.GetValueKind(name)), StringComparer.OrdinalIgnoreCase) ?? new());
     }
 
-    private static void RestoreRegistration(Dictionary<string, (object Value, RegistryValueKind Kind)> values)
+    private static bool EqualRegistryValue(object left, object right) => left switch
     {
-        Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
-        if (values.Count == 0) return;
-        using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
-        foreach (var entry in values) key.SetValue(entry.Key, entry.Value.Value, entry.Value.Kind);
+        byte[] bytes when right is byte[] other => bytes.SequenceEqual(other),
+        string[] strings when right is string[] other => strings.SequenceEqual(other),
+        _ => left.Equals(right),
+    };
+
+    private static void RestoreRegistration(RegistrationSnapshot before)
+    {
+        var current = CaptureRegistration();
+        if (before.Existed == current.Existed && before.Values.Count == current.Values.Count
+            && before.Values.All(pair => current.Values.TryGetValue(pair.Key, out var value)
+                && pair.Value.Kind == value.Kind && EqualRegistryValue(pair.Value.Value, value.Value))) return;
+        if (!before.Existed)
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(UninstallKey))
+                if (key?.SubKeyCount > 0) throw new IOException("卸载登记出现额外子项，已保留供检查。");
+            Registry.CurrentUser.DeleteSubKey(UninstallKey, throwOnMissingSubKey: false);
+            return;
+        }
+        // Restore values in place: deleting the original key loses its ACL and subkeys.
+        using var existing = Registry.CurrentUser.OpenSubKey(UninstallKey, writable: true)
+            ?? throw new IOException("原有卸载登记已不存在，无法原位恢复。");
+        foreach (var name in existing.GetValueNames())
+            if (!before.Values.ContainsKey(name)) existing.DeleteValue(name, throwOnMissingValue: false);
+        foreach (var entry in before.Values) existing.SetValue(entry.Key, entry.Value.Value, entry.Value.Kind);
     }
 
     private static void RollbackPublishedFiles(string directory)
@@ -588,6 +717,67 @@ internal static class Program
             // The user-facing error remains available if the temp folder is read-only.
         }
     }
+
+    /// <summary>Retries a file action that an antivirus scanner or slow handle may briefly lock.</summary>
+    internal static void RetryIo(string description, Action action) =>
+        RetryIo(description, () => { action(); return true; });
+
+    internal static T RetryIo<T>(string description, Func<T> action)
+    {
+        const int attempts = 12;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return action();
+            }
+            catch (Exception error) when (attempt < attempts - 1
+                && (error is IOException || error is UnauthorizedAccessException))
+            {
+                Thread.Sleep(Math.Min(1200, 150 + attempt * 120));
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                throw new IOException($"{description}失败：{error.Message}", error);
+            }
+        }
+    }
+
+    private static void TryDeleteTree(string directory)
+    {
+        if (!Directory.Exists(directory)) return;
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            try { Directory.Delete(directory, recursive: true); return; }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                if (attempt == 11) return;
+                Thread.Sleep(Math.Min(1200, 150 + attempt * 120));
+            }
+        }
+    }
+
+    internal static bool IsSharingViolation(Exception? error)
+    {
+        for (var current = error; current is not null; current = current.InnerException)
+        {
+            if (current is IOException && (current.HResult & 0xFFFF) == 32) return true;
+            var message = current.Message ?? "";
+            if (message.Contains("being used by another process", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("另一个进程", StringComparison.Ordinal)
+                || message.Contains("正由另一进程使用", StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+
+    internal static string FriendlyError(Exception error)
+    {
+        if (!IsSharingViolation(error)) return error.Message;
+        return "安装时文件被占用，未能完成。常见原因是杀毒软件正在扫描安装文件，或零售通（含后台进程）仍在运行。\n"
+            + "请先退出零售通、暂时关闭杀毒软件的实时防护（或把“零售通”安装目录加入白名单），然后点“重试安装”。\n\n"
+            + "技术信息：" + error.Message;
+    }
 }
 
 internal sealed record InstallResult(string InstallDirectory, string Version);
@@ -601,6 +791,7 @@ internal sealed class Options
     public bool CreateDesktopShortcut { get; init; }
     public bool CreateStartMenuShortcut { get; init; } = true;
     public bool ShowHelp { get; init; }
+    public string? DataReassociationHash { get; init; }
     public string InstallDirectory { get; init; } = Program.ExistingInstallDirectory();
 
     public static Options Parse(string[] args)
@@ -614,6 +805,7 @@ internal sealed class Options
         var help = false;
         var installDirectory = Program.ExistingInstallDirectory();
         var launchSpecified = false;
+        string? reassociationHash = null;
         for (var index = 0; index < args.Length; index++)
         {
             var argument = args[index];
@@ -676,6 +868,11 @@ internal sealed class Options
                     }
                     installDirectory = args[index];
                     break;
+                case "/reassociate-data":
+                    if (++index >= args.Length || args[index].Length != 64 || !args[index].All(Uri.IsHexDigit))
+                        throw new ArgumentException("保留资料确认令牌必须是当前关联标记的SHA-256。");
+                    reassociationHash = args[index].ToLowerInvariant();
+                    break;
                 default:
                     throw new ArgumentException($"无法识别安装参数：{argument}");
             }
@@ -694,6 +891,7 @@ internal sealed class Options
             CreateStartMenuShortcut = startMenu,
             ShowHelp = help,
             InstallDirectory = installDirectory,
+            DataReassociationHash = reassociationHash,
         };
     }
 }

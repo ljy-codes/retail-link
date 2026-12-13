@@ -11,5 +11,5 @@
     <Compile Include="..\installer\InstallDirectoryGuard.cs" Link="InstallDirectoryGuard.cs" />
     <Compile Include="InstallerChecks.cs" />
     <EmbeddedResource Include="$(PayloadPath)" LogicalName="payload.zip" Condition="Exists('$(PayloadPath)')" />
-  </ItemGroup>
+  <Compile Include="..\installer\InstallDataAssociation.cs" Link="InstallDataAssociation.cs" /></ItemGroup>
 </Project>

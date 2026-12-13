@@ -56,23 +56,17 @@
   function subgroup(label, items) {
     const box = document.createElement('div');
     box.className = 'nav-subgroup';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'nav-subgroup-title';
-    button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<span>' + label + '</span><span class="nav-chev">›</span>';
+    const title = document.createElement('div');
+    title.className = 'nav-subgroup-title';
+    title.textContent = label;
     const list = document.createElement('div');
     list.className = 'nav-subgroup-list';
     for (const item of items) {
       if (item.classList.contains('nav-item')) item.classList.add('nav-sub');
       list.append(item);
     }
-    box.append(button, list);
-    button.addEventListener('click', () => {
-      const expanded = !box.classList.contains('expanded');
-      box.classList.toggle('expanded', expanded);
-      button.setAttribute('aria-expanded', String(expanded));
-    });
+    box.classList.add('expanded');
+    box.append(title, list);
     return box;
   }
 
@@ -98,7 +92,7 @@
     const dashboard = find(['电商看盘', '生意看板']);
     const inventory = ['库存概览', '库存明细', '补货排期'].map(name => find([name])).filter(Boolean);
     const profit = ['利润概览', '利润核算', '核算记录'].map(name => find([name])).filter(Boolean);
-    const price = ['比价概览', '商品价格', '价格记录', '同品多地区', '定时任务'].map(name => find([name])).filter(Boolean);
+    const price = ['价格概览', '监控商品', '门店选品', '地区管理', '门店管理', '价格记录', '定时任务'].map(name => find([name])).filter(Boolean);
     const dataImport = find(['数据导入']);
     const merged = find(['合并导入']);
     const history = find(['历史记录']);
@@ -107,18 +101,22 @@
     const operations = find(['经营核对']);
     const config = find(['分析配置']);
     if (dashboard) dashboard.querySelector('span:not(.nav-dot)').textContent = '生意看板';
-    if (!dashboard || inventory.length !== 3 || profit.length !== 3 || price.length !== 5) return;
+    if (!dashboard || inventory.length !== 3 || profit.length !== 3 || price.length < 7) return;
 
     const importGroup = subgroup('导入与记录', [dataImport, merged, history, local].filter(Boolean));
     const dailyGroup = subgroup('日常业务', [daily, operations].filter(Boolean));
     const configGroup = subgroup('设置', [config].filter(Boolean));
     const dataItems = [importGroup, dailyGroup, configGroup];
 
+    const priceMonitor = subgroup('商品监控', price.slice(1, 3));
+    const priceArchive = subgroup('基础档案', price.slice(3, 5));
+    const priceJobs = subgroup('采集计划', price.slice(5, 7));
+
     nav.replaceChildren(
       dashboard,
       group('库存', 'box', inventory, 'inventory-overview'),
       group('利润', 'chart', profit, 'profit-overview'),
-      group('比价', 'table', price, 'price-overview'),
+      group('价格中心', 'table', [price[0], priceMonitor, priceArchive, priceJobs], 'price-overview'),
       group('数据', 'grid', dataItems),
     );
     const label = document.querySelector('.workspace-label');

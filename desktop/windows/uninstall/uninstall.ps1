@@ -13,10 +13,13 @@ using System.Runtime.InteropServices;
 public static class RetailLinkUninstallDpi {
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 }
 '@
 [void][RetailLinkUninstallDpi]::SetProcessDPIAware()
 [void][RetailLinkUninstallDpi]::SetThreadDpiAwarenessContext([IntPtr](-2))
+# Give the visible forms their own taskbar identity as well as the application icon.
+[void][RetailLinkUninstallDpi]::SetCurrentProcessExplicitAppUserModelID('RetailLink.Uninstall')
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName Microsoft.VisualBasic
@@ -313,20 +316,41 @@ function Stop-ApplicationForUninstall {
     $blocked = $false
     foreach ($process in @(Get-Process -Name $applicationName -ErrorAction SilentlyContinue)) {
         try {
+            if ($process.HasExited) { continue }
             if ([string]::IsNullOrWhiteSpace($process.Path)) { throw '无法读取进程路径。' }
-            if (Test-SamePath $process.Path $expected) {
+            if (-not (Test-SamePath $process.Path $expected)) { continue }
+            if ($Yes) {
                 Add-Result 'Failed' '零售通仍在运行。请保存工作并退出应用，再重新卸载。'
+                $blocked = $true
+                continue
+            }
+            # Only after the user has pressed the final uninstall action. Request
+            # ordinary close on this exact process; never force-kill or close a
+            # same-name application installed elsewhere.
+            $started = $process.StartTime.ToUniversalTime().Ticks
+            $process.Refresh()
+            if ($process.HasExited) { continue }
+            if ($process.StartTime.ToUniversalTime().Ticks -ne $started -or
+                -not (Test-SamePath $process.Path $expected)) { throw '进程身份已变化。' }
+            $wait = [Diagnostics.Stopwatch]::StartNew()
+            [void]$process.CloseMainWindow()
+            while (-not $process.HasExited -and $wait.ElapsedMilliseconds -lt 8000) {
+                $remaining = [Math]::Max(1, [Math]::Min(100, 8000 - [int]$wait.ElapsedMilliseconds))
+                [void]$process.WaitForExit($remaining)
+                if ($null -ne $script:progressForm) { [Windows.Forms.Application]::DoEvents() }
+            }
+            if (-not $process.HasExited) {
+                Add-Result 'Failed' '零售通尚未退出。请先保存工作并关闭应用，再重新卸载；没有强制结束进程。'
                 $blocked = $true
             }
         } catch {
+            if ($process.HasExited) { continue }
             Add-Result 'Failed' "无法验证同名进程 $($process.Id) 的所属位置，已停止卸载。请先关闭应用后重试。"
             $blocked = $true
         }
     }
-    # Never close/kill an application on behalf of an unattended uninstall.
     return -not $blocked
 }
-
 function Remove-OwnedShortcut {
     param([string]$Path, [string]$InstallDirectory, [string]$Label)
     if (-not (Test-Path -LiteralPath $Path)) { return }
@@ -340,177 +364,210 @@ function Remove-OwnedShortcut {
     } catch { Add-Result 'Failed' "${Label}：$($_.Exception.Message)" }
 }
 
+function New-UninstallLabel {
+    param([string]$Text, [int]$Size = 10, [bool]$Strong = $false, [Drawing.Color]$Color = [Drawing.Color]::FromArgb(37, 61, 65))
+    $label = New-Object Windows.Forms.Label
+    $label.Text = $Text; $label.AutoSize = $true; $label.UseMnemonic = $false
+    $label.MaximumSize = New-Object Drawing.Size(644, 0)
+    $label.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 12)
+    $style = if ($Strong) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
+    $label.Font = New-Object Drawing.Font('Microsoft YaHei UI', $Size, $style)
+    $label.ForeColor = $Color
+    return $label
+}
+
 function New-UninstallForm {
-    param([string]$Title, [string]$Heading, [string]$Subtitle, [string]$Step = '1  选择范围      /      2  确认卸载      /      3  完成')
-    $form = New-Object System.Windows.Forms.Form
+    param([string]$Title, [string]$Heading, [string]$Subtitle, [string]$Step = '')
+    $form = New-Object Windows.Forms.Form
     $form.Text = $Title
     if ($null -ne $script:uninstallIcon) { $form.Icon = $script:uninstallIcon }
-    $form.StartPosition = 'CenterScreen'
-    $form.SuspendLayout()
-    $form.AutoScaleMode = 'None'
-    $form.ClientSize = New-Object System.Drawing.Size(760, 650)
-    $form.MinimumSize = New-Object System.Drawing.Size(660, 560)
-    $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
-    $form.BackColor = [Drawing.Color]::FromArgb(244, 246, 248)
-    $form.ForeColor = [Drawing.Color]::FromArgb(30, 41, 45)
-    $form.MaximizeBox = $false
-    $header = New-Object System.Windows.Forms.FlowLayoutPanel
-    $header.Dock = 'Top'; $header.Height = 136
+    $form.StartPosition = 'CenterScreen'; $form.SuspendLayout()
+    $form.AutoScaleMode = 'None'; $form.ClientSize = New-Object Drawing.Size(720, 460)
+    $form.MinimumSize = New-Object Drawing.Size(560, 430)
+    $form.Font = New-Object Drawing.Font('Microsoft YaHei UI', 10)
+    $form.BackColor = [Drawing.Color]::FromArgb(241, 246, 245)
+    $form.ForeColor = [Drawing.Color]::FromArgb(37, 61, 65); $form.MaximizeBox = $false
+    $header = New-Object Windows.Forms.FlowLayoutPanel
+    $header.Dock = 'Top'; $header.Height = 172
     $header.FlowDirection = 'TopDown'; $header.WrapContents = $false
-    $header.Padding = New-Object System.Windows.Forms.Padding(28, 18, 28, 8)
-    $header.BackColor = [Drawing.Color]::White
-    foreach ($spec in @(@($Step, 9, 93, 108, 118), @($Heading, 18, 30, 41, 45), @($Subtitle, 9, 93, 108, 118))) {
-        $label = New-Object System.Windows.Forms.Label
-        $label.Text = $spec[0]; $label.AutoSize = $true
-        $label.MaximumSize = New-Object Drawing.Size(690, 0)
-        $label.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 7)
-        $label.Font = New-Object Drawing.Font('Microsoft YaHei UI', $spec[1])
-        $label.ForeColor = [Drawing.Color]::FromArgb($spec[2], $spec[3], $spec[4])
-        $header.Controls.Add($label)
+    $header.Padding = New-Object Windows.Forms.Padding(26, 18, 26, 14)
+    $header.BackColor = [Drawing.Color]::FromArgb(9, 76, 72)
+    $brand = New-Object Windows.Forms.FlowLayoutPanel
+    $brand.AutoSize = $true; $brand.WrapContents = $false
+    $brand.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 12)
+    if ($null -ne $script:uninstallIcon) {
+        $mark = New-Object Windows.Forms.PictureBox
+        $mark.Image = $script:uninstallIcon.ToBitmap(); $mark.SizeMode = 'Zoom'
+        $mark.Size = New-Object Drawing.Size(42, 42)
+        $mark.Margin = New-Object Windows.Forms.Padding(0, 0, 12, 0)
+        $mark.AccessibleName = '零售通标识'; $brand.Controls.Add($mark)
     }
-    $body = New-Object System.Windows.Forms.FlowLayoutPanel
+    $wordmark = New-Object Windows.Forms.FlowLayoutPanel
+    $wordmark.AutoSize = $true; $wordmark.FlowDirection = 'TopDown'; $wordmark.WrapContents = $false
+    $wordmark.Margin = New-Object Windows.Forms.Padding(0)
+    $name = New-UninstallLabel '零售通' 16 $true ([Drawing.Color]::White)
+    $name.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 1)
+    $wordmark.Controls.Add($name)
+    $intro = New-UninstallLabel '本地经营工作空间  ·  看板 / 库存 / 利润' 9 $false ([Drawing.Color]::FromArgb(191, 230, 221))
+    $intro.Margin = New-Object Windows.Forms.Padding(0)
+    $wordmark.Controls.Add($intro); $brand.Controls.Add($wordmark); $header.Controls.Add($brand)
+    $headingLabel = New-UninstallLabel $Heading 18 $true ([Drawing.Color]::White)
+    $headingLabel.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 6); $header.Controls.Add($headingLabel)
+    $subtitleLabel = New-UninstallLabel $Subtitle 9 $false ([Drawing.Color]::FromArgb(221, 243, 237))
+    $subtitleLabel.Margin = New-Object Windows.Forms.Padding(0); $header.Controls.Add($subtitleLabel)
+    $body = New-Object Windows.Forms.FlowLayoutPanel
     $body.Dock = 'Fill'; $body.AutoScroll = $true
     $body.FlowDirection = 'TopDown'; $body.WrapContents = $false
-    $body.Padding = New-Object Windows.Forms.Padding(28, 18, 28, 12)
-    $footer = New-Object System.Windows.Forms.FlowLayoutPanel
+    $body.Padding = New-Object Windows.Forms.Padding(26, 20, 26, 12)
+    $footer = New-Object Windows.Forms.FlowLayoutPanel
     $footer.Dock = 'Bottom'; $footer.Height = 72
     $footer.FlowDirection = 'RightToLeft'; $footer.WrapContents = $false
     $footer.Padding = New-Object Windows.Forms.Padding(22, 15, 22, 12)
-    $footer.BackColor = [Drawing.Color]::White
-    $form.Tag = @{ Header = $header; Body = $body; Footer = $footer }
+    $footer.BackColor = [Drawing.Color]::FromArgb(229, 241, 237)
+    $form.Tag = @{ Header = $header; Body = $body; Footer = $footer; Selection = $null; Subtitle = $subtitleLabel }
     $resizeBody = {
-        $available = [Math]::Max(280, $body.ClientSize.Width - $body.Padding.Horizontal - 22)
+        $available = [Math]::Max(260, $body.ClientSize.Width - $body.Padding.Horizontal - 22)
         foreach ($child in $body.Controls) {
-            if ($child -is [Windows.Forms.TextBox] -or $child -is [Windows.Forms.ProgressBar]) { $child.Width = $available }
+            if ($child -is [Windows.Forms.ProgressBar]) {
+                # A top-down FlowLayoutPanel can otherwise collapse a bar whose
+                # cross-axis maximum is configured without an explicit height.
+                $barHeight = [Math]::Max(12, $child.MinimumSize.Height)
+                $child.MaximumSize = New-Object Drawing.Size($available, $barHeight)
+                $child.Size = New-Object Drawing.Size($available, $barHeight)
+            } else {
+                $child.MaximumSize = New-Object Drawing.Size($available, 0)
+                if ($child -is [Windows.Forms.TextBox]) { $child.Width = $available }
+            }
         }
+        foreach ($child in $header.Controls) { $child.MaximumSize = New-Object Drawing.Size([Math]::Max(260, $header.ClientSize.Width - $header.Padding.Horizontal), 0) }
     }.GetNewClosure()
-    $body.add_SizeChanged($resizeBody)
-    $form.add_Shown($resizeBody)
+    $body.add_SizeChanged($resizeBody); $body.add_ControlAdded($resizeBody); $form.add_Shown($resizeBody)
     return $form
 }
 
 function Initialize-UninstallLayout {
     param($Form)
-    # Windows PowerShell 5 reports DeviceDpi=96 even when GDI uses 192 DPI.
-    # Apply one uniform scale after all controls have their design dimensions.
+    # PowerShell 5's DeviceDpi may stay at 96: preserve the tested one-time GDI scale.
     $graphics = $Form.CreateGraphics()
     try { $factor = $graphics.DpiX / 96.0 } finally { $graphics.Dispose() }
     if ($factor -ne 1) { $Form.Scale((New-Object Drawing.SizeF($factor, $factor))) }
     $Form.ResumeLayout($true)
     $area = [Windows.Forms.Screen]::FromControl($Form).WorkingArea
-    $width = [Math]::Min($Form.Width, $area.Width - 32)
-    $height = [Math]::Min($Form.Height, $area.Height - 32)
+    $width = [Math]::Min($Form.Width, $area.Width - 32); $height = [Math]::Min($Form.Height, $area.Height - 32)
     $Form.MinimumSize = New-Object Drawing.Size([Math]::Min($Form.MinimumSize.Width, $width), [Math]::Min($Form.MinimumSize.Height, $height))
     $Form.Size = New-Object Drawing.Size($width, $height)
-    # Keep the first read-only path/summary from appearing fully selected on opening.
     $Form.Add_Shown({
         foreach ($control in $this.Tag.Body.Controls) {
             if ($control -is [Windows.Forms.TextBox]) { $control.SelectionStart = 0; $control.SelectionLength = 0 }
         }
-        $this.ActiveControl = $this.Tag.Footer.Controls[0]
+        if ($this.Tag.Footer.Controls.Count -gt 0) { $this.ActiveControl = $this.Tag.Footer.Controls[0] }
     })
 }
 
 function New-ActionButton {
     param([string]$Text, [bool]$Primary = $false)
-    $button = New-Object System.Windows.Forms.Button
-    $button.Text = $Text; $button.AutoSize = $true
+    $button = New-Object Windows.Forms.Button
+    $button.Text = $Text; $button.AutoSize = $true; $button.UseMnemonic = $false
     $button.MinimumSize = New-Object Drawing.Size(108, 40)
     $button.Padding = New-Object Windows.Forms.Padding(14, 4, 14, 4)
     $button.Margin = New-Object Windows.Forms.Padding(8, 0, 0, 0)
     $button.FlatStyle = 'Flat'; $button.FlatAppearance.BorderSize = 1
-    $button.BackColor = if ($Primary) { [Drawing.Color]::FromArgb(23, 107, 101) } else { [Drawing.Color]::White }
-    $button.ForeColor = if ($Primary) { [Drawing.Color]::White } else { [Drawing.Color]::FromArgb(30, 41, 45) }
-    $button.FlatAppearance.BorderColor = if ($Primary) { [Drawing.Color]::FromArgb(23, 107, 101) } else { [Drawing.Color]::FromArgb(207, 216, 220) }
+    $button.BackColor = if ($Primary) { [Drawing.Color]::FromArgb(10, 112, 101) } else { [Drawing.Color]::White }
+    $button.ForeColor = if ($Primary) { [Drawing.Color]::White } else { [Drawing.Color]::FromArgb(37, 61, 65) }
+    $button.FlatAppearance.BorderColor = if ($Primary) { [Drawing.Color]::FromArgb(10, 112, 101) } else { [Drawing.Color]::FromArgb(191, 212, 205) }
     return $button
 }
 
 function New-DetailBox {
     param([string]$Text, [int]$Height = 110)
-    $box = New-Object System.Windows.Forms.TextBox
+    $box = New-Object Windows.Forms.TextBox
     $box.Text = $Text; $box.Multiline = $true; $box.ReadOnly = $true
-    $box.ScrollBars = if ($Height -ge 250) { 'Vertical' } else { 'None' }
-    $box.BorderStyle = 'FixedSingle'
-    $box.BackColor = [Drawing.Color]::White
+    $box.ScrollBars = 'Vertical'; $box.BorderStyle = 'FixedSingle'
+    $box.BackColor = [Drawing.Color]::FromArgb(248, 251, 250)
     $box.ForeColor = [Drawing.Color]::FromArgb(66, 82, 89)
-    $box.Size = New-Object Drawing.Size(684, $Height)
+    $box.Size = New-Object Drawing.Size(644, $Height)
     $box.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 14)
     return $box
 }
 
+function Get-UninstallScopeText {
+    param([string]$ResolvedInstall, [bool]$Complete)
+    $text = "应用位置：$ResolvedInstall`r`n`r`n移除：本版应用、仍指向它的快捷方式与卸载登记。"
+    if ($Complete) {
+        $text += "`r`n`r`n同时清理本机应用数据：`r`n" + (($completeTargets | Where-Object { $_ -ne 'desktop-install.json' } | ForEach-Object { Join-Path $applicationData $_ }) -join "`r`n")
+        $text += "`r`n`r`n归属标记与空目录：仍有保留内容时，原desktop-install.json保持原字节；仅清理成功且其余内容为空时，才回收该标记并移除空的数据根目录。"
+    } else { $text += "`r`n`r`n全部本机应用数据继续保留。" }
+    $text += "`r`n`r`n始终保留：原始文件、生成文件、备份、恢复记录及未知内容。移除项进入回收站；回收不可用时保存在明确可恢复位置。"
+    return $text
+}
+
 function Show-ScopeForm {
     param([string]$ResolvedInstall)
-    $form = New-UninstallForm '卸载零售通' '选择卸载范围' '先确认需要清理的内容。原始资料、导出与写回备份始终保留。'
+    $form = New-UninstallForm '零售通 · 卸载' '卸载零售通' '移除应用，保留你的本机资料。'
     $body = $form.Tag.Body; $footer = $form.Tag.Footer; $header = $form.Tag.Header
-    $pathBox = New-DetailBox "安装位置`r`n$ResolvedInstall" 64
-    $body.Controls.Add($pathBox)
-    $normalRadio = New-Object System.Windows.Forms.RadioButton
-    $normalRadio.Text = '普通卸载（推荐）'; $normalRadio.Checked = $true
-    $normalRadio.AutoSize = $true; $normalRadio.AccessibleName = '普通卸载'
-    $normalRadio.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 8)
-    $body.Controls.Add($normalRadio)
-    $body.Controls.Add((New-DetailBox "移除本版程序文件、快捷方式和卸载登记。`r`n保留历史、设置、日志与全部业务资料。" 64))
-    $completeRadio = New-Object System.Windows.Forms.RadioButton
-    $completeRadio.Text = '彻底卸载'; $completeRadio.AutoSize = $true
-    $completeRadio.AccessibleName = '彻底卸载'
-    $completeRadio.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 8)
-    $body.Controls.Add($completeRadio)
-    $body.Controls.Add((New-DetailBox "另清理本版历史、应用设置、日志与缓存。`r`n下一步会列出具体路径，并要求二次确认。" 64))
-    $body.Controls.Add((New-DetailBox "保留：原始资料、导入文件、生成文件、exports、写回备份与恢复记录、Documents 用户文件、未知或已修改的程序文件。`r`n移除项进入回收站；回收不可用时移至 Documents 中的明确可恢复位置。" 92))
-    $continue = New-ActionButton '下一步' $true
-    $continue.DialogResult = [Windows.Forms.DialogResult]::OK
+    $body.Controls.Add((New-UninstallLabel '你的资料会继续保留' 12 $true))
+    $body.Controls.Add((New-UninstallLabel '默认保留历史、设置和全部业务资料。确认卸载后，零售通会正常退出。' 10))
+    $complete = New-Object Windows.Forms.CheckBox
+    $complete.Text = '同时清理本机应用数据'; $complete.AutoSize = $true; $complete.UseMnemonic = $false
+    $complete.AccessibleName = '同时清理本机应用数据'; $complete.Checked = $false
+    $complete.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 8); $body.Controls.Add($complete)
+    $clearInfo = New-UninstallLabel ("将清理：历史与日常记录、设置、日志和缓存。`r`n应用数据位置：$applicationData") 9 $false ([Drawing.Color]::FromArgb(150, 63, 43))
+    $clearInfo.Visible = $false; $body.Controls.Add($clearInfo)
+    $body.Controls.Add((New-UninstallLabel '原始表格、生成文件和备份始终保留。' 9 $true ([Drawing.Color]::FromArgb(10, 112, 101))))
+    $detailsLink = New-Object Windows.Forms.LinkLabel
+    $detailsLink.Text = '查看卸载范围'; $detailsLink.AutoSize = $true
+    $detailsLink.LinkColor = [Drawing.Color]::FromArgb(10, 112, 101)
+    $detailsLink.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 10)
+    $normalScopeText = Get-UninstallScopeText $ResolvedInstall $false
+    $completeScopeText = Get-UninstallScopeText $ResolvedInstall $true
+    $details = New-DetailBox $normalScopeText 210
+    $details.Visible = $false; $body.Controls.Add($detailsLink); $body.Controls.Add($details)
+    $detailsLink.Add_LinkClicked({ $details.Visible = -not $details.Visible; $detailsLink.Text = if ($details.Visible) { '收起卸载范围' } else { '查看卸载范围' } }.GetNewClosure())
+    $remove = New-ActionButton '卸载' $true
     $cancel = New-ActionButton '取消'; $cancel.DialogResult = [Windows.Forms.DialogResult]::Cancel
-    $footer.Controls.Add($continue); $footer.Controls.Add($cancel)
-    $form.AcceptButton = $continue; $form.CancelButton = $cancel
-    $form.Controls.Add($body)
-    $form.Controls.Add($footer)
-    $form.Controls.Add($header)
+    $complete.Add_CheckedChanged({
+        $clearInfo.Visible = $complete.Checked
+        $details.Text = if ($complete.Checked) { $completeScopeText } else { $normalScopeText }
+        if ($complete.Checked) { $details.Visible = $true; $detailsLink.Text = '收起卸载范围' }
+        $remove.Text = if ($complete.Checked) { '清理并卸载' } else { '卸载' }
+        $remove.BackColor = if ($complete.Checked) { [Drawing.Color]::FromArgb(158, 64, 48) } else { [Drawing.Color]::FromArgb(10, 112, 101) }
+        $remove.FlatAppearance.BorderColor = $remove.BackColor
+    }.GetNewClosure())
+    $remove.Add_Click({
+        if ($complete.Checked) {
+            $answer = [Windows.Forms.MessageBox]::Show($form, "将清理零售通的本机历史、日常记录、设置、日志和缓存。`r`n`r`n原始表格、生成文件和备份仍保留。`r`n`r`n确认继续？", '清理本机数据并卸载', [Windows.Forms.MessageBoxButtons]::YesNo, [Windows.Forms.MessageBoxIcon]::Warning, [Windows.Forms.MessageBoxDefaultButton]::Button2)
+            if ($answer -ne [Windows.Forms.DialogResult]::Yes) { return }
+        }
+        $form.Tag.Selection = if ($complete.Checked) { 'Complete' } else { 'Normal' }
+        $form.DialogResult = [Windows.Forms.DialogResult]::OK; $form.Close()
+    }.GetNewClosure())
+    $footer.Controls.Add($remove); $footer.Controls.Add($cancel)
+    $form.AcceptButton = $remove; $form.CancelButton = $cancel
+    $form.Controls.Add($body); $form.Controls.Add($footer); $form.Controls.Add($header)
     Initialize-UninstallLayout $form
-    $answer = $form.ShowDialog()
-    $selection = if ($completeRadio.Checked) { 'Complete' } else { 'Normal' }
-    $form.Dispose()
+    $answer = $form.ShowDialog(); $selection = $form.Tag.Selection; $form.Dispose()
     if ($answer -ne [Windows.Forms.DialogResult]::OK) { return $null }
     return $selection
 }
 
 function Show-ConfirmForm {
     param([string]$ResolvedInstall, [string]$SelectedMode)
-    $complete = $SelectedMode -eq 'Complete'
-    $heading = if ($complete) { '确认彻底卸载' } else { '确认卸载零售通' }
-    $form = New-UninstallForm '确认卸载 · 零售通' $heading '请先保存工作并退出应用。确认后开始移除所列内容。' '1  选择范围      /      2  确认卸载      /      3  完成'
-    $body = $form.Tag.Body; $header = $form.Tag.Header; $footer = $form.Tag.Footer
-    $description = "程序：仅安装清单内且内容未修改的文件`r`n$ResolvedInstall`r`n`r`n开始菜单 / 桌面：仅仍指向本版程序的快捷方式`r`n本版 HKCU 卸载登记"
-    if ($complete) {
-        $description += "`r`n`r`n应用数据（精确清理白名单）：`r`n" + (($completeTargets | Where-Object { $_ -ne 'desktop-install.json' } | ForEach-Object { Join-Path $applicationData $_ }) -join "`r`n")
-        $description += "`r`n`r`n归属标记 desktop-install.json：仍有保留项时保留原标记，支持同版本在原位置重装；数据目录完全空时才清理标记和空目录。"
-    }
-    $body.Controls.Add((New-DetailBox $description 300))
-    $acknowledge = New-Object System.Windows.Forms.CheckBox
-    $acknowledge.Text = if ($complete) { '二次确认：清理上列历史、设置、日志与缓存。' } else { '已确认以上卸载范围。' }
-    $acknowledge.AutoSize = $true
-    $acknowledge.Margin = New-Object Windows.Forms.Padding(0, 4, 0, 12)
-    $body.Controls.Add($acknowledge)
-    $body.Controls.Add((New-DetailBox '始终保留：业务原件、导入/导出文件、写回备份与恢复记录、Documents 用户资料、未知文件；仍有保留项时保留原有归属标记。' 60))
-    $remove = New-ActionButton '确认卸载' $true; $remove.Enabled = $false
-    $remove.DialogResult = [Windows.Forms.DialogResult]::OK
-    $acknowledge.add_CheckedChanged({ $remove.Enabled = $acknowledge.Checked })
-    $back = New-ActionButton '返回修改'; $back.DialogResult = [Windows.Forms.DialogResult]::Retry
-    $cancel = New-ActionButton '取消'; $cancel.DialogResult = [Windows.Forms.DialogResult]::Cancel
-    $footer.Controls.Add($remove); $footer.Controls.Add($back); $footer.Controls.Add($cancel)
-    $form.CancelButton = $cancel
-    $form.Controls.Add($body); $form.Controls.Add($footer); $form.Controls.Add($header)
-    Initialize-UninstallLayout $form
-    $answer = $form.ShowDialog(); $form.Dispose()
-    return $answer
+    # Explicit command-line modes still require confirmation unless -Yes is used.
+    $text = Get-UninstallScopeText $ResolvedInstall ($SelectedMode -eq 'Complete')
+    $answer = [Windows.Forms.MessageBox]::Show($text, '确认卸载零售通', [Windows.Forms.MessageBoxButtons]::YesNo, [Windows.Forms.MessageBoxIcon]::Question, [Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($answer -eq [Windows.Forms.DialogResult]::Yes) { return [Windows.Forms.DialogResult]::OK }
+    return [Windows.Forms.DialogResult]::Cancel
 }
 
 function Show-ProgressForm {
-    $form = New-UninstallForm '正在卸载 · 零售通' '正在移除所选内容' '正在校验并移入可恢复位置，请稍候。' '1  选择范围      /      2  正在卸载      /      3  完成'
+    param([string]$Status = '正在处理应用文件，请稍候。')
+    $form = New-UninstallForm '零售通 · 卸载' '正在卸载' $Status
     $body = $form.Tag.Body; $footer = $form.Tag.Footer; $header = $form.Tag.Header
     $bar = New-Object Windows.Forms.ProgressBar
-    $bar.Style = 'Marquee'; $bar.Size = New-Object Drawing.Size(684, 12)
-    $body.Controls.Add($bar)
-    $form.ControlBox = $false
+    $bar.Style = 'Marquee'; $bar.MinimumSize = New-Object Drawing.Size(1, 12); $bar.Size = New-Object Drawing.Size(644, 12)
+    $body.Controls.Add($bar); $body.Controls.Add((New-UninstallLabel '原始文件、生成文件和备份会保留。' 10))
+    $form.ControlBox = $false; $form.Tag.Busy = $true
+    $form.Add_FormClosing({ param($sender, $eventArgs) if ($sender.Tag.Busy) { $eventArgs.Cancel = $true } })
     $form.Controls.Add($body); $form.Controls.Add($footer); $form.Controls.Add($header)
     $script:progressForm = $form
     Initialize-UninstallLayout $form
@@ -519,25 +576,29 @@ function Show-ProgressForm {
 
 function Show-ResultForm {
     param([string]$ResolvedInstall, [string]$SelectedMode)
-    $heading = if ($script:failed.Count -eq 0) { '卸载完成' } else { '有内容尚未移除' }
-    $subtitle = if ($script:failed.Count -eq 0) { '所选内容已移除。保留的资料仍在原位置。' } else { '请查看失败项；安装登记和清单会保留，便于处理后重试。' }
-    $form = New-UninstallForm '卸载结果 · 零售通' $heading $subtitle '1  选择范围      /      2  确认卸载      /      3  完成'
-    $body = $form.Tag.Body; $header = $form.Tag.Header; $footer = $form.Tag.Footer
-    $summary = "已删除 $($script:deleted.Count) 项    ·    已保留 $($script:retained.Count) 项    ·    失败 $($script:failed.Count) 项`r`n`r`n"
-    if ($script:failed.Count) { $summary += "失败项`r`n" + ($script:failed -join "`r`n") + "`r`n`r`n" }
-    $summary += "已保留`r`n" + ($script:retained -join "`r`n") + "`r`n`r`n已删除`r`n" + ($script:deleted -join "`r`n")
-    $body.Controls.Add((New-DetailBox $summary 300))
-    $logText = if ($script:logWritten) { "日志位置`r`n$logPath" } else { '卸载记录未能写入磁盘。请复制上面的结果内容以备排查。' }
-    $body.Controls.Add((New-DetailBox $logText 70))
+    $ok = $script:failed.Count -eq 0
+    $heading = if ($ok) { '卸载完成' } else { '有内容需要处理' }
+    $subtitle = if ($ok) { '原始文件、生成文件和备份仍在。' } else { '已保留重试所需的信息，请查看原因后重试。' }
+    $form = New-UninstallForm '零售通 · 卸载结果' $heading $subtitle
+    $body = $form.Tag.Body; $footer = $form.Tag.Footer; $header = $form.Tag.Header
+    if ($ok) {
+        $body.Controls.Add((New-UninstallLabel '已完成所选卸载操作' 14 $true ([Drawing.Color]::FromArgb(10, 112, 101))))
+        $text = if ($SelectedMode -eq 'Normal') { '你的历史、设置和业务资料已保留。受保护或已修改的内容可在卸载记录中查看。' } else { '已完成所选数据清理，受保护的资料和备份继续保留。' }
+        $body.Controls.Add((New-UninstallLabel $text 10))
+    } else {
+        $body.Controls.Add((New-UninstallLabel $script:failed[0] 11 $true ([Drawing.Color]::FromArgb(150, 63, 43))))
+    }
+    $summary = "已移除 $($script:deleted.Count) 项 · 已保留 $($script:retained.Count) 项 · 失败 $($script:failed.Count) 项`r`n`r`n"
+    $summary += "失败项`r`n" + ($script:failed -join "`r`n") + "`r`n`r`n已保留`r`n" + ($script:retained -join "`r`n") + "`r`n`r`n已移除`r`n" + ($script:deleted -join "`r`n")
+    $logText = if ($script:logWritten) { "卸载记录：$logPath" } else { '卸载记录未能写入磁盘，请复制结果以备排查。' }
+    $detailsLink = New-Object Windows.Forms.LinkLabel
+    $detailsLink.Text = '查看卸载记录'; $detailsLink.AutoSize = $true; $detailsLink.LinkColor = [Drawing.Color]::FromArgb(10, 112, 101)
+    $details = New-DetailBox ($summary + "`r`n`r`n" + $logText) 230; $details.Visible = $false
+    $detailsLink.Add_LinkClicked({ $details.Visible = -not $details.Visible; $detailsLink.Text = if ($details.Visible) { '收起卸载记录' } else { '查看卸载记录' } }.GetNewClosure())
+    $body.Controls.Add($detailsLink); $body.Controls.Add($details)
     $close = New-ActionButton '完成' $true; $close.DialogResult = [Windows.Forms.DialogResult]::OK
-    $footer.Controls.Add($close)
-    $copy = New-ActionButton '复制结果'
-    $copy.Add_Click({ try { [Windows.Forms.Clipboard]::SetText($summary + "`r`n`r`n" + $logText) } catch {} })
-    $footer.Controls.Add($copy)
-    $form.AcceptButton = $close; $form.CancelButton = $close
-    $form.Controls.Add($body)
-    $form.Controls.Add($footer)
-    $form.Controls.Add($header)
+    $footer.Controls.Add($close); $form.AcceptButton = $close; $form.CancelButton = $close
+    $form.Controls.Add($body); $form.Controls.Add($footer); $form.Controls.Add($header)
     Initialize-UninstallLayout $form
     [void]$form.ShowDialog(); $form.Dispose()
 }
@@ -549,13 +610,9 @@ try {
     $installManifest = Get-InstallManifest -InstallDirectory $resolvedInstall
     try { $script:uninstallIcon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $resolvedInstall '零售通.exe')) } catch {}
     if ($Mode -eq 'Prompt' -and -not $Yes) {
-        do {
-            $selection = Show-ScopeForm $resolvedInstall
-            if ($null -eq $selection) { exit 0 }
-            $script:selectedMode = $selection
-            $answer = Show-ConfirmForm $resolvedInstall $selection
-            if ($answer -eq [Windows.Forms.DialogResult]::Cancel) { exit 0 }
-        } while ($answer -eq [Windows.Forms.DialogResult]::Retry)
+        $selection = Show-ScopeForm $resolvedInstall
+        if ($null -eq $selection) { exit 0 }
+        $script:selectedMode = $selection
     } elseif ($Mode -eq 'Prompt') { $script:selectedMode = 'Normal' }
     elseif (-not $Yes) {
         if ((Show-ConfirmForm $resolvedInstall $script:selectedMode) -ne [Windows.Forms.DialogResult]::OK) { exit 0 }
@@ -563,8 +620,9 @@ try {
     if ($script:selectedMode -eq 'Complete') { Assert-OwnedData $resolvedInstall $installManifest.version }
     # Re-check after the user has had a chance to change files while reviewing.
     $installManifest = Get-InstallManifest -InstallDirectory $resolvedInstall
+    if (-not $Yes) { Show-ProgressForm '正在关闭零售通，请稍候。' }
     if (-not (Stop-ApplicationForUninstall $resolvedInstall)) { throw $script:failed[0] }
-    if (-not $Yes) { Show-ProgressForm }
+    if ($null -ne $script:progressForm) { $script:progressForm.Tag.Subtitle.Text = '正在处理应用文件，请稍候。'; [Windows.Forms.Application]::DoEvents() }
     Write-UninstallRecord "开始卸载：$resolvedInstall，方式：$($script:selectedMode)，时间：$timestamp"
     if ($script:selectedMode -eq 'Complete' -and (Test-Path -LiteralPath $applicationData -PathType Container)) {
         foreach ($relative in $completeTargets) {
@@ -603,7 +661,7 @@ try {
     if (-not $script:failed.Contains($_.Exception.Message)) { Add-Result 'Failed' $_.Exception.Message }
     if ($Yes) { [Console]::Error.WriteLine($_.Exception.Message) }
 } finally {
-    if ($null -ne $script:progressForm) { $script:progressForm.Close(); $script:progressForm.Dispose() }
+    if ($null -ne $script:progressForm) { $script:progressForm.Tag.Busy = $false; $script:progressForm.Close(); $script:progressForm.Dispose() }
 }
 foreach ($item in $script:retained) { Write-UninstallRecord "已保留：$item" }
 foreach ($item in $script:failed) { Write-UninstallRecord "失败项：$item" }

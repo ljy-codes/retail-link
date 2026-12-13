@@ -250,7 +250,7 @@ class DataSetService:
             config["amountMode"] = "calculated"
             session_id = uuid.uuid4().hex
             staged = {"sessionId":session_id,"files":files,"sheets":sheets,"config":config,
-                      "mappingSchema":[{"role":role,"label":analyzer.ROLE_NAMES[role],"fields":[{"key":f,"label":self.LABELS.get(f,f)} for f in [*analyzer.ROLE_FIELDS[role], *(["date"] if role == "inventory" else [])]]} for role in self.ROLES],
+                      "mappingSchema":[{"role":role,"label":analyzer.ROLE_NAMES[role],"fields":[{"key":f,"label":self.LABELS.get(f,f)} for f in analyzer.ROLE_FIELDS[role]]} for role in self.ROLES],
                       "templates":self.templates(), "baselineId":baselineId,"formatChanges":self._changes(sheets,baseline),"warnings":warnings,
                       "created":time.monotonic()}
             self._sessions = {key:value for key,value in self._sessions.items() if time.monotonic()-value["created"]<3600}

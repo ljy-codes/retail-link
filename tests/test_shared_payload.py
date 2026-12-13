@@ -426,7 +426,7 @@ class SharedPayloadTests(unittest.TestCase):
         (desktop / "使用说明.html").write_bytes(b"mac manual")
         win = desktop / "windows"
         (win / "uninstall").mkdir(parents=True)
-        (win / "使用说明.html").write_bytes(b"windows manual")
+        (win / "使用说明.html").write_bytes(b"windows manual {{WINDOWS_VERSION}} {{PAIRED_MAC_VERSION}} {{FEATURE_LEVEL}}")
         (win / "uninstall/uninstall.ps1").write_bytes(b"# fixture")
         native = self.root / "native"
         native.mkdir()

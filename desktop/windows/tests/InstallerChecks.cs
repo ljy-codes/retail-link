@@ -55,18 +55,44 @@ internal static class InstallerChecks
             Console.WriteLine("UI constructing");
             using var form = new InstallForm(TestOptions(target));
             Console.WriteLine("UI constructed"); form.Show(); Console.WriteLine("UI shown"); Application.DoEvents(); Console.WriteLine("UI pumped");
-            var pathField = (TextBox)typeof(InstallForm).GetField("_path", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(form)!;
+            TextBox CurrentPath() => (TextBox)typeof(InstallForm).GetField("_path", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(form)!;
+            Check(!CurrentPath().Visible, "Custom installation options start collapsed");
+            Descendants(form).OfType<Button>().Single(button => button.AccessibleName == "自定义选项").PerformClick();
+            Application.DoEvents();
+            var pathField = CurrentPath();
+            Check(pathField.Visible, "Custom options disclosure reveals installation path");
+            var evidence = args.Length > 0 ? args[0] : root;
+            Directory.CreateDirectory(evidence);
+            var layoutClock = System.Diagnostics.Stopwatch.StartNew();
+            var layoutSamples = new List<object>();
+            do
+            {
+                Application.DoEvents();
+                layoutSamples.Add(new { elapsedMs = layoutClock.ElapsedMilliseconds, width = pathField.Width, height = pathField.Height, visible = pathField.Visible });
+                if (pathField.Width >= 300) break;
+                Thread.Sleep(20);
+            } while (layoutClock.ElapsedMilliseconds < 1000);
+            var ancestors = new List<object>();
+            for (Control? current = pathField; current is not null; current = current.Parent)
+                ancestors.Add(new { type = current.GetType().Name, name = current.Name, bounds = current.Bounds.ToString(), client = current.ClientSize.ToString(), visible = current.Visible, autoSize = current.AutoSize });
+            var layoutEvidence = new { deviceDpi = form.DeviceDpi, formBounds = form.Bounds.ToString(), pathWidth = pathField.Width, samples = layoutSamples, ancestors };
+            File.WriteAllText(Path.Combine(evidence, "installer-ui-path-layout.json"), JsonSerializer.Serialize(layoutEvidence, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("PATH_LAYOUT " + JsonSerializer.Serialize(layoutEvidence));
+            using (var image = new Bitmap(form.Width, form.Height))
+            {
+                form.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+                image.Save(Path.Combine(evidence, "installer-custom-options.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
             Check(pathField.Width >= 300, "Path input retains usable width");
             pathField.Text = nonempty;
             var validate = typeof(InstallForm).GetMethod("ValidateChoice", BindingFlags.Instance | BindingFlags.NonPublic)!;
             Check(!(bool)validate.Invoke(form, null)!, "Invalid target stays on options page");
             var message = (Label)typeof(InstallForm).GetField("_validation", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(form)!;
             Check(message.Visible && message.Text.Contains("已有文件"), "Field-level error visible");
-            var evidence = args.Length > 0 ? args[0] : root;
-            Directory.CreateDirectory(evidence);
             foreach (var control in Descendants(form).OfType<Label>().Where(c => c.Visible && c.AutoSize))
                 Check(control.Height >= control.GetPreferredSize(new Size(control.Width, 0)).Height, "Label fits: " + control.Text.Split('\n')[0]);
             typeof(InstallForm).GetMethod("ShowOptions", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, null);
+            pathField = CurrentPath(); // Each rendered page owns fresh controls.
             Check(pathField.Text == nonempty, "Returning to options preserves chosen target");
             pathField.Text = target;
             var installTask = (Task)typeof(InstallForm).GetMethod("BeginInstall", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, null)!;

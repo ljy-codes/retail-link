@@ -11,6 +11,8 @@ internal sealed class NativeBridge
     private readonly WebView2 _webView;
     private readonly Form _owner;
     private readonly Func<int?> _backendPort;
+    private readonly Queue<(string Source, JsonElement Request)> _requests = new();
+    private bool _dispatchScheduled;
 
     public event Action? FrontendReady;
 
@@ -22,28 +24,57 @@ internal sealed class NativeBridge
         _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
     }
 
-    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!Trusted(args.Source))
+        var source = args.Source;
+        if (!Trusted(source)) return;
+        JsonElement request;
+        try
         {
-            return;
+            var json = args.WebMessageAsJson;
+            if (json.Length > 65536) return;
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (!ValidRequest(root)) return;
+            request = root.Clone();
         }
+        catch { return; }
+        _requests.Enqueue((source, request));
+        if (_dispatchScheduled) return;
+        _dispatchScheduled = true;
+        try
+        {
+            // Native modal UI must run after the WebView2 callback has returned.
+            // Drain serially so another message cannot open a nested system dialog.
+            _owner.BeginInvoke((Action)(async () =>
+            {
+                try
+                {
+                    while (_requests.Count > 0)
+                    {
+                        var queued = _requests.Dequeue();
+                        await DispatchAsync(queued.Source, queued.Request);
+                    }
+                }
+                finally { _requests.Clear(); _dispatchScheduled = false; }
+            }));
+        }
+        catch
+        {
+            // Invalid messages and an owner that is closing cannot open native UI.
+            _requests.Clear();
+            _dispatchScheduled = false;
+        }
+    }
 
+    private async Task DispatchAsync(string source, JsonElement root)
+    {
         JsonElement identifier = default;
         try
         {
-            if (args.WebMessageAsJson.Length > 65536) return;
-            using var document = JsonDocument.Parse(args.WebMessageAsJson);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("action", out var actionNode)
-                || actionNode.ValueKind != JsonValueKind.String)
-            {
-                return;
-            }
-
-            if (!ValidRequest(root)) return;
-            var action = actionNode.GetString();
+            if (_owner.IsDisposed || _owner.Disposing || _webView.IsDisposed
+                || !Trusted(source) || !Trusted(_webView.Source?.AbsoluteUri) || !ValidRequest(root)) return;
+            var action = root.GetProperty("action").GetString();
             if (action == "frontendReady")
             {
                 FrontendReady?.Invoke();
@@ -151,7 +182,8 @@ internal sealed class NativeBridge
 
     private async Task ResolveAsync(JsonElement identifier, object result)
     {
-        if (_webView.CoreWebView2 is null || !Trusted(_webView.Source?.AbsoluteUri))
+        if (_owner.IsDisposed || _owner.Disposing || _webView.IsDisposed
+            || _webView.CoreWebView2 is null || !Trusted(_webView.Source?.AbsoluteUri))
         {
             return;
         }

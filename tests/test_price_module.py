@@ -1,8 +1,10 @@
 import base64
 import io
+import os
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -131,9 +133,36 @@ class StoreTests(unittest.TestCase):
         self.assertIsNone(self.store.find_duplicate("DUP2", "mall", "https://x/dup2"))
 
 
+    def test_order_prices_persist_original_and_final(self):
+        pid = add(self.store, "https://x/final", "F1")
+        self.store.mark_success(pid, success(7.0, originalPrice=9.99, discount=2.99,
+                                             sourceType="order_confirm"))
+        product = self.store.get_product(pid)
+        self.assertEqual(product["price"], 7.0)
+        self.assertEqual(product["original_price"], 9.99)
+        self.assertEqual(product["promotion_discount"], 2.99)
+        self.assertEqual(product["final_price"], 7.0)
+        record = self.store.records(pid, limit=1)[0]
+        self.assertEqual(record["original_price"], 9.99)
+        self.assertEqual(record["discount"], 2.99)
+        self.assertEqual(record["final_price"], 7.0)
+
+    def test_final_price_equals_price_without_discount(self):
+        pid = add(self.store, "https://x/nodisc", "ND")
+        self.store.mark_success(pid, success(9.9))
+        product = self.store.get_product(pid)
+        self.assertIsNone(product["promotion_discount"])
+        self.assertEqual(product["final_price"], 9.9)
+
+
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
+        # A simulated expired account must only clear this test's browser profile.
+        profile = Path(self.directory.name) / "isolated-price-browser"
+        isolation = mock.patch.object(price_reader, "profile_dir", return_value=profile)
+        isolation.start()
+        self.addCleanup(isolation.stop)
         self.api = None
 
     def tearDown(self):
@@ -277,6 +306,11 @@ class RunnerTests(unittest.TestCase):
 class ApiTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
+        store_reader = mock.patch.object(price_reader, "mall_store_goods", return_value={
+            "status": "ok", "storeName": "新门店", "items": [],
+        })
+        store_reader.start()
+        self.addCleanup(store_reader.stop)
 
     def tearDown(self):
         self.directory.cleanup()
@@ -309,7 +343,7 @@ class ApiTests(unittest.TestCase):
     def test_main_site_is_saved_and_supported(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
         created = self._call(api, "POST", "/api/price/products",
-                             {"url": "https://mobile.yangkeduo.com/goods.html?goods_id=123456"})
+                             {"url": "https://mobile.yangkeduo.com/goods.html?goods_id=123456", "region": "南京"})
         self.assertEqual(created["platform"], "main")
         self.assertEqual(created["status"], "pending")
         self.assertEqual(api.store.ids_for_all(), [created["id"]])
@@ -342,7 +376,7 @@ class ApiTests(unittest.TestCase):
 
     def test_records_and_summary_endpoints(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(5.5), interval=0)
-        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL, "region": "南京"})
         api.store.mark_success(created["id"], success(5.5))
         rows = self._call(api, "GET", f"/api/price/products/{created['id']}/records")
         self.assertEqual(len(rows["items"]), 1)
@@ -351,7 +385,7 @@ class ApiTests(unittest.TestCase):
 
     def test_list_includes_price_sparkline(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
-        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL, "region": "南京"})
         api.store.mark_success(created["id"], success(5.5))
         api.store.mark_success(created["id"], success(6.5))
         listed = self._call(api, "GET", "/api/price/products")
@@ -371,6 +405,35 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(sheet["D2"].value, "北京")
         self.assertAlmostEqual(sheet["G2"].value, 35.99)
         self.assertIn("导出说明", workbook.sheetnames)
+
+    def test_export_and_matrix_include_original_and_final(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products",
+                             {"url": MALL_URL, "region": "南京"})
+        api.store.mark_success(created["id"], success(7.0, originalPrice=9.99, discount=2.99,
+                                                     sourceType="order_confirm"))
+        export = self._call(api, "POST", "/api/price/export", {"filters": {}})
+        workbook = load_workbook(io.BytesIO(base64.b64decode(export["dataBase64"])))
+        sheet = workbook["价格记录"]
+        headers = [cell.value for cell in sheet[1]]
+        self.assertIn("原价(元)", headers)
+        self.assertIn("到手价(元)", headers)
+        self.assertAlmostEqual(sheet["G2"].value, 9.99)
+        self.assertAlmostEqual(sheet["H2"].value, 7.0)
+        matrix = self._call(api, "GET", "/api/price/matrix")
+        item = next(i for i in matrix["items"] if i["goodsId"] == "834382532927")
+        self.assertAlmostEqual(item["regions"]["南京"]["finalPrice"], 7.0)
+        self.assertAlmostEqual(item["regions"]["南京"]["originalPrice"], 9.99)
+
+    def test_update_promotion_discount(self):
+        api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL, "region": "南京"})
+        updated = self._call(api, "POST", f"/api/price/products/{created['id']}",
+                             {"promotionDiscount": 1.5})
+        self.assertAlmostEqual(updated["promotion_discount"], 1.5)
+        cleared = self._call(api, "POST", f"/api/price/products/{created['id']}",
+                             {"promotionDiscount": None})
+        self.assertIsNone(cleared["promotion_discount"])
 
     def test_schedule_settings_and_validation(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
@@ -429,7 +492,7 @@ class ApiTests(unittest.TestCase):
 
     def test_session_clear_does_not_touch_products(self):
         api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
-        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL})
+        created = self._call(api, "POST", "/api/price/products", {"url": MALL_URL, "region": "南京"})
         api.store.mark_success(created["id"], success(8.8))
         with tempfile.TemporaryDirectory() as profile:
             Path(profile, "Default").mkdir()
@@ -446,6 +509,443 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self._call(api, "GET", "/api/price/products")["total"], 1)
         self.assertEqual(api.store.get_product(created["id"])["price"], 8.8)
 
+    def _session_with_profile(self, layout):
+        with tempfile.TemporaryDirectory() as profile:
+            for relative, size in layout:
+                path = Path(profile, relative)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x" * size)
+            original = price_reader.profile_dir
+            price_reader.profile_dir = lambda: Path(profile)
+            try:
+                return price_reader.session_status()
+            finally:
+                price_reader.profile_dir = original
+
+    def test_profile_snapshot_can_be_forced(self):
+        with tempfile.TemporaryDirectory() as profile:
+            Path(profile, "Default", "Network").mkdir(parents=True)
+            Path(profile, "Default", "Network", "Cookies").write_bytes(b"x" * 8)
+            with price_reader._browser_profile(Path(profile), force_copy=True) as used:
+                self.assertNotEqual(Path(used), Path(profile))
+                self.assertTrue(Path(used, "Default", "Network", "Cookies").exists())
+            self.assertFalse(Path(used).exists())
+
+    def test_session_status_reads_network_cookie_db(self):
+        # Current Windows Chrome keeps cookies in Default/Network/Cookies.
+        status = self._session_with_profile([("Default/Network/Cookies", 64)])
+        self.assertTrue(status["present"])
+        self.assertIsNotNone(status["lastActivityAt"])
+
+    def test_session_status_ignores_empty_cookie_db(self):
+        status = self._session_with_profile([("Default/Network/Cookies", 0), ("Default/Cookies", 0)])
+        self.assertFalse(status["present"])
+        self.assertIsNone(status["lastActivityAt"])
+
+    def test_session_status_uses_newest_cookie_db(self):
+        with tempfile.TemporaryDirectory() as profile:
+            legacy = Path(profile, "Default", "Cookies")
+            legacy.parent.mkdir(parents=True)
+            legacy.write_bytes(b"x" * 64)
+            current = Path(profile, "Default", "Network", "Cookies")
+            current.parent.mkdir(parents=True)
+            current.write_bytes(b"x" * 64)
+            os.utime(legacy, (1_700_000_000, 1_700_000_000))
+            os.utime(current, (1_800_000_000, 1_800_000_000))
+            original = price_reader.profile_dir
+            price_reader.profile_dir = lambda: Path(profile)
+            try:
+                status = price_reader.session_status()
+            finally:
+                price_reader.profile_dir = original
+        self.assertTrue(status["present"])
+        self.assertEqual(status["lastActivityAt"], "2027-01-15T08:00:00+00:00")
+
+
+    def _session_with_cookie_rows(self, rows):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as profile:
+            db = Path(profile, "Default", "Network", "Cookies")
+            db.parent.mkdir(parents=True)
+            conn = sqlite3.connect(str(db))
+            try:
+                conn.execute("CREATE TABLE cookies (host_key TEXT, name TEXT)")
+                conn.executemany("INSERT INTO cookies (host_key, name) VALUES (?, ?)", rows)
+                conn.commit()
+            finally:
+                conn.close()
+            original = price_reader.profile_dir
+            price_reader.profile_dir = lambda: Path(profile)
+            try:
+                return price_reader.session_status()
+            finally:
+                price_reader.profile_dir = original
+
+    def test_session_status_rejects_anonymous_profile(self):
+        # Opening the login window creates a non-empty Cookies DB with only
+        # device identifiers; that must not be reported as "logged in".
+        status = self._session_with_cookie_rows([("mobile.yangkeduo.com", "api_uid")])
+        self.assertFalse(status["present"])
+        self.assertIsNotNone(status["lastActivityAt"])
+
+    def test_session_status_accepts_pdd_auth_cookie(self):
+        status = self._session_with_cookie_rows([
+            ("mobile.yangkeduo.com", "PDDAccessToken"),
+            ("mobile.yangkeduo.com", "api_uid"),
+        ])
+        self.assertTrue(status["present"])
+
+    def test_session_status_ignores_other_site_cookies(self):
+        status = self._session_with_cookie_rows([("example.com", "PDDAccessToken")])
+        self.assertFalse(status["present"])
+
+class StoreRuleTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        store_reader = mock.patch.object(price_reader, "mall_store_goods", return_value={
+            "status": "ok", "storeName": "新门店", "items": [],
+        })
+        store_reader.start()
+        self.addCleanup(store_reader.stop)
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+        self.store = self.api.store
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def _call(self, method, path, body=None, query=None):
+        holder = {}
+
+        def send(payload, status=200):
+            holder["payload"] = payload
+            holder["status"] = status
+            return True
+
+        handled = self.api.handle(method, path, query or {}, body or {}, send)
+        self.assertIsNot(handled, False)
+        return holder["payload"], holder["status"]
+
+    def test_store_create_requires_region_name_and_digits(self):
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"name": "店", "storeId": "8104265253266"})
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"region": "南京", "name": "", "storeId": "8104265253266"})
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"region": "南京", "name": "店", "storeId": ""})
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"region": "南京", "name": "店", "storeId": "81042abc"})
+
+    def test_store_id_is_globally_unique_across_regions(self):
+        created = self.store.upsert_store(
+            {"region": "南京", "name": "宏达店", "storeId": "8104265253266"})
+        with self.assertRaises(ValueError) as ctx:
+            self.store.upsert_store(
+                {"region": "苏州", "name": "另一家", "storeId": "8104265253266"})
+        self.assertIn("已归属", str(ctx.exception))
+        self.assertEqual(len(self.store.stores()), 1)
+        edited = self.store.upsert_store({
+            "id": created["id"], "region": "南京", "name": "宏达店改名",
+            "storeId": "8104265253266"})
+        self.assertEqual(edited["id"], created["id"])
+        self.assertEqual(edited["name"], "宏达店改名")
+
+    def test_delete_store_with_products_is_rejected(self):
+        store = self.store.upsert_store(
+            {"region": "南京", "name": "宏达店", "storeId": "8104265253266"})
+        pid = add(self.store, "https://x/keep", "KEEP", store_id="8104265253266", region="南京")
+        with self.assertRaises(ValueError) as ctx:
+            self.store.delete_store(store["id"])
+        self.assertIn("1 个商品", str(ctx.exception))
+        payload, status = self._call("POST", f"/api/price/stores/{store['id']}/delete")
+        self.assertEqual(status, 409)
+        self.assertIn("1 个商品", payload["error"])
+        self.assertIsNotNone(self.store.get_store(store["id"]))
+        self.store.soft_delete(pid)
+        # soft-deleted products no longer block deletion
+        self.store.delete_store(store["id"])
+        self.assertIsNone(self.store.get_store(store["id"]))
+
+    def test_product_create_requires_region_and_autocreates_store(self):
+        with self.assertRaises(ValueError):
+            self.api.handle("POST", "/api/price/products", {},
+                            {"url": MALL_URL}, lambda *a, **k: True)
+        created, _ = self._call("POST", "/api/price/products",
+                                {"url": MALL_URL, "region": "南京", "storeName": "新门店"})
+        self.assertEqual(created["region"], "南京")
+        store = self.store.find_store("6325319409705")
+        self.assertIsNotNone(store)
+        self.assertEqual(store["region"], "南京")
+        self.assertEqual(store["name"], "新门店")
+        self.assertEqual(store["productCount"], 1)
+
+    def test_product_region_must_match_store(self):
+        self.store.upsert_store(
+            {"region": "南京", "name": "宏达店", "storeId": "6325319409705"})
+        with self.assertRaises(ValueError) as ctx:
+            self.api.handle("POST", "/api/price/products", {},
+                            {"url": MALL_URL, "region": "北京"}, lambda *a, **k: True)
+        self.assertIn("归属南京", str(ctx.exception))
+        created, _ = self._call("POST", "/api/price/products",
+                                {"url": MALL_URL, "region": "南京"})
+        with self.assertRaises(ValueError):
+            self.api.handle("POST", f"/api/price/products/{created['id']}", {},
+                            {"region": "北京"}, lambda *a, **k: True)
+        with self.assertRaises(ValueError):
+            self.api.handle("POST", f"/api/price/products/{created['id']}", {},
+                            {"region": ""}, lambda *a, **k: True)
+
+    def test_region_delete_protection(self):
+        self.store.set_regions(["南京", "苏州"])
+        self.store.upsert_store({"region": "南京", "name": "店", "storeId": "8104265253266"})
+        with self.assertRaises(ValueError) as ctx:
+            self.store.set_regions(["苏州"])
+        self.assertIn("门店", str(ctx.exception))
+        self.store.set_regions(["南京", "苏州"])
+        add(self.store, "https://x/r", "R1", store_id="other", region="苏州")
+        with self.assertRaises(ValueError) as ctx:
+            self.store.set_regions(["南京"])
+        self.assertIn("商品", str(ctx.exception))
+
+    def test_startup_migration_backfills_stores_and_regions(self):
+        import sqlite3
+        path = Path(self.directory.name) / "legacy.sqlite3"
+        legacy = PriceStore(path)
+        pid = legacy.create_product({
+            "url": "https://x/legacy", "url_key": "legacy", "goods_id": "",
+            "platform": "mall", "url_type": "mall_share", "title": "旧商品",
+            "store_id": "8104265253266", "store_name": "旧门店", "region": ""})
+        conn = sqlite3.connect(str(path))
+        try:
+            conn.execute("DROP INDEX IF EXISTS idx_price_store_store")
+            conn.execute("INSERT INTO price_store(region, name, store_id, sample_url, created_at, updated_at)"
+                         " VALUES('南京','旧门店','8104265253266','','2020-01-01T00:00:00+00:00','2020-01-01T00:00:00+00:00')")
+            conn.execute("INSERT INTO price_store(region, name, store_id, sample_url, created_at, updated_at)"
+                         " VALUES('苏州','重复店','8104265253266','','2020-01-02T00:00:00+00:00','2020-01-02T00:00:00+00:00')")
+            conn.commit()
+        finally:
+            conn.close()
+        migrated = PriceStore(path)
+        stores = migrated.stores()
+        self.assertEqual(len(stores), 1)
+        self.assertEqual(stores[0]["region"], "南京")
+        product = migrated.get_product(pid)
+        self.assertEqual(product["region"], "南京")
+        summary = migrated.migration_summary()
+        self.assertEqual(summary.get("productsRegionFilled"), 1)
+
+    def test_batch_add_rejects_store_without_region(self):
+        store = self.store.upsert_store(
+            {"region": "南京", "name": "店", "storeId": "8104265253266"})
+        with self.store._lock, self.store._db() as conn:
+            conn.execute("UPDATE price_store SET region = '' WHERE id = ?", (store["id"],))
+        with self.assertRaises(ValueError):
+            self.api.handle("POST", "/api/price/products/batch-add", {},
+                            {"storeRowId": store["id"],
+                             "items": [{"goodsId": "G1", "title": "x", "price": 1}]},
+                            lambda *a, **k: True)
+
+    def test_store_resolve_reads_name_from_sample_link(self):
+        url = ("https://mobile.yangkeduo.com/ywgnpxpt.html?store_id=8104265253266"
+               "&goods_sn=SN&share_h5_land_img_key=mc%3Ash%3Ahash%3A1%3A0")
+        with mock.patch.object(
+                price_reader, "mall_store_goods",
+                return_value={"status": "ok", "items": [{"goodsId": "1"}],
+                              "storeName": "宏达烟酒中山北路店", "message": ""}):
+            payload, status = self._call("POST", "/api/price/stores/resolve", {"url": url})
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["storeId"], "8104265253266")
+        self.assertEqual(payload["storeName"], "宏达烟酒中山北路店")
+
+    def test_store_resolve_requires_mall_store_link(self):
+        with self.assertRaises(ValueError):
+            self.api.handle("POST", "/api/price/stores/resolve", {},
+                            {"url": "https://mobile.yangkeduo.com/goods.html?goods_id=1"},
+                            lambda *a, **k: True)
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+MALL_LIST_HTML = (
+    '<html><body><script>window.rawData={"data":{"initialChunkData":{"mallStore":'
+    '{"goodsListChunk":{"goodsList":['
+    '{"goodsId":329896429454,"goodsName":"心相印经典系列抽纸XS码三层 100抽*6包/提","price":490,'
+    '"cartExtMap":{"list_activity_price":699},"storeId":8104265253266,"hasSoldOut":false},'
+    '{"goodsId":111,"goodsName":"维达抽纸 3层100抽","price":1290,"cartExtMap":{},"hasSoldOut":true}'
+    '],"hasMore":false}}},"initialData":{"bizData":{"storeInfo":{"storeName":"多多买菜（测试店）"}}}}}</script></body></html>'
+)
+
+
+class StoreConfigTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.store = PriceStore(Path(self.directory.name) / "p.sqlite3")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_store_config_crud_and_dedupe(self):
+        created = self.store.upsert_store({
+            "region": "南京", "name": "宏达烟酒", "storeId": "8104265253266",
+            "sampleUrl": "https://mobile.yangkeduo.com/ywgnpxpt.html?store_id=8104265253266",
+        })
+        self.assertEqual(created["storeId"], "8104265253266")
+        self.assertEqual(created["region"], "南京")
+        again = self.store.upsert_store({"region": "南京", "name": "宏达烟酒改名",
+                                         "storeId": "8104265253266"})
+        self.assertEqual(again["id"], created["id"])
+        self.assertEqual(again["name"], "宏达烟酒改名")
+        self.assertEqual(len(self.store.stores()), 1)
+        self.assertEqual(self.store.stores("南京")[0]["id"], created["id"])
+        self.assertEqual(self.store.stores("苏州"), [])
+        self.assertEqual(self.store.find_store("8104265253266")["id"], created["id"])
+        self.store.delete_store(created["id"])
+        self.assertIsNone(self.store.get_store(created["id"]))
+
+    def test_store_requires_name_and_parses_store_id_from_url(self):
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"region": "南京", "name": "", "storeId": "123456"})
+        with self.assertRaises(ValueError):
+            self.store.upsert_store({"region": "南京", "name": "测试", "storeId": ""})
+        parsed = self.store.upsert_store({
+            "region": "南京", "name": "测试",
+            "sampleUrl": "https://mobile.yangkeduo.com/ywgnpxpt.html?store_id=8104265253266&x=1",
+        })
+        self.assertEqual(parsed["storeId"], "8104265253266")
+
+    def test_existing_store_goods_maps_live_products(self):
+        pid = add(self.store, "https://x/a", "G1", store_id="s1")
+        other = add(self.store, "https://x/b", "G2", store_id="s2")
+        self.assertEqual(self.store.existing_store_goods("s1"), {"G1": pid})
+        self.assertEqual(self.store.existing_store_goods("s2"), {"G2": other})
+        self.assertEqual(self.store.existing_store_goods("none"), {})
+
+
+class StoreSearchParserTests(unittest.TestCase):
+    def test_parse_mall_goods_extracts_prices_and_store(self):
+        parsed = price_reader.parse_mall_goods(MALL_LIST_HTML)
+        self.assertEqual(parsed["storeName"], "测试店")
+        self.assertEqual(len(parsed["items"]), 2)
+        first = parsed["items"][0]
+        self.assertEqual(first["goodsId"], "329896429454")
+        self.assertEqual(first["price"], 4.9)
+        self.assertEqual(first["originalPrice"], 6.99)
+        self.assertTrue(parsed["items"][1]["soldOut"])
+
+    def test_keyword_and_price_filter(self):
+        items = price_reader.parse_mall_goods(MALL_LIST_HTML)["items"]
+        hit = price_reader.search_store_goods(items, "心相印抽纸")
+        self.assertEqual([row["goodsId"] for row in hit], ["329896429454"])
+        self.assertGreater(hit[0]["matchScore"], 0.5)
+        cheap = price_reader.search_store_goods(items, "", price_max=10)
+        self.assertEqual([row["goodsId"] for row in cheap], ["329896429454"])
+        original = price_reader.search_store_goods(items, "", price_min=6, basis="original")
+        self.assertEqual(original[0]["goodsId"], "329896429454")
+        self.assertEqual(price_reader.search_store_goods(items, "不存在的商品"), [])
+
+    def test_mall_goods_url_is_readable_shape(self):
+        url = price_reader.mall_goods_url("8104265253266", "329896429454")
+        self.assertIn("store_id=8104265253266", url)
+        self.assertIn("mc%3Ash%3Ahash%3A329896429454%3A0", url)
+
+
+class StoreSearchApiTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.api = PriceAPI(self.directory.name, reader=lambda url: success(), interval=0)
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def _call(self, method, path, body=None, query=None):
+        holder = {}
+
+        def send(payload, status=200):
+            holder["payload"] = payload
+            holder["status"] = status
+            return True
+
+        handled = self.api.handle(method, path, query or {}, body or {}, send)
+        self.assertIsNot(handled, False)
+        return holder["payload"]
+
+    def test_store_endpoints(self):
+        created = self._call("POST", "/api/price/stores", {
+            "region": "南京", "name": "宏达烟酒", "storeId": "8104265253266"})
+        self.assertEqual(created["store"]["storeId"], "8104265253266")
+        listed = self._call("GET", "/api/price/stores", query={"region": ["南京"]})
+        self.assertEqual(len(listed["items"]), 1)
+        self.assertIn("南京", listed["regions"])
+        fetched = self._call("GET", f"/api/price/stores/{created['store']['id']}")
+        self.assertEqual(fetched["name"], "宏达烟酒")
+        self._call("POST", f"/api/price/stores/{created['store']['id']}/delete")
+        self.assertEqual(self._call("GET", "/api/price/stores")["items"], [])
+
+    def test_store_search_marks_existing_and_filters_price(self):
+        store = self._call("POST", "/api/price/stores", {
+            "region": "南京", "name": "测试店", "storeId": "8104265253266"})["store"]
+        existing = self._call("POST", "/api/price/products/batch-add", {
+            "storeRowId": store["id"],
+            "items": [{"goodsId": "329896429454", "title": "心相印抽纸", "price": 4.9}],
+        })
+        self.assertEqual(existing["addedCount"], 1)
+        listing = {
+            "status": "ok", "storeName": "测试店", "message": "仅首屏",
+            "items": price_reader.parse_mall_goods(MALL_LIST_HTML)["items"],
+        }
+        with mock.patch.object(price_reader, "mall_store_goods", return_value=listing):
+            result = self._call("POST", "/api/price/store-search", {
+                "storeRowId": store["id"], "keyword": "心相印", "priceMin": 1, "priceMax": 10})
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(len(result["items"]), 1)
+        item = result["items"][0]
+        self.assertEqual(item["goodsId"], "329896429454")
+        self.assertTrue(item["exists"])
+        self.assertEqual(item["region"], "南京")
+        self.assertIn("store_id=8104265253266", item["url"])
+        with mock.patch.object(price_reader, "mall_store_goods", return_value=listing):
+            fail = self._call("POST", "/api/price/store-search", {
+                "storeRowId": store["id"], "priceMax": 1})
+        self.assertEqual(fail["items"], [])
+
+    def test_store_search_surfaces_browser_error(self):
+        store = self._call("POST", "/api/price/stores", {
+            "region": "南京", "name": "测试店", "storeId": "8104265253266"})["store"]
+        with mock.patch.object(price_reader, "mall_store_goods",
+                               return_value={"status": "rate_limited", "items": [],
+                                             "message": "限流"}):
+            result = self._call("POST", "/api/price/store-search", {"storeRowId": store["id"]})
+        self.assertEqual(result["status"], "rate_limited")
+        self.assertEqual(result["message"], "限流")
+
+    def test_batch_add_conflict_then_overwrite(self):
+        store = self._call("POST", "/api/price/stores", {
+            "region": "南京", "name": "测试店", "storeId": "8104265253266"})["store"]
+        first = self._call("POST", "/api/price/products/batch-add", {
+            "storeRowId": store["id"],
+            "items": [{"goodsId": "G1", "title": "旧标题", "price": 5.0, "originalPrice": 8.0}],
+        })
+        self.assertEqual(first["addedCount"], 1)
+        pid = first["added"][0]
+        product = self.api.store.get_product(pid)
+        self.assertEqual(product["price"], 5.0)
+        self.assertEqual(product["original_price"], 8.0)
+        self.assertEqual(product["status"], "normal")
+        duplicate = self._call("POST", "/api/price/products/batch-add", {
+            "storeRowId": store["id"],
+            "items": [{"goodsId": "G1", "title": "新标题", "price": 4.2}],
+        })
+        self.assertEqual(duplicate["addedCount"], 0)
+        self.assertEqual(duplicate["conflictCount"], 1)
+        self.assertEqual(duplicate["conflicts"][0]["productId"], pid)
+        overwritten = self._call("POST", "/api/price/products/batch-add", {
+            "storeRowId": store["id"], "overwrite": True,
+            "items": [{"goodsId": "G1", "title": "新标题", "price": 4.2}],
+        })
+        self.assertEqual(overwritten["updatedCount"], 1)
+        product = self.api.store.get_product(pid)
+        self.assertEqual(product["title"], "新标题")
+        self.assertEqual(product["price"], 4.2)
+        self.assertEqual(self.api.store.list_products()["total"], 1)

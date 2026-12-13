@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import signal
 import subprocess
 import tempfile
@@ -52,7 +53,8 @@ PRICE_LABELS = (
 EFFECTIVE_ORDER = ("coupon_after", "first_item", "promotion", "single_buy", "plain")
 PROFILE_CACHE_DIRS = (
     "Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
-    "DawnCache", "GraphiteDawnCache", "CacheStorage", "Service Worker",
+    "DawnCache", "GraphiteDawnCache", "GPUPersistentCache", "CacheStorage",
+    "Service Worker", "Sessions", "Sessions_Encrypted",
     "Crashpad", "component_crx_cache", "segmentation_platform", "BrowserMetrics",
     # Chrome's singleton files include a unix socket; copying it raises EPERM.
     "SingletonLock", "SingletonSocket", "SingletonCookie",
@@ -408,7 +410,27 @@ def mall_result(url, html, text=""):
             "capturedAt": datetime.now(timezone.utc).isoformat(),
         }
 
+    try:
+        store_info = (((raw.get("data") or {}).get("initialData") or {}).get("bizData") or {}).get("storeInfo") or {}
+    except Exception:  # noqa: BLE001
+        store_info = {}
+    raw_store_name = str(store_info.get("storeName") or "")
+    match_name = re.search(r"[（(]([^）)]{1,20})[）)]", raw_store_name)
+    store_name = match_name.group(1) if match_name else raw_store_name
     price = selected.get("price")
+    # 门店列表价 = 到手价；list_activity_price 是活动前价（原价/划线价），有且更高时作为标价。
+    original_cents = None
+    cart_ext = selected.get("cartExtMap") or {}
+    raw_list_price = cart_ext.get("list_activity_price")
+    try:
+        list_price_cents = int(raw_list_price) if raw_list_price not in (None, "") else None
+    except (TypeError, ValueError):
+        list_price_cents = None
+    if price is not None and list_price_cents is not None and list_price_cents > price:
+        original_cents = list_price_cents
+    original_price = round(original_cents / 100, 2) if original_cents is not None else None
+    discount = (round((original_cents - price) / 100, 2)
+                if original_cents is not None else None)
     return {
         "status": "price_read" if price is not None else "price_not_found",
         "sourceType": "mall_store",
@@ -417,15 +439,235 @@ def mall_result(url, html, text=""):
         "skuId": selected.get("skuId"),
         "title": str(selected.get("goodsName") or ""),
         "storeId": str(selected.get("storeId") or query.get("store_id") or ""),
+        "storeName": store_name,
         "sceneFrom": selected.get("sceneFrom"),
         "matchedBy": matched_by,
         "soldCount": _sold_count(selected),
         "priceType": "store_price" if price is not None else "",
         "price": round(float(price) / 100, 2) if price is not None else None,
+        "originalPrice": original_price,
+        "discount": discount,
         "soldOut": bool(selected.get("hasSoldOut")),
         "hasMore": bool(chunk.get("hasMore")),
         "capturedAt": datetime.now(timezone.utc).isoformat(),
     }
+
+
+# ------------------------------------------------ 门店在售列表（多多买菜）
+MALL_LIST_URL = "https://mobile.yangkeduo.com/vgt_mall_list.html?store_id={store_id}"
+
+
+def _cents(value):
+    """商品列表接口用「分」计价，转成两位小数的元；非法值返回 None。"""
+    if value in (None, ""):
+        return None
+    try:
+        return round(int(float(value)) / 100, 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def mall_goods_url(store_id, goods_id):
+    """Construct the mall share landing URL that read_url() understands."""
+    return ("https://mobile.yangkeduo.com/ywgnpxpt.html?store_id=%s"
+            "&share_h5_land_img_key=mc%%3Ash%%3Ahash%%3A%s%%3A0&share_src=mall_list"
+            % (str(store_id or "").strip(), str(goods_id or "").strip()))
+
+
+def _store_display_name(raw):
+    text = str(raw or "")
+    match = re.search(r"[（(]([^）)]{1,20})[）)]", text)
+    return match.group(1) if match else text
+
+
+def parse_mall_goods(html):
+    """Parse a vgt_mall_list.html snapshot into goods rows + store meta."""
+    raw = parse_raw_data(html)
+    if not raw:
+        return {"items": [], "storeName": "", "hasMore": False}
+    data = raw.get("data") or {}
+    chunk = (((data.get("initialChunkData") or {}).get("mallStore") or {}).get("goodsListChunk") or {})
+    goods = chunk.get("goodsList") or []
+    store_info = (((data.get("initialData") or {}).get("bizData") or {}).get("storeInfo") or {})
+    store_name = _store_display_name(store_info.get("storeName"))
+    items = []
+    for entry in goods:
+        if not isinstance(entry, dict):
+            continue
+        goods_id = str(entry.get("goodsId") or "").strip()
+        if not goods_id:
+            continue
+        price = _cents(entry.get("price"))
+        cart = entry.get("cartExtMap") or {}
+        original = _cents(cart.get("list_activity_price"))
+        if price is not None and original is not None and original <= price:
+            original = None
+        items.append({
+            "goodsId": goods_id,
+            "title": str(entry.get("goodsName") or "").strip(),
+            "price": price,
+            "originalPrice": original,
+            "soldOut": bool(entry.get("hasSoldOut")),
+            "storeId": str(entry.get("storeId") or "") or str(store_info.get("storeId") or ""),
+            "storeName": store_name,
+        })
+    return {"items": items, "storeName": store_name, "hasMore": bool(chunk.get("hasMore"))}
+
+
+def normalize_keyword(value):
+    """Leave CJK/latin letters+digits only, so space/punct variants match."""
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", str(value or "").lower())
+
+
+def match_score(title, keyword):
+    """0..1 heuristic: full containment wins, otherwise CJK 2-gram overlap."""
+    needle = normalize_keyword(keyword)
+    haystack = normalize_keyword(title)
+    if not needle:
+        return 1.0
+    if needle in haystack:
+        return 1.0
+    grams = {needle[i:i + 2] for i in range(max(1, len(needle) - 1))}
+    if len(needle) == 1:
+        grams = {needle}
+    hit = sum(1 for gram in grams if gram in haystack)
+    coverage = hit / len(grams)
+    chars = sum(1 for char in set(needle) if char in haystack) / len(set(needle))
+    return round(min(0.95, 0.75 * coverage + 0.2 * chars), 3)
+
+
+def search_store_goods(items, keyword="", price_min=None, price_max=None, basis="final"):
+    """Local keyword + price filter over a parsed goods list (no extra requests)."""
+    field = "originalPrice" if basis == "original" else "price"
+    scored = []
+    for item in items:
+        score = match_score(item.get("title") or "", keyword)
+        if normalize_keyword(keyword) and score < 0.34:
+            continue
+        value = item.get(field)
+        if price_min is not None and (value is None or value < price_min):
+            continue
+        if price_max is not None and (value is None or value > price_max):
+            continue
+        scored.append({**item, "matchScore": score})
+    scored.sort(key=lambda row: (-row["matchScore"], row["price"] if row["price"] is not None else 1e9,
+                                 row.get("title") or ""))
+    return scored
+
+
+def _fetch_store_html(session, url, timeout, cancel_check=None):
+    """Navigate to the store page and wait until window.rawData carries goodsList."""
+    session.ws.events.clear()
+    session._call("Page.navigate", {"url": url})
+    deadline = time.time() + timeout
+    ready = False
+    while time.time() < deadline:
+        if cancel_check is not None and cancel_check():
+            return "", CANCELLED
+        verdict = session._network_verdict()
+        if verdict:
+            return "", verdict
+        try:
+            ready = bool(session._evaluate(
+                "(()=>{try{const g=window.rawData&&window.rawData.data"
+                "&&window.rawData.data.initialChunkData&&window.rawData.data.initialChunkData.mallStore;"
+                "return !!(g&&g.goodsListChunk&&g.goodsListChunk.goodsList"
+                "&&g.goodsListChunk.goodsList.length)}catch(e){return false}})()"))
+        except Exception:  # noqa: BLE001 - page may be mid-navigation
+            ready = False
+        if ready:
+            break
+        time.sleep(0.25)
+    if ready:
+        time.sleep(0.4)
+    html = session._evaluate("document.documentElement.outerHTML") or ""
+    return html, ("" if html else "empty_dom")
+
+
+def mall_store_goods(store_id, session=None, cancel_check=None, scroll_rounds=2, timeout=25):
+    """Browse one 多多买菜 store: first screen plus a few scroll rounds.
+
+    Returns {status, items, storeName, hasMore, message}.  This is a *browse*,
+    not a full-store search: the H5 page only exposes its first screen.
+    """
+    global _LAST_READ_AT
+    store_id = re.sub(r"\D", "", str(store_id or ""))
+    if not store_id:
+        return {"status": "invalid_store", "items": [], "storeName": "",
+                "message": "门店 store_id 无效。"}
+    if not _READ_LOCK.acquire(blocking=False):
+        return {"status": "busy", "items": [], "storeName": "",
+                "message": "正在读取上一条链接，请稍候再试。"}
+    own_session = False
+    try:
+        if not _throttle(cancel_check):
+            return {"status": "cancelled", "items": [], "storeName": "", "message": "已取消。"}
+        if session is None:
+            try:
+                session = BrowserSession(timeout=timeout).start()
+            except RuntimeError as exc:
+                return {"status": "browser_error", "items": [], "storeName": "",
+                        "message": str(exc)}
+            own_session = True
+        url = MALL_LIST_URL.format(store_id=store_id)
+        try:
+            html, error = _fetch_store_html(session, url, timeout, cancel_check=cancel_check)
+        except (ConnectionError, OSError, ValueError) as exc:
+            return {"status": "session_error", "items": [], "storeName": "",
+                    "message": str(exc)}
+        if error == CANCELLED:
+            return {"status": "cancelled", "items": [], "storeName": "", "message": "已取消。"}
+        if error == "rate_limited":
+            return {"status": "rate_limited", "items": [], "storeName": "",
+                    "message": "拼多多返回 429（请求过多），请稍后再试。"}
+        if error == "blocked":
+            return {"status": "blocked", "items": [], "storeName": "",
+                    "message": "拼多多拒绝了门店页请求（401/403），请重新登录后再试。"}
+        if error:
+            return {"status": "browser_error", "items": [], "storeName": "", "message": error}
+        parsed = parse_mall_goods(html)
+        merged = {item["goodsId"]: item for item in parsed["items"]}
+        store_name = parsed["storeName"]
+        for _ in range(max(0, int(scroll_rounds or 0))):
+            before = len(merged)
+            try:
+                session._evaluate(
+                    "(()=>{window.scrollTo(0,document.body.scrollHeight);"
+                    "const b=document.body;b&&(b.scrollTop=b.scrollHeight);return 1})()")
+            except Exception:  # noqa: BLE001
+                break
+            time.sleep(0.9)
+            try:
+                more_html = session._evaluate("document.documentElement.outerHTML") or ""
+            except Exception:  # noqa: BLE001
+                break
+            more = parse_mall_goods(more_html)
+            if more["storeName"]:
+                store_name = more["storeName"]
+            for item in more["items"]:
+                merged.setdefault(item["goodsId"], item)
+            if len(merged) == before:
+                break
+        items = list(merged.values())
+        if not items:
+            text = visible_text(html)
+            if not text.strip():
+                return {"status": "empty_page", "items": [], "storeName": store_name,
+                        "message": "门店页没有返回内容，请先登录或稍后重试。"}
+            return {"status": status_for(text), "items": [], "storeName": store_name,
+                    "message": "没有找到门店在售商品，可能需要登录、安全验证或该门店不可用。",
+                    "textPreview": text[:300]}
+        return {"status": "ok", "items": items, "storeName": store_name,
+                "hasMore": bool(parsed.get("hasMore")),
+                "message": "仅展示门店在售首屏（约 5–15 条），未命中可换关键词或手动加链接。"}
+    finally:
+        if own_session and session is not None:
+            try:
+                session.close()
+            except Exception:  # noqa: BLE001
+                pass
+        _LAST_READ_AT = time.time()
+        _READ_LOCK.release()
 
 
 def main_result(url, final_url, html):
@@ -462,25 +704,128 @@ def profile_dir():
     return Path.home() / ".local/share/零售通/price-browser"
 
 
+_LOGIN_PROCESS = None
+_LOGIN_PID_NAME = "price-browser-login.pid"
+
+
+def _login_pid_path() -> Path:
+    return profile_dir().parent / _LOGIN_PID_NAME
+
+
 def _profile_in_use(directory: Path) -> bool:
     lock = directory / "SingletonLock"
-    return lock.exists() or lock.is_symlink()
+    if lock.exists() or lock.is_symlink():
+        return True
+    if os.name == "nt":
+        # Windows Chrome does not create SingletonLock. The app remembers the
+        # login window it launched; while it lives the profile is not copyable.
+        if _LOGIN_PROCESS is not None and _LOGIN_PROCESS.poll() is None:
+            return True
+        try:
+            return _login_pid_path().exists()
+        except OSError:
+            return False
+    return False
+
+
+def close_login_browser(timeout=6.0):
+    """Gracefully close only the dedicated login window this app launched."""
+    global _LOGIN_PROCESS
+    pid = None
+    if _LOGIN_PROCESS is not None and _LOGIN_PROCESS.poll() is None:
+        pid = _LOGIN_PROCESS.pid
+    if pid is None:
+        try:
+            raw = _login_pid_path().read_text(encoding="ascii").strip()
+            pid = int(raw) if raw else None
+        except (OSError, ValueError):
+            pid = None
+    if pid is None:
+        return False
+    # Never kill a recycled PID: only proceed when it is still chrome.exe.
+    try:
+        listing = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/FO", "CSV", "/NH"],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8)
+        if b"chrome.exe" not in listing.stdout.lower():
+            try:
+                _login_pid_path().unlink()
+            except OSError:
+                pass
+            _LOGIN_PROCESS = None
+            return False
+    except Exception:
+        pass
+    try:
+        subprocess.run(["taskkill", "/PID", str(pid), "/T"], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=8)
+    except Exception:
+        pass
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if _LOGIN_PROCESS is not None and _LOGIN_PROCESS.poll() is not None:
+            break
+        time.sleep(0.25)
+    if _LOGIN_PROCESS is not None and _LOGIN_PROCESS.poll() is None:
+        try:
+            subprocess.run(["taskkill", "/F", "/PID", str(pid), "/T"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=8)
+        except Exception:
+            pass
+    try:
+        _login_pid_path().unlink()
+    except OSError:
+        pass
+    _LOGIN_PROCESS = None
+    time.sleep(0.8)  # let Chrome flush the cookie database
+    return True
+
+
+def _copy_profile(source: Path, target: Path):
+    """Copy a login profile, skipping cache files and files Chrome holds open.
+
+    Windows Chrome keeps session tabs and GPU caches open with no sharing, so
+    plain copytree aborts on them; the cookies and ``Local State`` (the key
+    that decrypts them) copy fine and are all the reader needs.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    for root, dirs, files in os.walk(source):
+        dirs[:] = [name for name in dirs if name not in PROFILE_CACHE_DIRS]
+        relative = Path(root).relative_to(source)
+        (target / relative).mkdir(parents=True, exist_ok=True)
+        for name in files:
+            if name in PROFILE_CACHE_DIRS:
+                continue
+            try:
+                shutil.copy2(Path(root) / name, target / relative / name)
+            except OSError:
+                continue
 
 
 @contextmanager
-def _browser_profile(directory: Path):
+def _browser_profile(directory: Path, force_copy=False):
     """Use the saved login profile; if the login window holds it, read a copy."""
     directory.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        if _profile_in_use(directory):
+        if force_copy or _profile_in_use(directory):
             temporary = Path(tempfile.mkdtemp(prefix="retail-price-profile-"))
             target = temporary / "profile"
             try:
-                shutil.copytree(directory, target, symlinks=True,
-                                ignore=shutil.ignore_patterns(*PROFILE_CACHE_DIRS))
+                _copy_profile(directory, target)
             except (OSError, shutil.Error) as exc:
                 raise RuntimeError("无法复制专用浏览器会话（浏览器可能正被占用）：%s" % exc) from exc
+            # Chrome locks Cookies while the login window is open; the file copy
+            # silently skips it, which looks like "not logged in". Close only our
+            # login window, then copy again with the session included.
+            if cookie_files(directory) and not cookie_files(target):
+                close_login_browser()
+                shutil.rmtree(temporary, ignore_errors=True)
+                temporary = Path(tempfile.mkdtemp(prefix="retail-price-profile-"))
+                target = temporary / "profile"
+                try:
+                    _copy_profile(directory, target)
+                except (OSError, shutil.Error) as exc:
+                    raise RuntimeError("无法复制专用浏览器会话（浏览器可能正被占用）：%s" % exc) from exc
             for name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
                 entry = target / name
                 if entry.is_symlink() or entry.exists():
@@ -584,15 +929,106 @@ def dump_dom(url, timeout=60, cancel_check=None):
     return html, ""
 
 
+def cookie_files(directory: Path):
+    """Chrome's cookie DB, whichever profile layout the installed Chrome uses.
+
+    Chrome keeps it in ``Default/Network/Cookies`` on current Windows builds
+    (older and some macOS builds use ``Default/Cookies``), so a fixed path
+    reports "not logged in" even though the profile is signed in.
+    """
+    candidates = [directory / "Default" / "Network" / "Cookies", directory / "Default" / "Cookies"]
+    try:
+        candidates += list(directory.glob("*/Network/Cookies")) + list(directory.glob("*/Cookies"))
+    except OSError:
+        pass
+    found = []
+    for path in candidates:
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        if stat.st_size > 0:
+            found.append((stat.st_mtime, path))
+    return found
+
+
+# Cookies that only appear after a real Pinduoduo sign-in. Device identifiers
+# such as ``api_uid`` are written for anonymous visitors and must NOT count as a
+# login, otherwise simply opening the login window would look "already logged in".
+_PDD_HOST_MARKERS = ("yangkeduo", "pinduoduo")
+_PDD_AUTH_COOKIE_NAMES = {
+    "pddaccesstoken", "pdd_access_token", "pdd_user_id", "pdd_user_id_2",
+}
+
+
+def _row_is_pdd_login(host, name):
+    host = (host or "").lower()
+    name = (name or "").strip().lower()
+    if not any(marker in host for marker in _PDD_HOST_MARKERS):
+        return False
+    return name in _PDD_AUTH_COOKIE_NAMES or name.startswith("pdd_user_id")
+
+
+def _read_cookie_rows(path):
+    """Return ``(host_key, name)`` rows from a Chrome cookie DB, or None if unreadable.
+
+    Only cookie *names* are inspected; values are never read or returned. Chrome
+    may hold the live DB open, so a temporary copy is tried first, then a direct
+    read-only connection. Any failure yields ``None`` so the caller can fall back.
+    """
+    try:
+        with tempfile.TemporaryDirectory(prefix="retail-cookie-") as tmp:
+            copy = Path(tmp) / "Cookies"
+            for attempt in range(4):
+                try:
+                    shutil.copyfile(path, copy)
+                    break
+                except OSError:
+                    if attempt == 3:
+                        raise
+                    time.sleep(0.2 * (attempt + 1))
+            conn = sqlite3.connect(str(copy), timeout=2)
+            try:
+                return [(row[0], row[1]) for row in conn.execute("SELECT host_key, name FROM cookies")]
+            finally:
+                conn.close()
+    except Exception:
+        pass
+    try:
+        conn = sqlite3.connect(str(path), timeout=2)
+        try:
+            return [(row[0], row[1]) for row in conn.execute("SELECT host_key, name FROM cookies")]
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
 def session_status():
-    """Report whether a local login session exists (never reads cookie values)."""
+    """Report whether a real Pinduoduo login is saved (never reads cookie values).
+
+    A saved cookie DB alone is not proof of a login: Chrome creates a non-empty
+    Cookies file the moment the login window opens. When the DB can be inspected
+    we require an actual Pinduoduo auth cookie; only if it cannot be read do we
+    fall back to the legacy "db exists" heuristic (so a genuinely logged-in user
+    is never wrongly told to log in again).
+    """
     directory = profile_dir()
-    cookies = directory / "Default" / "Cookies"
-    present = directory.is_dir() and cookies.exists() and cookies.stat().st_size > 0
-    last = None
-    if cookies.exists():
-        last = datetime.fromtimestamp(cookies.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
-    return {"present": present, "lastActivityAt": last, "path": str(directory)}
+    found = cookie_files(directory)
+    if not found:
+        return {"present": False, "lastActivityAt": None, "path": str(directory)}
+    newest = max(mtime for mtime, _ in found)
+    last = datetime.fromtimestamp(newest, timezone.utc).isoformat(timespec="seconds")
+    authenticated = None
+    for _, path in sorted(found, key=lambda item: item[0], reverse=True):
+        rows = _read_cookie_rows(path)
+        if rows is None:
+            continue
+        authenticated = any(_row_is_pdd_login(host, name) for host, name in rows)
+        break
+    if authenticated is None:
+        authenticated = True
+    return {"present": authenticated, "lastActivityAt": last, "path": str(directory)}
 
 
 def clear_session():
@@ -617,10 +1053,15 @@ def open_login_window(url=""):
         target = str(url)
     directory = profile_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    subprocess.Popen(
+    global _LOGIN_PROCESS
+    _LOGIN_PROCESS = subprocess.Popen(
         [chrome, f"--user-data-dir={directory}", "--no-first-run", "--no-default-browser-check", target],
         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
+    try:
+        _login_pid_path().write_text(str(_LOGIN_PROCESS.pid), encoding="ascii")
+    except OSError:
+        pass
     return {"opened": True, "url": target}
 
 
@@ -739,41 +1180,55 @@ class BrowserSession:
         chrome = chrome_path()
         if not chrome:
             raise RuntimeError("未找到 Google Chrome 或 Chromium。")
-        self.context = _browser_profile(profile_dir())
-        profile = self.context.__enter__()
-        self.process = subprocess.Popen(
-            [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-             "--disable-extensions", "--mute-audio", "--hide-scrollbars", "--window-size=430,932",
-             "--remote-debugging-port=0", f"--user-agent={MOBILE_UA}",
-             f"--user-data-dir={profile}", "about:blank"],
-            stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True,
-        )
-        endpoint = None
-        deadline = time.time() + 15
-        while time.time() < deadline:
-            line = self.process.stderr.readline()
-            if not line:
-                if self.process.poll() is not None:
-                    break
-                continue
-            text = line.decode("utf-8", "replace")
-            if "DevTools listening on" in text:
-                endpoint = text.split("DevTools listening on", 1)[1].strip()
-                break
-        if not endpoint:
+        directory = profile_dir()
+        try:
+            self._launch(chrome, directory)
+        except RuntimeError:
             self.close()
-            raise RuntimeError("浏览器调试端口未就绪。")
-        port = endpoint.split("://", 1)[1].split("/", 1)[0].rsplit(":", 1)[1]
-        targets = json.loads(urlopen(f"http://127.0.0.1:{port}/json/list", timeout=5).read())
-        page = next((item for item in targets if item.get("type") == "page"), None)
-        if not page:
-            self.close()
-            raise RuntimeError("浏览器没有可用的页面。")
-        self.ws = _WebSocket(page["webSocketDebuggerUrl"])
-        self._call("Page.enable")
-        self._call("Runtime.enable")
-        self._call("Network.enable")
+            # An open login window (or another Chrome instance) makes the first
+            # launch attach to it without exposing DevTools. Retry from a copy.
+            if not directory.is_dir():
+                raise
+            self._launch(chrome, directory, force_copy=True)
         return self
+
+    def _launch(self, chrome, directory, force_copy=False):
+        self.context = _browser_profile(directory, force_copy=force_copy)
+        profile = self.context.__enter__()
+        try:
+            self.process = subprocess.Popen(
+                [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                 "--disable-extensions", "--mute-audio", "--hide-scrollbars", "--window-size=430,932",
+                 "--remote-debugging-port=0", f"--user-agent={MOBILE_UA}",
+                 f"--user-data-dir={profile}", "about:blank"],
+                stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True,
+            )
+            endpoint = None
+            deadline = time.time() + 15
+            while time.time() < deadline:
+                line = self.process.stderr.readline()
+                if not line:
+                    if self.process.poll() is not None:
+                        break
+                    continue
+                text = line.decode("utf-8", "replace")
+                if "DevTools listening on" in text:
+                    endpoint = text.split("DevTools listening on", 1)[1].strip()
+                    break
+            if not endpoint:
+                raise RuntimeError("浏览器调试端口未就绪。")
+            port = endpoint.split("://", 1)[1].split("/", 1)[0].rsplit(":", 1)[1]
+            targets = json.loads(urlopen(f"http://127.0.0.1:{port}/json/list", timeout=5).read())
+            page = next((item for item in targets if item.get("type") == "page"), None)
+            if not page:
+                raise RuntimeError("浏览器没有可用的页面。")
+            self.ws = _WebSocket(page["webSocketDebuggerUrl"])
+            self._call("Page.enable")
+            self._call("Runtime.enable")
+            self._call("Network.enable")
+        except Exception:
+            self.close()
+            raise
 
     def _call(self, method, params=None):
         self._message_id += 1
@@ -943,3 +1398,233 @@ def read_url(value, timeout=30, cancel_check=None, session=None):
     finally:
         _LAST_READ_AT = time.time()
         _READ_LOCK.release()
+
+
+# ------------------------------------------------------- 到手价（确认订单读取）
+def _order_js(session, expression, attempts=30, delay=0.5, predicate=None):
+    """Evaluate JS until predicate(value) is true or attempts run out."""
+    value = None
+    for _ in range(attempts):
+        try:
+            value = session._evaluate(expression)
+        except Exception:  # noqa: BLE001 - page may be mid-navigation
+            value = None
+        if predicate is None or predicate(value):
+            return value
+        time.sleep(delay)
+    return value
+
+
+_ADD_CART_JS = r"""
+(function(){
+  var T = %s;
+  function grams(s){s=(s||'').replace(/[\s|，,。:：()（）【】\[\]\-]/g,'');var a=[];for(var i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));return a;}
+  var tg=grams(T), best=null, bestScore=0;
+  var els=[].slice.call(document.querySelectorAll('[aria-label]'));
+  for (var i=0;i<els.length;i++){
+    var l=els[i].getAttribute('aria-label')||'';
+    if(l.indexOf('加入购物车')<0) continue;
+    if(l.indexOf('已加入购物车')>=0) continue;
+    var sc=0; for(var j=0;j<tg.length;j++){ if(l.indexOf(tg[j])>=0) sc++; }
+    if(sc>bestScore){bestScore=sc;best=els[i];}
+  }
+  var need=Math.max(5, Math.ceil(tg.length*0.5));
+  if(!best || bestScore<need) return 'NOTFOUND:'+bestScore+'/'+need;
+  best.click();
+  return 'OK:'+bestScore;
+})()
+"""
+
+
+def _find_click_js(label, contains=None, exclude=None):
+    return r"""
+(function(){
+  var els=[].slice.call(document.querySelectorAll('[aria-label]'));
+  for (var i=0;i<els.length;i++){
+    var l=els[i].getAttribute('aria-label')||'';
+    if(l.indexOf(%s)<0) continue;
+    %s
+    %s
+    els[i].click();
+    return 'OK';
+  }
+  return 'NOTFOUND';
+})()
+""" % (json.dumps(label),
+        ("if(l.indexOf(%s)>=0) continue;" % json.dumps(exclude)) if exclude else "",
+        ("if(l.indexOf(%s)<0) continue;" % json.dumps(contains)) if contains else "")
+
+
+_CART_COUNT_JS = r"""
+(function(){
+  // Sum per-item cart quantities ("共N件，已加入购物车"); robust to the cart
+  // bar text changing. Empty cart => 0.
+  var total=0, seen={};
+  [].slice.call(document.querySelectorAll('[aria-label]')).forEach(function(e){
+    var l=e.getAttribute('aria-label')||'';
+    var m=l.match(/共(\d+)件，已加入购物车/);
+    if(m){ var key=l.split('，')[0]; if(seen[key])return; seen[key]=1; total+=parseInt(m[1],10); }
+  });
+  return total;
+})()
+"""
+
+
+_ORDER_AMOUNTS_JS = r"""
+(function(){
+  var out={final:null,discount:null};
+  var btn=[].slice.call(document.querySelectorAll('[aria-label]')).filter(function(e){var l=e.getAttribute('aria-label')||'';return l.indexOf('立即支付')>=0;})[0];
+  if(btn){var m=(btn.getAttribute('aria-label')||'').match(/当前共([\d.]+)元/);if(m)out.final=parseFloat(m[1]);}
+  var dec=document.querySelector('.turv4');
+  if(!dec){dec=[].slice.call(document.querySelectorAll('[role=button]')).filter(function(e){return (e.innerText||'').indexOf('已减')>=0;})[0];}
+  if(dec){var mm=(dec.innerText||'').match(/¥\s*([\d.]+)/);if(mm)out.discount=parseFloat(mm[1]);}
+  return JSON.stringify(out);
+})()
+"""
+
+
+_TITLE_REMOVE_JS = r"""
+(function(){
+  var T = %s;
+  function grams(s){s=(s||'').replace(/[\s|，,。:：()（）【】\[\]\-]/g,'');var a=[];for(var i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));return a;}
+  var tg=grams(T), done=false;
+  [].slice.call(document.querySelectorAll('[aria-label]')).forEach(function(e){
+    var l=e.getAttribute('aria-label')||'';
+    if(l.indexOf('移除')<0) return;
+    var sc=0; for(var j=0;j<tg.length;j++){ if(l.indexOf(tg[j])>=0) sc++; }
+    if(sc>=4){ e.click(); done=true; }
+  });
+  return done;
+})()
+"""
+
+
+def read_order_prices(product, session=None, cancel_check=None, timeout=15):
+    """Read 标价(原价)/专场优惠/到手价 from the *order confirmation* page.
+
+    Flow: open mall store -> add the target item to cart (cart must be empty) ->
+    open cart -> 去支付 -> read the confirmation page's amounts -> remove item.
+      price         = 到手价 (freshOrderAmount)
+      originalPrice = 标价 (selectPrice)
+      discount      = 优惠 (totalDiscountAmount)
+    """
+    url = _drop_param(validate_url(product.get("url") or ""), "_p_page")
+    title = str(product.get("title") or "")
+    own_session = session is None
+    if own_session:
+        session = BrowserSession(timeout=timeout).start()
+    added = False
+
+    def evaluate(expression, default=-1):
+        try:
+            return session._evaluate(expression)
+        except Exception:  # noqa: BLE001 - page may be mid-navigation
+            return default
+
+    def wait(expression, attempts=40, delay=0.5):
+        value = None
+        for _ in range(attempts):
+            value = evaluate(expression, default=None)
+            if value:
+                return value
+            time.sleep(delay)
+        return value
+
+    def cart_count():
+        return evaluate(_CART_COUNT_JS)
+
+    try:
+        session._call("Page.navigate", {"url": url})
+        wait("(document.querySelectorAll('[aria-label]').length>10 && "
+             "[].slice.call(document.querySelectorAll('[aria-label]')).filter(function(e){"
+             "return (e.getAttribute('aria-label')||'').indexOf('点击加入购物车')>=0;}).length>=2)")
+        time.sleep(1.2)
+        if cancel_check is not None and cancel_check():
+            return _payload("cancelled", "order_confirm", url, message="已取消。")
+        if cart_count() not in (0, -1):
+            return _payload("cart_not_empty", "order_confirm", url,
+                            message="专用浏览器购物车里已有商品，无法单独结算该商品；请先清空购物车再精算。")
+
+        clicked = evaluate(_ADD_CART_JS % json.dumps(title, ensure_ascii=False), default="")
+        if not str(clicked).startswith("OK"):
+            return _payload("item_not_found", "order_confirm", url,
+                            message="门店页没找到该商品（标题可能已变化），无法加购。")
+        added = True
+
+        ok = False
+        for _ in range(24):
+            if cart_count() == 1:
+                ok = True
+                break
+            time.sleep(0.5)
+        if not ok:
+            evaluate(_ADD_CART_JS % json.dumps(title, ensure_ascii=False), default="")
+            for _ in range(24):
+                if cart_count() == 1:
+                    ok = True
+                    break
+                time.sleep(0.5)
+        if not ok:
+            return _payload("add_failed", "order_confirm", url, message="加入购物车未成功。")
+
+        if evaluate(_find_click_js("进入购物车"), default="") != "OK":
+            return _payload("checkout_failed", "order_confirm", url, message="没有找到购物车入口。")
+        wait("!!(document.body && document.body.innerText.indexOf('去支付')>=0)", attempts=30)
+        time.sleep(1.5)
+        if evaluate(_find_click_js("点击去支付"), default="") != "OK":
+            return _payload("checkout_failed", "order_confirm", url, message="没有找到去支付/结算按钮。")
+        final_price = discount = None
+        for _ in range(30):
+            if cancel_check is not None and cancel_check():
+                return _payload("cancelled", "order_confirm", url, message="已取消。")
+            raw = evaluate(_ORDER_AMOUNTS_JS, default="") or ""
+            try:
+                amounts = json.loads(raw) if raw else {}
+            except ValueError:
+                amounts = {}
+            if isinstance(amounts.get("final"), (int, float)) and amounts["final"] > 0:
+                final_price = round(float(amounts["final"]), 2)
+                discount = round(float(amounts["discount"]), 2) if isinstance(
+                    amounts.get("discount"), (int, float)) else 0.0
+                break
+            time.sleep(0.5)
+        if final_price is None:
+            return _payload("order_unreadable", "order_confirm", url,
+                            message="确认订单页没有读到结算金额（可能未选商品或需选自提点）。")
+        original = round(final_price + (discount or 0), 2)
+        return {
+            "status": "price_read",
+            "sourceType": "order_confirm",
+            "url": safe_url(product.get("url") or ""),
+            "goodsId": str(product.get("goods_id") or ""),
+            "title": title,
+            "priceType": "store_price",
+            "price": final_price,
+            "originalPrice": original,
+            "discount": discount,
+            "finalPrice": final_price,
+            "capturedAt": datetime.now(timezone.utc).isoformat(),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return _payload("browser_error", "order_confirm", url, message=str(exc))
+    finally:
+        if added:
+            for _ in range(3):
+                if cart_count() in (0, -1):
+                    break
+                try:
+                    session._call("Page.navigate", {"url": url})
+                    wait("(document.querySelectorAll('[aria-label]').length>10 && "
+                         "[].slice.call(document.querySelectorAll('[aria-label]')).filter(function(e){"
+                         "return (e.getAttribute('aria-label')||'').indexOf('加入购物车')>=0;}).length>=2)",
+                         attempts=20)
+                    time.sleep(0.8)
+                    evaluate(_TITLE_REMOVE_JS % json.dumps(title, ensure_ascii=False), default=None)
+                    time.sleep(1.2)
+                except Exception:  # noqa: BLE001
+                    pass
+        if own_session:
+            try:
+                session.close()
+            except Exception:  # noqa: BLE001
+                pass

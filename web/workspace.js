@@ -86,7 +86,7 @@
   function activate(key) {
     ensureShell();
     const entry = entries.get(key); if (!entry) return false;
-    if (active !== key) entries.get(active)?.beforeLeave?.();
+    if (active !== key && entries.get(active)?.beforeLeave?.() === false) return false;
     active = key; lastDocument = document;
     document.body.dataset.workspaceRoute = key;
     for (const e of entries.values()) {

@@ -9,13 +9,51 @@ internal static class Program
     private const string MutexName = @"Local\RetailLink.Desktop.SingleInstance";
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Any(value => string.Equals(value, "--uninstall-worker", StringComparison.OrdinalIgnoreCase)))
+        {
+            UninstallLauncher.WorkerContext? context = null;
+            try
+            {
+                context = UninstallLauncher.ValidateWorker(args);
+                using var lifecycleMutex = new Mutex(true, @"Local\RetailLink.Setup", out var ownsLifecycle);
+                if (!ownsLifecycle) throw new InvalidOperationException("另一个安装或卸载窗口正在运行，请先完成或关闭它。");
+                var session = NativeUninstallEngine.Open(context.InstallDirectory);
+                using var form = new NativeUninstallForm(session.Version, session.Preview, session.Execute,
+                    () => NativeUninstallClose.RequestNormalClose(context.InstallDirectory));
+                Application.Run(form);
+                Environment.ExitCode = form.ExitCode;
+            }
+            catch (Exception error)
+            {
+                Environment.ExitCode = 1;
+                MessageBox.Show($"无法打开卸载程序。\n\n{error.Message}\n\n安装文件和资料不会被自动清理。",
+                    "卸载零售通", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally { if (context is not null) UninstallLauncher.MarkWorkerCompleted(context); }
+            return;
+        }
+        // The uninstall entry must bypass the application mutex and every
+        // MainForm/Data/backend initialization, even if the App is already open.
+        if (args.Any(value => string.Equals(value, "--uninstall", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (args.Length != 1)
+            {
+                MessageBox.Show("卸载入口参数无效。请从 Windows 设置的“应用”列表打开卸载入口。",
+                    "卸载零售通", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Environment.ExitCode = 1;
+                return;
+            }
+            Environment.ExitCode = UninstallLauncher.TryLaunch(AppContext.BaseDirectory) ? 0 : 1;
+            return;
+        }
+
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, args) => ReportFatal(args.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-            ReportFatal(args.ExceptionObject as Exception);
+        Application.ThreadException += (_, eventArgs) => ReportFatal(eventArgs.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
+            ReportFatal(eventArgs.ExceptionObject as Exception);
 
         using var mutex = new Mutex(true, MutexName, out var created);
         if (!created)

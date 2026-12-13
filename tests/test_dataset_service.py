@@ -77,6 +77,22 @@ class DatasetBehaviorTests(unittest.TestCase):
         self.assertTrue(Path(generated["path"]).is_file())
         return preview, generated
 
+    def test_stage_mapping_schema_keys_are_unique_for_every_role(self):
+        source = self.workbook("inventory", {
+            "库存": [["商品", "日期", "库存"], ["虚构商品001", "2026-11-20", 30]],
+        })
+        original_hash = digest(source)
+        staged = self.service.stage(["inventory"])
+        schema = {item["role"]: item for item in staged["mappingSchema"]}
+        self.assertEqual(set(schema), set(self.analyzer.ROLE_NAMES))
+        for role, item in schema.items():
+            keys = [field["key"] for field in item["fields"]]
+            with self.subTest(role=role):
+                self.assertEqual(len(keys), len(set(keys)), "Duplicate keys create conflicting mapping controls")
+        inventory_keys = [field["key"] for field in schema["inventory"]["fields"]]
+        self.assertEqual(inventory_keys.count("date"), 1)
+        self.assertEqual(digest(source), original_hash)
+
     def fixture(self):
         self.workbook("inventory", {
             "南京库存": [["商品标识", "商品名称", "仓库", "箱规", "库存数量", "单价"],

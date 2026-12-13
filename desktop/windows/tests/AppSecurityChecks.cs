@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using RetailLink.Windows;
 
 internal static class AppSecurityChecks
@@ -103,7 +104,10 @@ internal static class AppSecurityChecks
         Reject("wrong identity version", () => DataIdentity.EnsureOwned(data, "0.2.28"));
         Check("wrong version not modified", original.SequenceEqual(File.ReadAllBytes(identity)));
         var originalJson = File.ReadAllText(identity);
-        File.WriteAllText(identity, originalJson.Replace(AppContext.BaseDirectory.TrimEnd('\\').Replace("\\", "\\\\"), "C:\\\\unrelated"));
+        var wrongLocation = JsonNode.Parse(originalJson)!.AsObject();
+        wrongLocation["installLocation"] = @"C:\unrelated";
+        File.WriteAllText(identity, wrongLocation.ToJsonString());
+        Check("wrong-location fixture changes exact JSON property", JsonNode.Parse(File.ReadAllText(identity))!["installLocation"]!.GetValue<string>() == @"C:\unrelated");
         Reject("wrong identity location", () => DataIdentity.EnsureOwned(data, "0.2.26"));
         File.WriteAllBytes(identity, original);
         File.WriteAllText(identity, originalJson.TrimEnd().TrimEnd('}') + ",\"version\":\"0.2.26\"}");

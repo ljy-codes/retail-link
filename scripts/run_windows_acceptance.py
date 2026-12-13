@@ -34,14 +34,16 @@ MODULES = (
     "test_dataset_service", "test_desktop_host", "test_domain_model",
     "test_export_service", "test_inventory", "test_migration_service",
     "test_per_product_assessment", "test_per_product_http", "test_price_module",
-    "test_price_reader", "test_price_scheduler", "test_profit",
+    "test_price_reader", "test_price_scheduler", "test_price_regions",
+    "test_price_store_resolve", "test_product_auto_store", "test_profit",
     "test_resource_boundaries", "test_shared_payload", "test_source_protection",
     "test_task_log", "test_v02_http", "test_v02_identity", "test_v02_integrity",
     "test_v02_operations", "test_v02_publish", "test_v02_writeback",
-    "test_windows_rewrite_contract", "test_windows_handoff_materials",
+    "test_windows_rewrite_contract",
 )
 
 EXCLUDED_MODULES = {
+    "test_windows_handoff_materials": "2026-12-05固定提交的历史起步材料校验；当前版本由两端实际载荷摘要和安装清单验证，不能套用历史源摘要",
     "test_desktop_package": "Mac .app 打包与原生运行时专项；不属于 Windows 共享门禁",
     "test_macos_icon_source": "Mac 图标生成/Info.plist 专项；新 A02 资产由本门禁单独校验",
     "test_v02_desktop": "Mac Swift 生命周期实现专项；不是 Windows 实机结果",
@@ -72,7 +74,7 @@ EXCLUDED_CASES = {
 JS_MODULES = (
     "tests/test_appearance.cjs", "tests/test_daily_import_ui.cjs",
     "tests/test_per_product_ui.cjs", "tests/test_workbench_charts.cjs",
-    "tests/test_workspace_modules.cjs",
+    "tests/test_workspace_modules.cjs", "tests/test_price_selection.cjs",
 )
 
 NATIVE_PENDING = (

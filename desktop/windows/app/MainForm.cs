@@ -18,6 +18,7 @@ internal sealed class MainForm : Form
     private readonly string _version;
     private readonly Stopwatch _startupWatch = new();
     private NativeBridge? _bridge;
+    private NativeAppearance? _nativeAppearance;
     private TaskCompletionSource<bool>? _navigationCompleted;
     private TaskCompletionSource<bool>? _frontendReady;
     private CancellationTokenSource? _startupCancellation;
@@ -28,6 +29,11 @@ internal sealed class MainForm : Form
     private bool _allowClose;
     private bool _sizingReady;
     private readonly HashSet<ulong> _blockedNavigations = new();
+    private readonly Dictionary<ulong, string> _navigationTargets = new();
+    private readonly HashSet<ulong> _downloadNavigations = new();
+    private ulong _latestNavigationId;
+    private sealed record ActiveDownload(DownloadProgressForm Feedback, string Staging, Action Interrupt, Func<long> Received);
+    private readonly Dictionary<CoreWebView2DownloadOperation, ActiveDownload> _downloads = new();
 
     public MainForm()
     {
@@ -55,6 +61,8 @@ internal sealed class MainForm : Form
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        _nativeAppearance = new NativeAppearance(this, _webView, () => _backend.BackendUri?.Port);
+        _nativeAppearance.ApplyInitial();
         _sizingReady = true;
         FitWorkingArea(initial: true);
     }
@@ -270,6 +278,7 @@ internal sealed class MainForm : Form
         await _webView.EnsureCoreWebView2Async(environment);
         var core = _webView.CoreWebView2
             ?? throw new InvalidOperationException("WebView2 未能初始化。");
+        if (_nativeAppearance is not null) await _nativeAppearance.AttachAsync(core);
         core.Settings.AreDevToolsEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsStatusBarEnabled = false;
@@ -282,6 +291,18 @@ internal sealed class MainForm : Form
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
         core.DownloadStarting += OnDownloadStarting;
+        core.PermissionRequested += (_, args) =>
+        {
+            if (args.PermissionKind != CoreWebView2PermissionKind.MultipleAutomaticDownloads) return;
+            // Every file still requires our SaveFileDialog; avoid a second hidden browser prompt.
+            // This permission applies only to the exact backend origin for this session.
+            args.SavesInProfile = false;
+            args.State = IsLocal(args.Uri) && IsLocal(_webView.Source?.AbsoluteUri)
+                ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+            args.Handled = true;
+            var source = IsLocal(args.Uri) ? new Uri(args.Uri).GetLeftPart(UriPartial.Authority) : "非受信来源";
+            RecordStartupStage("下载权限", $"MultipleAutomaticDownloads: {args.State}; origin={source}");
+        };
         core.ProcessFailed += OnWebViewProcessFailed;
         _bridge = new NativeBridge(_webView, this, () => _backend.BackendUri?.Port);
         _bridge.FrontendReady += () =>
@@ -333,6 +354,8 @@ internal sealed class MainForm : Form
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs args)
     {
+        _latestNavigationId = args.NavigationId;
+        _navigationTargets[args.NavigationId] = args.Uri;
         if (IsLocal(args.Uri) || (args.Uri == "about:blank" && _backend.BackendUri is null))
         {
             return;
@@ -342,10 +365,20 @@ internal sealed class MainForm : Form
         OpenExternal(args.Uri);
     }
 
-    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs args)
+    private async void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs args)
     {
+        // Chromium can emit ConnectionAborted before DownloadStarting for the same request.
+        // Leave its NavigationId available briefly so the actual download event can claim it.
+        if (!args.IsSuccess && args.WebErrorStatus == CoreWebView2WebErrorStatus.ConnectionAborted)
+            await Task.Delay(250);
+        if (IsDisposed || _closing) return;
+        _navigationTargets.Remove(args.NavigationId);
+        // DownloadStarting takes ownership of this navigation before its cancelled completion.
+        // Keep the existing workspace visible; genuine page failures still reach the error view.
+        if (_downloadNavigations.Remove(args.NavigationId)) return;
         // A navigation rejected by this host must not hide a healthy workspace.
-        if (_blockedNavigations.Remove(args.NavigationId) || !IsLocal(_webView.Source?.AbsoluteUri))
+        if (_blockedNavigations.Remove(args.NavigationId) || args.NavigationId != _latestNavigationId
+            || !IsLocal(_webView.Source?.AbsoluteUri))
             return;
         if (args.IsSuccess)
         {
@@ -372,6 +405,70 @@ internal sealed class MainForm : Form
     }
 
     private void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        args.Handled = true;
+        foreach (var navigation in _navigationTargets)
+        {
+            if (string.Equals(navigation.Value, args.DownloadOperation.Uri, StringComparison.Ordinal))
+                _downloadNavigations.Add(navigation.Key);
+        }
+        RecordStartupStage("开始下载", IsLocalDownload(args.DownloadOperation.Uri) ? "受信本地下载请求" : "非受信来源下载请求");
+        var operation = args.DownloadOperation;
+        // A browser retry may replace its SDK wrapper and reset the result path.
+        // A byte-count regression belongs to the exact tracked operation and cannot
+        // confuse an independent transfer of the same URL with a retry.
+        foreach (var active in _downloads.ToArray())
+            if (active.Key.State == CoreWebView2DownloadState.InProgress
+                && active.Key.BytesReceived < active.Value.Received())
+                active.Value.Interrupt();
+        if (operation.State != CoreWebView2DownloadState.InProgress)
+        {
+            args.Cancel = true;
+            return;
+        }
+        var resumed = _downloads.FirstOrDefault(download => ReferenceEquals(download.Key, operation)
+            || string.Equals(download.Value.Staging, operation.ResultFilePath, StringComparison.OrdinalIgnoreCase));
+        if (resumed.Key is not null)
+        {
+            // FileTooShort and similar faults can restart the same browser transfer.
+            // Keep one user decision per transfer and stop an incomplete response.
+            args.Cancel = true;
+            resumed.Value.Interrupt();
+            RecordStartupStage("下载中断", "已停止不完整文件的自动恢复。");
+            return;
+        }
+        // A modal dialog must run after the WebView2 callback has returned. Keep the
+        // download deferred until the user has selected a validated destination.
+        var deferral = args.GetDeferral();
+        try
+        {
+            BeginInvoke((Action)(() =>
+            {
+                using (deferral)
+                {
+                    try
+                    {
+                        if (_closing || IsDisposed) { args.Cancel = true; return; }
+                        ConfigureDownload(args);
+                    }
+                    catch (Exception error)
+                    {
+                        args.Cancel = true;
+                        RecordStartupStage("下载未完成", error.ToString());
+                        if (!_closing && !IsDisposed) ShowDownloadError("无法准备下载，请检查保存位置后重试。");
+                    }
+                }
+            }));
+        }
+        catch
+        {
+            args.Cancel = true;
+            deferral.Dispose();
+            throw;
+        }
+    }
+
+    private void ConfigureDownload(CoreWebView2DownloadStartingEventArgs args)
     {
         if (!IsLocalDownload(args.DownloadOperation.Uri))
         {
@@ -412,31 +509,84 @@ internal sealed class MainForm : Form
             $".retail-link-download-{Guid.NewGuid():N}.part");
         args.ResultFilePath = staging;
         var operation = args.DownloadOperation;
-        operation.StateChanged += (_, _) =>
+        var feedback = new DownloadProgressForm(destination) { Icon = Icon };
+        var stoppedAsIncomplete = false;
+        var maximumReceived = operation.BytesReceived;
+        var transfer = new ActiveDownload(feedback, staging, StopIncomplete, () => maximumReceived);
+        _downloads.Add(operation, transfer);
+        feedback.CancelRequested += () =>
         {
+            try { operation.Cancel(); }
+            catch (Exception error)
+            {
+                RecordStartupStage("下载取消失败", error.ToString());
+                feedback.Finish("未能取消下载", "请关闭应用后重试。");
+            }
+        };
+        void UpdateProgress(object? _, object __)
+        {
+            var received = operation.BytesReceived;
+            if (operation.State == CoreWebView2DownloadState.InProgress && received < maximumReceived)
+            {
+                StopIncomplete();
+                return;
+            }
+            maximumReceived = Math.Max(maximumReceived, received);
+            feedback.Report(received, operation.TotalBytesToReceive);
+        }
+        operation.BytesReceivedChanged += UpdateProgress;
+        feedback.Report(operation.BytesReceived, operation.TotalBytesToReceive);
+        feedback.Show(this);
+        void StopIncomplete()
+        {
+            stoppedAsIncomplete = true;
+            RecordStartupStage("下载中断", "已停止不完整文件的自动恢复。");
+            _downloads.Remove(operation);
+            try { operation.Cancel(); } catch { }
+            TryDelete(staging);
+            operation.BytesReceivedChanged -= UpdateProgress;
+            operation.StateChanged -= FinishDownload;
+            feedback.Finish("下载中断", "未收到完整文件，请检查网络后重新下载。");
+        }
+        void FinishDownload(object? _, object __)
+        {
+            if (stoppedAsIncomplete) { TryDelete(staging); return; }
             if (operation.State == CoreWebView2DownloadState.Completed)
             {
+                feedback.Report(operation.BytesReceived, operation.TotalBytesToReceive);
                 try
                 {
                     PathSafety.ValidateSaveTarget(destination);
                     PathSafety.RejectLinks(staging);
                     File.Move(staging, destination, overwrite: false);
+                    feedback.Finish("下载完成", "文件已保存到上方位置。", completed: true);
                 }
                 catch (Exception error)
                 {
-                    ShowDownloadError($"无法保存下载文件：{error.Message}\n已有文件保持不变。");
+                    RecordStartupStage("下载保存失败", error.ToString());
+                    feedback.Finish("保存未完成", "已有文件保持不变。请检查保存位置后重新下载。");
                 }
                 finally
                 {
                     TryDelete(staging);
+                    _downloads.Remove(operation);
+                    operation.BytesReceivedChanged -= UpdateProgress;
+                    operation.StateChanged -= FinishDownload;
                 }
             }
             else if (operation.State == CoreWebView2DownloadState.Interrupted)
             {
                 TryDelete(staging);
-                ShowDownloadError($"下载中断：{operation.InterruptReason}");
+                _downloads.Remove(operation);
+                operation.BytesReceivedChanged -= UpdateProgress;
+                operation.StateChanged -= FinishDownload;
+                var cancelled = operation.InterruptReason == CoreWebView2DownloadInterruptReason.UserCanceled;
+                RecordStartupStage("下载中断", operation.InterruptReason.ToString());
+                feedback.Finish(cancelled ? "下载已取消" : "下载中断",
+                    cancelled ? "未保存未完成的文件。" : "未收到完整文件，请检查网络后重新下载。");
             }
-        };
+        }
+        operation.StateChanged += FinishDownload;
     }
 
     private bool IsLocal(string? value) => PathSafety.TrustedOrigin(value, _backend.BackendUri?.Port);
@@ -632,24 +782,7 @@ internal sealed class MainForm : Form
 
     private void OpenUninstallSettings()
     {
-        try
-        {
-            var script = Path.Combine(AppContext.BaseDirectory, "uninstall", "uninstall.ps1");
-            if (!File.Exists(script)) throw new FileNotFoundException("未找到卸载脚本。");
-            PathSafety.RejectLinks(script);
-            var start = new ProcessStartInfo("powershell.exe")
-            {
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -InstallDir \"{Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)}\"",
-            };
-            Process.Start(start);
-        }
-        catch
-        {
-            MessageBox.Show(this, "未找到卸载入口。请在 Windows 设置的“应用”中找到零售通并卸载。",
-                "卸载零售通", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
+        UninstallLauncher.TryLaunch(AppContext.BaseDirectory, this);
     }
 
     private static string ReadVersion()
@@ -706,6 +839,11 @@ internal sealed class MainForm : Form
             return;
         }
         _closing = true;
+        foreach (var download in _downloads.ToArray())
+        {
+            download.Value.Feedback.CloseWithOwner();
+            try { download.Key.Cancel(); } catch { }
+        }
         Hide();
         await _backend.DisposeAsync();
         _allowClose = true;

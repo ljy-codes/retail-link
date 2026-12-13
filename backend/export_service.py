@@ -17,6 +17,7 @@ import unicodedata
 import uuid
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell.cell import Cell
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -174,13 +175,19 @@ class ExportService:
 
     @classmethod
     def _append(cls, sheet, values):
-        sheet.append([cls._cell_value(value) for value in values])
-        for cell in sheet[sheet.max_row]:
-            if isinstance(cell.value, str):
-                if len(cell.value) > 32767 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", cell.value):
+        prepared = []
+        for value in values:
+            value = cls._cell_value(value)
+            if isinstance(value, str):
+                if len(value) > 32767 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", value):
                     raise ExportError("导出文本包含不受支持的控制字符或长度过长。")
+                cell = Cell(sheet, value=value)
                 cell.data_type = "s"
                 cell.number_format = "@"
+                prepared.append(cell)
+            else:
+                prepared.append(value)
+        sheet.append(prepared)
 
     @staticmethod
     def _display_units(text):

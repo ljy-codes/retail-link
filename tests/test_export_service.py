@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import copy
 import importlib
 import json
 from pathlib import Path
@@ -84,6 +85,41 @@ def sample_result(completed=1234.0):
 
 
 class ExportServiceTests(unittest.TestCase):
+    def test_thousand_product_export_preserves_text_zero_missing_and_provenance(self):
+        result = sample_result()
+        prototype = result["products"][0]
+        result["products"] = []
+        for index in range(1000):
+            item = copy.deepcopy(prototype)
+            item.update(id=f"{index:06d}", name="=HYPERLINK(1)" if index == 0 else "虚构商品",
+                        completed=0 if index == 0 else None,
+                        sources={"completed": f"合成明细!A{index+2}", "stockAmount": f"合成库存!B{index+2}"})
+            result["products"].append(item)
+        source = self.output_dir / "protected-original.xlsx"
+        source.write_bytes(b"fictional protected original")
+        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        result["sourceInfo"] = {"path": str(source), "sha256": before}
+        exported = self.service.create_xlsx(result, self.output_dir, "1000-products.xlsx")
+        workbook = load_workbook(exported["path"], read_only=True, data_only=False)
+        try:
+            sheet = workbook["商品明细"]
+            rows = sheet.iter_rows()
+            headers = [cell.value for cell in next(rows)]
+            values = list(rows)
+            self.assertEqual(len(values), 1000)
+            id_column = headers.index("商品标识")
+            self.assertEqual([row[id_column].value for row in values], [f"{i:06d}" for i in range(1000)])
+            self.assertTrue(all(row[id_column].data_type == "s" for row in values))
+            name_column = headers.index("商品名称")
+            self.assertEqual(values[0][name_column].value, "=HYPERLINK(1)")
+            self.assertEqual(values[0][name_column].data_type, "s")
+            self.assertTrue(any(cell.value == 0 for cell in values[0]))
+            self.assertFalse(any(cell.data_type == "f" for row in values for cell in row))
+            self.assertGreaterEqual(workbook["数据来源"].max_row, 2000)
+        finally:
+            workbook.close()
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
+
     def setUp(self):
         self.temp = temporary_directory(prefix="export-service-", directory=Path(__file__).parent)
         self.data_dir = Path(self.temp.name) / "data"

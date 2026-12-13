@@ -1,12 +1,20 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from backend.task_log import Task, log_path, new_task_id, write_event
 
 
 class TaskLogTests(unittest.TestCase):
+    def test_fixed_clock_does_not_repeat_task_ids(self):
+        # Windows time_ns can return the same timestamp for many calls.
+        with patch("backend.task_log.time.time_ns", return_value=1):
+            ids = [new_task_id("analyze") for _ in range(10000)]
+        self.assertEqual(len(set(ids)), len(ids))
+        self.assertTrue(all(value.startswith("analyze-") for value in ids))
+
     def test_ids_are_unique_and_prefixed(self):
         first = new_task_id("analyze")
         second = new_task_id("analyze")

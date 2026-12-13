@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,7 +17,7 @@ _LOCK = threading.Lock()
 
 def new_task_id(prefix: str = "task") -> str:
     safe = "".join(ch for ch in str(prefix or "task") if ch.isalnum() or ch in "-_") or "task"
-    return f"{safe}-{time.time_ns()}"
+    return f"{safe}-{time.time_ns()}-{uuid.uuid4().hex}"
 
 
 def _now() -> str:
